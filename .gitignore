@@ -1,0 +1,33 @@
+# Dependencies & Virtualenvs
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# PyInstaller & Build Artifacts
+dist/
+build/
+build_bin/
+dist_bin/
+spec_bin/
+*.zip
+*.log
+
+# IDE, OS & Local Runtime State
+.env
+.env.*
+.claude.env
+.codemie/
+.aider.conf.yml
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+scratch/
+selected_model.json
+ui_prefs.json
+*.swp
+*.swo
+coverage/
+.nyc_output/

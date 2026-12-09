@@ -1,0 +1,58 @@
+{
+  "name": "opencode",
+  "version": "1.0.0",
+  "description": "OpenCode - AI-powered code editor with Codemie integration",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "opencode": "dist/cli/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "start": "node dist/index.js",
+    "app": "tsc && node dist/index.js",
+    "auth:app": "tsc && node dist/index.js",
+    "cli": "node dist/cli/index.js",
+    "auth:login": "node dist/cli/index.js auth login",
+    "auth:status": "node dist/cli/index.js auth status",
+    "auth:logout": "node dist/cli/index.js auth logout",
+    "auth:test": "node dist/cli/index.js auth test",
+    "auth:setup": "node dist/cli/index.js auth setup",
+    "proxy:test": "node dist/cli/index.js proxy test",
+    "mcp:start": "node dist/mcp/mcp-server.js",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "lint": "eslint src/**/*.ts"
+  },
+  "keywords": [
+    "opencode",
+    "codemie",
+    "authentication",
+    "llm",
+    "ai",
+    "code-editor"
+  ],
+  "author": "OpenCode Team",
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "@types/express": "^5.0.6",
+    "express": "^5.3.0",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/jest": "^29.0.0",
+    "@types/node": "^20.0.0",
+    "@typescript-eslint/eslint-plugin": "^6.0.0",
+    "@typescript-eslint/parser": "^6.0.0",
+    "eslint": "^8.0.0",
+    "jest": "^29.0.0",
+    "ts-jest": "^29.0.0",
+    "ts-node": "^10.0.0",
+    "typescript": "^5.0.0"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  }
+}

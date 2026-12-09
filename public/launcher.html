@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lanzador de Integraciones IA | CodeMie Hub</title>
+  <meta name="description" content="Lanzador rápido para autenticar, sincronizar y abrir aplicaciones de IA con CodeMie: OpenCode, Hermes, Claude Code, VS Code, Cursor y Aider.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="launcher.css">
+</head>
+<body>
+  <!-- Ambient background lighting effects -->
+  <div class="ambient-glow glow-cyan"></div>
+  <div class="ambient-glow glow-purple"></div>
+  <div class="ambient-glow glow-amber"></div>
+
+  <div class="launcher-wrapper">
+    <!-- Top Bar Navigation -->
+    <header class="launcher-header">
+      <div class="header-brand">
+        <div class="brand-logo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <div>
+          <span class="brand-title">CodeMie <span class="gradient-text">AI Launcher Suite</span></span>
+          <span class="brand-sub">Centro de Sincronización y Apertura Multi-App</span>
+        </div>
+      </div>
+
+      <div class="header-status-group">
+        <div id="authStatusPill" class="auth-pill checking">
+          <span class="status-dot"></span>
+          <span id="authStatusText" class="auth-text">Comprobando conexión...</span>
+        </div>
+
+        <button id="btnQuickSSO" class="btn btn-sm btn-ghost" title="Reautenticar sesión con EPAM CodeMie">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+          </svg>
+          <span id="btnQuickSSOLabel">SSO</span>
+        </button>
+
+        <a href="index.html" class="btn btn-sm btn-outline" title="Ir al panel de control completo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          Modo Avanzado
+        </a>
+      </div>
+    </header>
+
+    <!-- Hero Title -->
+    <section class="launcher-hero">
+      <div class="hero-badge">⚡ Selecciona una aplicación para sincronizar o abrir</div>
+      <h1>Lanzador de Integraciones IA</h1>
+      <p>Sincroniza y arranca de forma individual o conjunta tus herramientas favoritas con los <strong>57 modelos de CodeMie</strong> (Claude 4.5 Sonnet, GPT-5, Gemini 3.8, O3-Mini).</p>
+    </section>
+
+    <!-- Apps Grid (6 Applications) -->
+    <main class="apps-grid">
+
+      <!-- APP 1: OpenCode -->
+      <article class="app-card card-opencode active-card" id="cardOpenCode">
+        <div class="card-glow-edge"></div>
+        <div class="card-header">
+          <div class="app-icon-box icon-opencode">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <div class="card-title-area">
+            <div class="card-title-row">
+              <h2>OpenCode</h2>
+              <span class="pill-badge badge-active">Listo</span>
+            </div>
+            <span class="app-category">Desktop & CLI Assistant</span>
+          </div>
+        </div>
+
+        <p class="app-description">
+          Asistente abierto de programación. Sincroniza todos tus modelos de CodeMie en <code>opencode.json</code> y credenciales en <code>auth.json</code>.
+        </p>
+
+        <div class="card-meta">
+          <span class="meta-label">Configuración:</span>
+          <code class="meta-path">~/.config/opencode/opencode.json</code>
+        </div>
+
+        <div class="card-actions">
+          <button id="btnSyncOpenCode" class="btn btn-primary btn-block">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            Sincronizar (1 Clic)
+          </button>
+          
+          <div class="btn-group-row">
+            <button id="btnBatOpenCodeSync" class="btn btn-secondary" title="Abre Sincronizar-OpenCode.bat en consola">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              Arrancar BAT
+            </button>
+            <button id="btnOpenOpenCode" class="btn btn-ghost" title="Abre OpenCode">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+              </svg>
+              Abrir App
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <!-- APP 2: Hermes Desktop -->
+      <article class="app-card card-hermes active-card" id="cardHermes">
+        <div class="card-glow-edge"></div>
+        <div class="card-header">
+          <div class="app-icon-box icon-hermes">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+            </svg>
+          </div>
+          <div class="card-title-area">
+            <div class="card-title-row">
+              <h2>Hermes Desktop</h2>
+              <span class="pill-badge badge-hermes">Listo</span>
+            </div>
+            <span class="app-category">Autonomous Agent & CLI</span>
+          </div>
+        </div>
+
+        <p class="app-description">
+          Plataforma de agentes autónomos. Sincroniza <code>config.yaml</code>, variables <code>.env</code>, <code>auth.json</code> y el dropdown de modelos de Hermes.
+        </p>
+
+        <div class="card-meta">
+          <span class="meta-label">Configuración:</span>
+          <code class="meta-path">AppData/Local/hermes/config.yaml</code>
+        </div>
+
+        <div class="card-actions">
+          <button id="btnSyncHermes" class="btn btn-hermes btn-block">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            Sincronizar (1 Clic)
+          </button>
+          
+          <div class="btn-group-row">
+            <button id="btnBatHermesSync" class="btn btn-secondary" title="Abre Sincronizar-Hermes.bat en consola">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              Arrancar BAT
+            </button>
+            <button id="btnOpenHermes" class="btn btn-ghost" title="Abre Hermes Desktop">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+              </svg>
+              Abrir App
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <!-- APP 3: Claude Code -->
+      <article class="app-card card-claude active-card" id="cardClaude">
+        <div class="card-glow-edge"></div>
+        <div class="card-header">
+          <div class="app-icon-box icon-claude">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v20m10-10H2m15.07-7.07l-14.14 14.14m14.14 0L4.93 4.93" />
+            </svg>
+          </div>
+          <div class="card-title-area">
+            <div class="card-title-row">
+              <h2>Claude Desktop</h2>
+              <span class="pill-badge badge-claude">Listo</span>
+            </div>
+            <span class="app-category">Anthropic Official App & MCP</span>
+          </div>
+        </div>
+
+        <p class="app-description">
+          Aplicación oficial de escritorio de Anthropic Claude. Sincroniza la configuración MCP y modelos corporativos de CodeMie vía <code>codemie proxy connect --claude-desktop</code>.
+        </p>
+
+        <div class="card-meta">
+          <span class="meta-label">Configuración:</span>
+          <code class="meta-path">AppData/Local/Claude-3p/configLibrary</code>
+        </div>
+
+        <div class="card-actions">
+          <button id="btnSyncClaude" class="btn btn-claude btn-block">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            Sincronizar (1 Clic)
+          </button>
+          
+          <div class="btn-group-row">
+            <button id="btnBatClaudeSync" class="btn btn-secondary" title="Abre Sincronizar-ClaudeDesktop.bat en consola">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              Arrancar BAT
+            </button>
+            <button id="btnOpenClaude" class="btn btn-ghost" title="Abre la aplicación Claude Desktop">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+              </svg>
+              Abrir App
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <!-- APP 4: Visual Studio Code (Copilot & BYOK) -->
+      <article class="app-card card-vscode active-card" id="cardVSCode">
+        <div class="card-glow-edge"></div>
+        <div class="card-header">
+          <div class="app-icon-box icon-vscode">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+            </svg>
+          </div>
+          <div class="card-title-area">
+            <div class="card-title-row">
+              <h2>VS Code (Copilot)</h2>
+              <span class="pill-badge badge-vscode">Listo</span>
+            </div>
+            <span class="app-category">GitHub Copilot & CodeMie Connector</span>
+          </div>
+        </div>
+
+        <p class="app-description">
+          Conecta directamente mediante <code>codemie proxy connect --vscode</code> para autenticar como Copilot nativo con 54 modelos en <code>chatLanguageModels.json</code>.
+        </p>
+
+        <div class="card-meta">
+          <span class="meta-label">Configuración:</span>
+          <code class="meta-path">AppData/Roaming/Code/User/chatLanguageModels.json</code>
+        </div>
+
+        <div class="card-actions">
+          <button id="btnSyncVSCode" class="btn btn-vscode btn-block">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            Sincronizar (1 Clic)
+          </button>
+          
+          <div class="btn-group-row">
+            <button id="btnBatVSCodeSync" class="btn btn-secondary" title="Abre Sincronizar-VSCode.bat en consola">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              Arrancar BAT
+            </button>
+            <button id="btnOpenVSCode" class="btn btn-ghost" title="Abre Visual Studio Code">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+              </svg>
+              Abrir App
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <!-- APP 5: Claude Code CLI -->
+      <article class="app-card card-claude active-card" id="cardClaudeCode">
+        <div class="card-glow-edge"></div>
+        <div class="card-header">
+          <div class="app-icon-box icon-claude">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <div class="card-title-area">
+            <div class="card-title-row">
+              <h2>Claude Code</h2>
+              <span class="pill-badge badge-claude">Listo</span>
+            </div>
+            <span class="app-category">Anthropic Official CLI & Agent</span>
+          </div>
+        </div>
+
+        <p class="app-description">
+          Agente oficial CLI de Anthropic con integración nativa CodeMie mediante <code>codemie-claude</code> y proxy local.
+        </p>
+
+        <div class="card-meta">
+          <span class="meta-label">Configuración:</span>
+          <code class="meta-path">~/.claude/.env & VS Code Extension</code>
+        </div>
+
+        <div class="card-actions">
+          <button id="btnSyncClaudeCode" class="btn btn-claude btn-block">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            Sincronizar (1 Clic)
+          </button>
+          
+          <div class="btn-group-row">
+            <button id="btnBatClaudeCodeSync" class="btn btn-secondary" title="Abre Sincronizar-ClaudeCode.bat en consola">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              Arrancar BAT
+            </button>
+            <button id="btnOpenClaudeCode" class="btn btn-ghost" title="Lanza Claude Code en terminal interactiva">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+              </svg>
+              Abrir App
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <!-- APP 6: Codex Desktop -->
+      <article class="app-card card-opencode active-card" id="cardCodex">
+        <div class="card-glow-edge"></div>
+        <div class="card-header">
+          <div class="app-icon-box icon-opencode">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <div class="card-title-area">
+            <div class="card-title-row">
+              <h2>Codex Desktop</h2>
+              <span class="pill-badge badge-opencode">Nativa</span>
+            </div>
+            <span class="app-category">ChatGPT & Codex Desktop App</span>
+          </div>
+        </div>
+
+        <p class="app-description">
+          App de escritorio oficial sincronizada automáticamente con CodeMie Proxy en <code>127.0.0.1:4001</code> mediante <code>~/.codex/config.toml</code>.
+        </p>
+
+        <div class="card-meta">
+          <span class="meta-label">Configuración:</span>
+          <code class="meta-path">~/.codex/config.toml</code>
+        </div>
+
+        <div class="card-actions">
+          <button id="btnSyncCodex" class="btn btn-opencode btn-block">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            Sincronizar (1 Clic)
+          </button>
+          
+          <div class="btn-group-row">
+            <button id="btnBatCodexSync" class="btn btn-secondary" title="Abre Sincronizar-Codex.bat en consola">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              Arrancar BAT
+            </button>
+            <button id="btnOpenCodex" class="btn btn-ghost" title="Abre la aplicación Codex Desktop">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+              </svg>
+              Abrir App
+            </button>
+          </div>
+        </div>
+      </article>
+
+    </main>
+
+    <!-- Master Actions Footer Banner -->
+    <footer class="launcher-footer-banner">
+      <div class="footer-banner-text">
+        <h3>🚀 Sincronización Global en 1 Clic</h3>
+        <p>Aplica tu sesión corporativa de CodeMie simultáneamente a las <strong>6 aplicaciones</strong>: OpenCode, Hermes, Claude Code, VS Code, Cursor y Aider.</p>
+      </div>
+      <button id="btnSyncAllGlobal" class="btn btn-glow-gradient">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+        </svg>
+        Sincronizar Todas (6 Apps)
+      </button>
+    </footer>
+
+  </div>
+
+  <!-- Toast Notification System -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script src="launcher.js"></script>
+</body>
+</html>

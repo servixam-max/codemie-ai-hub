@@ -1,0 +1,186 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "codemie/gpt-6-luna",
+  "provider": {
+    "codemie": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "CodeMie",
+      "options": {
+        "baseURL": "http://127.0.0.1:4001/v1"
+      },
+      "models": {
+        "claude-sonnet-4-5-20250929": {
+          "name": "Claude Sonnet 4 5 20250929"
+        },
+        "gpt-4.1": {
+          "name": "GPT 4.1"
+        },
+        "gpt-4.1-mini": {
+          "name": "GPT 4.1 Mini"
+        },
+        "gpt-5-2025-08-07": {
+          "name": "GPT 5 2025 08 07"
+        },
+        "gpt-5-mini-2025-08-07": {
+          "name": "GPT 5 Mini 2025 08 07"
+        },
+        "gpt-5-nano-2025-08-07": {
+          "name": "GPT 5 Nano 2025 08 07"
+        },
+        "gpt-5-1-codex-2025-11-13": {
+          "name": "GPT 5 1 Codex 2025 11 13"
+        },
+        "gpt-5-2-2025-12-11": {
+          "name": "GPT 5 2 2025 12 11"
+        },
+        "gpt-5.4-2026-03-05": {
+          "name": "GPT 5.4 2026 03 05"
+        },
+        "gpt-5.5-2026-04-24": {
+          "name": "GPT 5.5 2026 04 24"
+        },
+        "gpt-5.6-luna-2026-07-09": {
+          "name": "GPT 5.6 Luna 2026 07 09"
+        },
+        "gpt-5.6-sol-2026-07-09": {
+          "name": "GPT 5.6 Sol 2026 07 09"
+        },
+        "gpt-5.6-terra-2026-07-09": {
+          "name": "GPT 5.6 Terra 2026 07 09"
+        },
+        "gpt-6-luna": {
+          "name": "GPT 6 Luna"
+        },
+        "gpt-6-sol": {
+          "name": "GPT 6 Sol"
+        },
+        "gpt-6.1-sol": {
+          "name": "GPT 6.1 Sol"
+        },
+        "o3-mini": {
+          "name": "O3 Mini"
+        },
+        "o1": {
+          "name": "O1"
+        },
+        "o3-2025-04-16": {
+          "name": "O3 2025 04 16"
+        },
+        "o4-mini-2025-04-16": {
+          "name": "O4 Mini 2025 04 16"
+        },
+        "deepseek-v4-pro": {
+          "name": "DeepSeek V4 Pro"
+        },
+        "gemini-3-flash": {
+          "name": "Gemini 3 Flash"
+        },
+        "gemini-3.1-flash-image": {
+          "name": "Gemini 3.1 Flash Image"
+        },
+        "gemini-3.1-pro": {
+          "name": "Gemini 3.1 Pro"
+        },
+        "gemini-3.5-flash": {
+          "name": "Gemini 3.5 Flash"
+        },
+        "gemini-3.6-flash": {
+          "name": "Gemini 3.6 Flash"
+        },
+        "gemini-3.7-flash": {
+          "name": "Gemini 3.7 Flash"
+        },
+        "gemini-3.8-flash": {
+          "name": "Gemini 3.8 Flash"
+        },
+        "gemini-4-argon": {
+          "name": "Gemini 4 Argon"
+        },
+        "gemini-nano-banana-2.1": {
+          "name": "Gemini Nano Banana 2.1"
+        },
+        "claude-4-5-sonnet-vertex": {
+          "name": "Claude 4 5 Sonnet Vertex"
+        },
+        "claude-sonnet-4-6-vertex": {
+          "name": "Claude Sonnet 4 6 Vertex"
+        },
+        "claude-opus-4-6-vertex": {
+          "name": "Claude Opus 4 6 Vertex"
+        },
+        "claude-4-5-sonnet": {
+          "name": "Claude 4 5 Sonnet"
+        },
+        "claude-sonnet-4-6": {
+          "name": "Claude Sonnet 4 6"
+        },
+        "claude-sonnet-5": {
+          "name": "Claude Sonnet 5"
+        },
+        "claude-sonnet-5-5": {
+          "name": "Claude Sonnet 5 5"
+        },
+        "claude-opus-4-5-20251101": {
+          "name": "Claude Opus 4 5 20251101"
+        },
+        "claude-opus-4-6-20260205": {
+          "name": "Claude Opus 4 6 20260205"
+        },
+        "claude-opus-4-7": {
+          "name": "Claude Opus 4 7"
+        },
+        "claude-opus-4-8": {
+          "name": "Claude Opus 4 8"
+        },
+        "claude-opus-5": {
+          "name": "Claude Opus 5"
+        },
+        "claude-opus-5-5": {
+          "name": "Claude Opus 5 5"
+        },
+        "claude-haiku-4-5-20251001": {
+          "name": "Claude Haiku 4 5 20251001"
+        },
+        "claude-haiku-5-5": {
+          "name": "Claude Haiku 5 5"
+        },
+        "qwen.qwen3-coder-30b-a3b-v1": {
+          "name": "Qwen.Qwen3 Coder 30b A3b V1"
+        },
+        "qwen.qwen3-coder-480b-a35b-v1": {
+          "name": "Qwen.Qwen3 Coder 480b A35b V1"
+        },
+        "moonshotai.kimi-k2.5": {
+          "name": "Moonshotai.Kimi K2.5"
+        },
+        "grok-4.6": {
+          "name": "Grok 4.6"
+        },
+        "codemie-text-embedding-ada-002": {
+          "name": "Codemie Text Embedding Ada 002"
+        },
+        "text-embedding-005": {
+          "name": "Text Embedding 005"
+        },
+        "amazon.titan-embed-text-v2:0": {
+          "name": "Amazon.Titan Embed Text V2:0"
+        },
+        "claude-router-standard": {
+          "name": "Claude Router Standard"
+        },
+        "claude-router-premium": {
+          "name": "Claude Router Premium"
+        },
+        "gpt-router-standard": {
+          "name": "GPT Router Standard"
+        },
+        "sy-signal-gpt-v1": {
+          "name": "Sy Signal GPT V1"
+        },
+        "sy-signal-claude-v1": {
+          "name": "Sy Signal Claude V1"
+        }
+      }
+    }
+  }
+}

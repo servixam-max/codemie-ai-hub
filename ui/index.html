@@ -1,0 +1,2012 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CodeMie AI Hub</title>
+  <style>
+    :root {
+      --font-sans: 'Segoe UI Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'Cascadia Code', 'JetBrains Mono', Consolas, monospace;
+      --dot-ok: #22c55e;
+      --dot-warn: #eab308;
+      --dot-err: #ef4444;
+      --radius-lg: 12px;
+      --radius-md: 8px;
+      --radius-sm: 6px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    html[data-theme="dark"] {
+      --bg: #09090b;
+      --sidebar: #0d0d10;
+      --surface: #121215;
+      --surface-hover: #17171c;
+      --surface-2: #1a1a20;
+      --surface-3: #23232b;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #fafafa;
+      --text-2: #a1a1aa;
+      --text-3: #71717a;
+      --btn-primary-bg: #fafafa;
+      --btn-primary-hover: #e4e4e7;
+      --btn-primary-fg: #09090b;
+      --pill-active-bg: #fafafa;
+      --pill-active-fg: #09090b;
+      --console-bg: #070709;
+      --modal-backdrop: rgba(0, 0, 0, 0.65);
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      --card-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      --card-shadow: none;
+    }
+
+    html[data-theme="light"] {
+      --bg: #fafafa;
+      --sidebar: #f4f4f5;
+      --surface: #ffffff;
+      --surface-hover: #f4f4f5;
+      --surface-2: #e4e4e7;
+      --surface-3: #d4d4d8;
+      --border: rgba(0, 0, 0, 0.08);
+      --border-strong: rgba(0, 0, 0, 0.16);
+      --text: #09090b;
+      --text-2: #52525b;
+      --text-3: #71717a;
+      --btn-primary-bg: #09090b;
+      --btn-primary-hover: #27272a;
+      --btn-primary-fg: #fafafa;
+      --pill-active-bg: #09090b;
+      --pill-active-fg: #fafafa;
+      --console-bg: #f4f4f5;
+      --modal-backdrop: rgba(9, 9, 11, 0.35);
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.14);
+      --card-sheen: none;
+      --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.45;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    svg {
+      display: block;
+      flex-shrink: 0;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: inherit;
+      transition: background 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease), opacity 150ms var(--ease), transform 120ms var(--ease);
+    }
+    button:active {
+      transform: scale(0.985);
+    }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-3); }
+
+    .app-shell {
+      display: flex;
+      height: 100vh;
+      width: 100vw;
+      background: var(--bg);
+    }
+
+    /* ================= SIDEBAR ================= */
+    .sidebar {
+      width: 244px;
+      flex-shrink: 0;
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 16px 12px 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 6px 16px;
+    }
+
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-fg);
+      display: grid;
+      place-items: center;
+    }
+
+    .brand-title {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-ver {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-3);
+      border: 1px solid var(--border);
+      padding: 1px 5px;
+      border-radius: 5px;
+      margin-left: 4px;
+    }
+
+    .icon-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      display: grid;
+      place-items: center;
+      color: var(--text-2);
+    }
+    .icon-btn:hover {
+      background: var(--surface-2);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      flex: 1;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: var(--radius-md);
+      color: var(--text-2);
+      font-weight: 500;
+      font-size: 13px;
+      border: 1px solid transparent;
+    }
+    .nav-item:hover {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
+    .nav-item.active {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .nav-item-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .nav-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-3);
+      padding: 0 6px;
+      border-radius: 99px;
+      background: var(--surface-2);
+      height: 18px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 99px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .dot.ok { background: var(--dot-ok); }
+    .dot.warn { background: var(--dot-warn); }
+    .dot.err { background: var(--dot-err); }
+    .dot.muted { background: var(--text-3); }
+    .dot.pulse {
+      background: var(--text);
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+
+    /* Sidebar Health Panel */
+    .health-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .health-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .health-label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      color: var(--text-2);
+      min-width: 0;
+    }
+    .health-label span.trunc {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .health-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .mini-btn {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 3px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+    }
+    .mini-btn:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-3);
+    }
+
+    .cli-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-2);
+    }
+    .cli-link:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* Monochrome Toggle Switch */
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-2);
+    }
+    .switch {
+      position: relative;
+      width: 32px;
+      height: 18px;
+      border-radius: 99px;
+      background: var(--surface-3);
+      border: 1px solid var(--border);
+      transition: background 180ms var(--ease);
+    }
+    .switch::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 12px;
+      height: 12px;
+      border-radius: 99px;
+      background: var(--text-2);
+      transition: transform 180ms var(--ease), background 180ms var(--ease);
+    }
+    .switch.on {
+      background: var(--btn-primary-bg);
+      border-color: var(--btn-primary-bg);
+    }
+    .switch.on::after {
+      transform: translateX(14px);
+      background: var(--btn-primary-fg);
+    }
+
+    /* ================= MAIN AREA ================= */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      background: var(--bg);
+    }
+
+    .command-bar {
+      margin: 14px 18px 12px;
+      padding: 10px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--card-sheen), var(--card-shadow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .cmd-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .cmd-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .proxy-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-2);
+    }
+    .proxy-pill:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+      background: var(--surface-3);
+    }
+
+    .model-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: var(--radius-md);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text);
+    }
+    .model-trigger:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-3);
+    }
+    .kbd {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-3);
+      border: 1px solid var(--border);
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+
+    .quick-pills {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .q-pill {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-2);
+      border: 1px solid var(--border);
+      background: transparent;
+    }
+    .q-pill:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+      background: var(--surface-hover);
+    }
+    .q-pill.active {
+      background: var(--pill-active-bg);
+      color: var(--pill-active-fg);
+      border-color: var(--pill-active-bg);
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 32px;
+      padding: 0 14px;
+      border-radius: var(--radius-md);
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-fg);
+      font-size: 12px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    .btn-primary:hover {
+      background: var(--btn-primary-hover);
+    }
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 11px;
+      border-radius: var(--radius-md);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .btn-secondary:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-3);
+    }
+
+    .spin {
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* ================= VIEWS ================= */
+    .views-host {
+      flex: 1;
+      min-height: 0;
+      padding: 0 18px 10px;
+      overflow-y: auto;
+    }
+
+    .view {
+      display: none;
+      height: 100%;
+      flex-direction: column;
+    }
+    .view.active {
+      display: flex;
+    }
+
+    /* View 1: Overview Metrics Strip + Apps Grid */
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-shrink: 0;
+    }
+    .metric-tile {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--card-sheen), var(--card-shadow);
+      padding: 10px 13px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+    .metric-tile:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-hover);
+    }
+    .metric-k {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-3);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .metric-v {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .metric-sub {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .apps-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 12px;
+      flex: 1;
+      min-height: 0;
+      align-content: stretch;
+    }
+    .app-card {
+      grid-column: span 2;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--card-sheen), var(--card-shadow);
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: border-color 160ms var(--ease), background 160ms var(--ease);
+    }
+    .app-card.wide {
+      grid-column: span 3;
+    }
+    .app-card:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-hover);
+    }
+    .upd-pill-mini {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      padding: 1px 6px;
+      border-radius: 99px;
+    }
+    .upd-pill-mini:hover {
+      background: var(--surface-3);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .card-id {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .app-tile {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-md);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+    .app-name {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    .app-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 2px;
+      font-size: 11px;
+      color: var(--text-3);
+      font-family: var(--font-mono);
+    }
+    .state-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--text-2);
+      padding: 2px 8px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      flex-shrink: 0;
+    }
+
+    .card-mid {
+      margin: 12px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .app-model-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .app-model-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 9px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text);
+      max-width: 100%;
+    }
+    .app-model-btn:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-3);
+    }
+    .app-model-btn span.m-txt {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sync-tag {
+      font-size: 11px;
+      color: var(--text-2);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .app-desc {
+      font-size: 12px;
+      color: var(--text-2);
+      line-height: 1.45;
+    }
+
+    .card-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .card-actions-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Section Header */
+    .section-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      flex-shrink: 0;
+    }
+    .section-title {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    .section-sub {
+      font-size: 12px;
+      color: var(--text-2);
+      margin-top: 2px;
+    }
+
+    /* View 2: Updates */
+    .updates-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      padding-right: 4px;
+      flex: 1;
+      min-height: 0;
+    }
+    .cli-hero {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--card-sheen), var(--card-shadow);
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .cli-hero-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 13px;
+      min-width: 0;
+    }
+    .hero-tile {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      color: var(--text);
+    }
+    .ver-strip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      margin-top: 7px;
+    }
+    .ver-arrow { color: var(--text-3); }
+    .ver-dim { color: var(--text-2); }
+    .upd-section-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-3);
+      margin-top: 4px;
+      padding: 0 2px;
+    }
+    .upd-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--card-sheen), var(--card-shadow);
+      padding: 13px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .upd-card:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-hover);
+    }
+    .upd-card-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .upd-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 600;
+      flex-wrap: wrap;
+    }
+    .upd-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 500;
+      padding: 1px 7px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      color: var(--text-2);
+      background: var(--surface-2);
+    }
+    .upd-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-2);
+      margin-top: 4px;
+    }
+    .upd-note {
+      font-size: 11.5px;
+      color: var(--text-3);
+      margin-top: 3px;
+    }
+    .upd-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* Live Background Activity Strip */
+    .activity-strip {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      height: 30px;
+      padding: 0 18px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+    .activity-strip.open {
+      display: flex;
+    }
+    .activity-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    /* View 3: Diagnostics */
+    .diag-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .diag-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 13px 15px;
+    }
+    .diag-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .diag-detail {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-2);
+      margin-top: 5px;
+      word-break: break-word;
+    }
+
+    /* View 4: Console */
+    .console-box {
+      flex: 1;
+      min-height: 0;
+      background: var(--console-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 12px 14px;
+      overflow-y: auto;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.55;
+      user-select: text;
+    }
+    .log-line {
+      white-space: pre-wrap;
+      word-break: break-word;
+      user-select: text;
+    }
+    .log-line.cmd { color: var(--text); font-weight: 600; }
+    .log-line.success { color: #4ade80; }
+    .log-line.error { color: #f87171; }
+    .log-line.info { color: var(--text-2); }
+    .log-line.muted { color: var(--text-3); }
+    html[data-theme="light"] .log-line.success { color: #15803d; }
+    html[data-theme="light"] .log-line.error { color: #b91c1c; }
+
+    /* ================= TELEMETRY FOOTER ================= */
+    .footer {
+      height: 30px;
+      flex-shrink: 0;
+      border-top: 1px solid var(--border);
+      background: var(--sidebar);
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-3);
+    }
+    .footer-left, .footer-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .footer-link:hover {
+      color: var(--text);
+    }
+
+    /* ================= COMMAND PALETTE MODAL ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: var(--modal-backdrop);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 24px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal {
+      width: 680px;
+      max-width: 100%;
+      max-height: 82vh;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-hdr {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-title {
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .modal-sub {
+      font-size: 11.5px;
+      color: var(--text-2);
+      margin-top: 2px;
+    }
+    .modal-search-wrap {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 10px;
+      height: 36px;
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+    .search-box:focus-within {
+      border-color: var(--border-strong);
+    }
+    .search-input {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+    }
+    .fam-tabs {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .fam-tab {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 3px 9px;
+      border-radius: 99px;
+      color: var(--text-2);
+      border: 1px solid var(--border);
+    }
+    .fam-tab.active {
+      background: var(--pill-active-bg);
+      color: var(--pill-active-fg);
+      border-color: var(--pill-active-bg);
+    }
+    .model-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px;
+    }
+    .model-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .model-row:hover {
+      background: var(--surface-hover);
+    }
+    .model-row.selected {
+      background: var(--surface-2);
+      border-color: var(--border-strong);
+    }
+    .model-row-id {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text);
+    }
+    .model-row-name {
+      font-size: 11.5px;
+      color: var(--text-2);
+      margin-left: 10px;
+    }
+    .model-row-fam {
+      font-size: 11px;
+      color: var(--text-3);
+    }
+    .modal-ftr {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 42px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: var(--radius-md);
+      font-size: 12px;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 180ms var(--ease), transform 180ms var(--ease);
+      z-index: 80;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-left">
+          <div class="brand-mark">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+              <polyline points="2 17 12 22 22 17"></polyline>
+              <polyline points="2 12 12 17 22 12"></polyline>
+            </svg>
+          </div>
+          <div>
+            <span class="brand-title">CodeMie Hub</span>
+            <span class="brand-ver">4.1</span>
+          </div>
+        </div>
+        <button id="btn-theme" class="icon-btn" title="Cambiar tema claro/oscuro" onclick="toggleTheme()"></button>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-item active" data-view="apps" onclick="switchView('apps')">
+          <span class="nav-item-left">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            </svg>
+            Aplicaciones
+          </span>
+          <span class="nav-badge" id="nav-apps-count">5</span>
+        </button>
+
+        <button class="nav-item" data-view="updates" onclick="switchView('updates')">
+          <span class="nav-item-left">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 19V5"></path>
+              <polyline points="5 12 12 5 19 12"></polyline>
+            </svg>
+            Actualizaciones
+          </span>
+          <span class="nav-badge" id="nav-upd-badge" style="display:none"></span>
+        </button>
+
+        <button class="nav-item" data-view="diag" onclick="switchView('diag')">
+          <span class="nav-item-left">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+            </svg>
+            Diagnóstico
+          </span>
+        </button>
+
+        <button class="nav-item" data-view="console" onclick="switchView('console')">
+          <span class="nav-item-left">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="4 17 10 11 4 5"></polyline>
+              <line x1="12" y1="19" x2="20" y2="19"></line>
+            </svg>
+            Consola
+          </span>
+          <span class="dot pulse" id="nav-console-pulse" style="display:none"></span>
+        </button>
+      </nav>
+
+      <div class="health-panel">
+        <div class="health-row">
+          <div class="health-label">
+            <span class="dot muted" id="sso-dot"></span>
+            <span class="trunc" id="sso-text">Comprobando SSO...</span>
+          </div>
+          <div class="health-actions">
+            <button class="mini-btn" onclick="apiCall('run_reauth', 'Asistente SSO iniciado')">SSO</button>
+            <button class="icon-btn" title="Refrescar estado" onclick="apiCall('refresh_status', 'Estado actualizado')">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="health-row">
+          <div class="health-label">
+            <span class="dot muted" id="proxy-dot"></span>
+            <span class="trunc" id="proxy-text">Proxy :4001...</span>
+          </div>
+          <button class="mini-btn" id="btn-proxy" onclick="apiCall('toggle_proxy', 'Gestionando proxy 4001...')">Reiniciar</button>
+        </div>
+
+        <button class="cli-link" id="btn-cli-status" onclick="switchView('updates')">
+          <span id="cli-status-text">CodeMie CLI ...</span>
+          <span class="dot ok" id="cli-dot" style="display:none"></span>
+        </button>
+
+        <div class="divider"></div>
+
+        <div class="switch-row">
+          <span>Guardián 24/7</span>
+          <button class="switch on" id="sw-guardian" onclick="toggleSwitch('guardian')"></button>
+        </div>
+        <div class="switch-row">
+          <span>Inicio con Windows</span>
+          <button class="switch" id="sw-autostart" onclick="toggleSwitch('autostart')"></button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main">
+      <header class="command-bar">
+        <div class="cmd-left">
+          <button class="model-trigger" onclick="openModelModal(null)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"></path>
+            </svg>
+            <span id="hub-model-label">gpt-6-luna</span>
+            <span class="kbd">Ctrl+K</span>
+          </button>
+          <div class="quick-pills" id="quick-pills"></div>
+        </div>
+
+        <div class="cmd-right">
+          <button class="proxy-pill" id="cmd-proxy-pill" title="Ir a Diagnóstico" onclick="switchView('diag')">
+            <span class="dot muted" id="cmd-proxy-dot"></span>
+            <span id="cmd-proxy-txt">:4001</span>
+          </button>
+          <button class="btn-primary" id="btn-sync-all" onclick="syncAll()">
+            <svg id="sync-all-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <polyline points="1 20 1 14 7 14"></polyline>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+            <span id="btn-sync-all-txt">Sincronizar 5 Apps</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="views-host">
+        <!-- VIEW 1: APPS -->
+        <section class="view active" id="view-apps">
+          <div class="metrics-strip" id="metrics-strip"></div>
+          <div class="apps-grid" id="apps-grid"></div>
+        </section>
+
+        <!-- VIEW 2: UPDATES -->
+        <section class="view" id="view-updates">
+          <div class="section-hdr">
+            <div>
+              <div class="section-title">Actualizaciones</div>
+              <div class="section-sub" id="upd-sub">CodeMie CLI &amp; Proxy (@codemieai/code) y las 5 aplicaciones conectadas.</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <button class="btn-primary" id="btn-upd-all" style="display:none;height:30px;padding:0 12px;" onclick="updateAll()">Actualizar todo</button>
+              <button class="btn-secondary" id="btn-check-upd" onclick="apiCall('check_updates', 'Comprobando versiones...')">
+                <svg id="upd-check-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="23 4 23 10 17 10"></polyline>
+                  <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                </svg>
+                <span id="btn-check-upd-txt">Comprobar ahora</span>
+              </button>
+            </div>
+          </div>
+          <div class="updates-wrap" id="updates-list"></div>
+        </section>
+
+        <!-- VIEW 3: DIAGNOSTICS -->
+        <section class="view" id="view-diag">
+          <div class="section-hdr">
+            <div>
+              <div class="section-title">Diagnóstico del sistema</div>
+              <div class="section-sub">Auditoría en vivo de Node.js, CodeMie CLI, Proxy 4001, parches Keep-Alive y perfiles.</div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn-secondary" onclick="apiCall('repair_proxy', 'Reparando parches y reiniciando proxy...')">Reparar Proxy y Parches</button>
+              <button class="btn-primary" onclick="apiCall('run_diagnostics', 'Diagnóstico ejecutado')">Re-evaluar</button>
+            </div>
+          </div>
+          <div class="diag-grid" id="diag-grid"></div>
+        </section>
+
+        <!-- VIEW 4: CONSOLE -->
+        <section class="view" id="view-console">
+          <div class="section-hdr">
+            <div>
+              <div class="section-title">Consola de operaciones</div>
+              <div class="section-sub">Registro en tiempo real de sincronizaciones, parches y recuperación automática.</div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn-secondary" onclick="copyLogs()">Copiar</button>
+              <button class="btn-secondary" onclick="clearLogs()">Limpiar</button>
+              <button class="btn-secondary" onclick="apiCall('open_web_panel', 'Abriendo panel web...')">Panel Web</button>
+            </div>
+          </div>
+          <div class="console-box" id="console-box"></div>
+        </section>
+      </div>
+
+      <div class="activity-strip" id="activity-strip">
+        <div class="activity-left">
+          <span class="dot pulse"></span>
+          <span id="activity-label">Ejecutando tarea...</span>
+        </div>
+        <button class="footer-link" onclick="switchView('console')">Ver consola →</button>
+      </div>
+
+      <footer class="footer">
+        <div class="footer-left">
+          <span class="dot muted" id="foot-dot"></span>
+          <span id="foot-left">Proxy 127.0.0.1:4001</span>
+        </div>
+        <div class="footer-right">
+          <span id="foot-right">Apps abiertas: 0/5</span>
+          <button class="footer-link" onclick="switchView('console')">Ver consola</button>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- COMMAND PALETTE MODEL MODAL -->
+  <div class="modal-backdrop" id="model-modal" onclick="if(event.target===this) closeModelModal()">
+    <div class="modal">
+      <div class="modal-hdr">
+        <div>
+          <div class="modal-title" id="modal-title">Seleccionar modelo</div>
+          <div class="modal-sub" id="modal-sub">Elige el modelo predeterminado</div>
+        </div>
+        <button class="icon-btn" onclick="closeModelModal()" title="Cerrar (Esc)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-search-wrap">
+        <div class="search-box">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input class="search-input" id="model-search" placeholder="Buscar modelo por ID, nombre o familia..." oninput="renderModelList()" />
+        </div>
+        <div class="fam-tabs" id="fam-tabs"></div>
+      </div>
+      <div class="model-list" id="model-list"></div>
+      <div class="modal-ftr">
+        <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--text-2)" id="modal-selected-lbl"></span>
+        <div style="display:flex;gap:8px;" id="modal-actions"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const QUICK_MODELS = [
+      { id: 'gpt-6-luna', label: 'GPT-6 Luna' },
+      { id: 'claude-sonnet-4-5-20250929', label: 'Claude 4.5' },
+      { id: 'claude-opus-5-5', label: 'Opus 5.5' },
+      { id: 'gemini-3.8-flash', label: 'Gemini 3.8' },
+      { id: 'deepseek-v4-pro', label: 'DeepSeek V4' },
+    ];
+
+    const FAMILIES = ['Todos', 'Claude / Anthropic', 'OpenAI / GPT', 'Google Gemini', 'DeepSeek / Otros'];
+
+    const APP_SVGS = {
+      opencode: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>',
+      hermes: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path></svg>',
+      deepseek_harness: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="9" y="9" width="6" height="6"></rect><line x1="9" y1="1" x2="9" y2="4"></line><line x1="15" y1="1" x2="15" y2="4"></line><line x1="9" y1="20" x2="9" y2="23"></line><line x1="15" y1="20" x2="15" y2="23"></line></svg>',
+      claude: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"></path></svg>',
+      vscode: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"></polygon><line x1="12" y1="22" x2="12" y2="12"></line><line x1="22" y1="8.5" x2="12" y2="12"></line><line x1="2" y1="8.5" x2="12" y2="12"></line></svg>',
+    };
+
+    let state = null;
+    let lastLogSeq = 0;
+    let currentView = 'apps';
+    let modalTargetApp = null;
+    let modalFamily = 'Todos';
+    let modalSelectedId = '';
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    function updateThemeIcon(theme) {
+      const btn = document.getElementById('btn-theme');
+      if (theme === 'light') {
+        btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
+      } else {
+        btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>';
+      }
+    }
+
+    async function toggleTheme() {
+      const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+      const next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      updateThemeIcon(next);
+      if (window.pywebview?.api) {
+        await window.pywebview.api.set_theme(next);
+      }
+    }
+
+    function switchView(view) {
+      currentView = view;
+      document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+      document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + view));
+      if (view === 'diag' && window.pywebview?.api && (!state?.diag_checks || state.diag_checks.length === 0)) {
+        window.pywebview.api.run_diagnostics();
+      }
+      if (view === 'updates' && window.pywebview?.api && (!state?.update_items || state.update_items.length === 0)) {
+        window.pywebview.api.check_updates();
+      }
+    }
+
+    async function apiCall(method, toastMsg, ...args) {
+      if (!window.pywebview?.api) return;
+      if (toastMsg) showToast(toastMsg);
+      try {
+        await window.pywebview.api[method](...args);
+        setTimeout(pollState, 250);
+      } catch (e) {
+        showToast('Error: ' + e);
+      }
+    }
+
+    function syncAll() {
+      apiCall('sync_all', 'Sincronizando las 5 aplicaciones...');
+    }
+
+    function toggleSwitch(which) {
+      if (!state || !window.pywebview?.api) return;
+      if (which === 'guardian') {
+        const next = !state.auto_reconnect;
+        apiCall('set_guardian', next ? 'Guardián 24/7 activado' : 'Guardián pausado', next);
+      } else {
+        const next = !state.is_autostart_on;
+        apiCall('set_autostart', next ? 'Inicio con Windows activado' : 'Inicio con Windows desactivado', next);
+      }
+    }
+
+    let lastQuickSig = '';
+    function renderQuickPills() {
+      const cur = state?.current_model || 'gpt-6-luna';
+      if (cur === lastQuickSig) return;
+      lastQuickSig = cur;
+      const wrap = document.getElementById('quick-pills');
+      wrap.innerHTML = QUICK_MODELS.map(m =>
+        `<button class="q-pill ${cur === m.id ? 'active' : ''}" onclick="apiCall('set_global_model','Modelo Hub: ${esc(m.id)}','${esc(m.id)}')">${esc(m.label)}</button>`
+      ).join('');
+    }
+
+    let lastAppsSig = '';
+    function renderMetricsStrip() {
+      const strip = document.getElementById('metrics-strip');
+      if (!state || !strip) return;
+      const apps = state.apps || [];
+      const curHub = state.current_model || 'gpt-6-luna';
+      const openCount = apps.filter(a => a.running).length;
+      const syncedCount = apps.filter(a => a.real_model && a.real_model === curHub).length;
+      const cliVer = state.local_versions?.codemie_cli || '?';
+      const avail = (state.update_items || []).filter(x => x.status === 'update').length;
+      const proxyOk = !!state.proxy_running;
+      const proxyDot = proxyOk ? 'ok' : 'err';
+      const proxyVal = proxyOk ? `Activo · ${state.proxy_model_count} modelos` : 'Detenido';
+      const proxySub = proxyOk
+        ? `${state.proxy_latency_ms}ms` + (state.proxy_uptime ? ` · uptime ${state.proxy_uptime}` : '') + (state.proxy_pid ? ` · PID ${state.proxy_pid}` : '')
+        : 'Pulsa para diagnosticar o reiniciar';
+      const ssoDot = state.auth_status === 'ok' ? 'ok' : (state.auth_status === 'required' ? 'err' : 'warn');
+      const updDot = avail > 0 ? 'warn' : (state.updates_checking ? 'pulse' : 'ok');
+      const updSub = avail > 0
+        ? `${avail} actualización(es) lista(s)`
+        : (state.updates_checking ? 'Comprobando versiones...' : 'Todo el ecosistema al día');
+
+      strip.innerHTML = `
+        <button class="metric-tile" onclick="switchView('diag')">
+          <div class="metric-k"><span>Proxy Local :4001</span><span>127.0.0.1</span></div>
+          <div class="metric-v"><span class="dot ${proxyDot}"></span><span>${esc(proxyVal)}</span></div>
+          <div class="metric-sub">${esc(proxySub)}</div>
+        </button>
+        <button class="metric-tile" onclick="apiCall('refresh_status', 'Comprobando sesión SSO...')">
+          <div class="metric-k"><span>Sesión SSO</span><span>Auth</span></div>
+          <div class="metric-v"><span class="dot ${ssoDot}"></span><span>${esc(state.auth_info || 'Comprobando...')}</span></div>
+          <div class="metric-sub">${state.auto_reconnect ? 'Guardián 24/7 activo' : 'Guardián pausado'}</div>
+        </button>
+        <div class="metric-tile">
+          <div class="metric-k"><span>Aplicaciones</span><span>5 Apps</span></div>
+          <div class="metric-v"><span>${openCount} / 5 abiertas</span></div>
+          <div class="metric-sub">${syncedCount}/5 sincronizadas con ${esc(curHub)}</div>
+        </div>
+        <button class="metric-tile" onclick="switchView('updates')">
+          <div class="metric-k"><span>CodeMie CLI</span><span>Actualizaciones</span></div>
+          <div class="metric-v"><span class="dot ${updDot}"></span><span>CLI v${esc(cliVer)}</span></div>
+          <div class="metric-sub">${esc(updSub)}</div>
+        </button>
+      `;
+    }
+
+    function renderApps() {
+      const apps = state?.apps || [];
+      const curHub = state?.current_model || 'gpt-6-luna';
+      const sig = JSON.stringify([curHub, apps, state?.proxy_running, state?.proxy_model_count, state?.proxy_latency_ms, state?.proxy_uptime, state?.auth_status, state?.auth_info, state?.auto_reconnect, state?.updates_checking, state?.local_versions?.codemie_cli]);
+      if (sig === lastAppsSig) return;
+      lastAppsSig = sig;
+      renderMetricsStrip();
+      const grid = document.getElementById('apps-grid');
+      grid.innerHTML = apps.map((app, i) => {
+        const isWide = i >= 3 ? 'wide' : '';
+        const runDot = app.running ? 'ok' : (app.installed ? 'muted' : 'warn');
+        const runTxt = app.running ? 'Abierta' : (app.installed ? 'Cerrada' : 'No instalada');
+        const synced = app.real_model && app.real_model === curHub;
+        const syncDot = !app.real_model ? 'warn' : (synced ? 'ok' : 'warn');
+        const syncTxt = !app.real_model ? 'Sin config' : (synced ? 'Sincronizada' : 'Modelo propio');
+        const ver = app.version ? `v${app.version}` : app.badge;
+        const updPill = app.update_available
+          ? `<button class="upd-pill-mini" title="Actualización disponible" onclick="switchView('updates')">↑ Update</button>`
+          : '';
+        const restartBtn = app.can_restart
+          ? `<button class="icon-btn" title="Reiniciar ${esc(app.name)}" onclick="apiCall('restart_app','Reiniciando ${esc(app.name)}...','${esc(app.id)}')">
+               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+             </button>`
+          : '';
+        return `
+          <div class="app-card ${isWide}">
+            <div>
+              <div class="card-top">
+                <div class="card-id">
+                  <div class="app-tile">${APP_SVGS[app.id] || ''}</div>
+                  <div>
+                    <div class="app-name">${esc(app.name)}</div>
+                    <div class="app-meta"><span>${esc(ver)}</span><span>·</span><span>${esc(app.badge)}</span>${updPill}</div>
+                  </div>
+                </div>
+                <span class="state-chip"><span class="dot ${runDot}"></span>${runTxt}</span>
+              </div>
+              <div class="card-mid">
+                <div class="app-model-row">
+                  <button class="app-model-btn" title="Cambiar modelo solo para ${esc(app.name)}" onclick="openModelModal('${esc(app.id)}')">
+                    <span class="m-txt">${esc(app.real_model || 'sin configurar')}</span>
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                  </button>
+                  <span class="sync-tag"><span class="dot ${syncDot}"></span>${syncTxt}</span>
+                </div>
+                <div class="app-desc">${esc(app.desc)}</div>
+              </div>
+            </div>
+            <div class="card-actions">
+              <div class="card-actions-left">
+                <button class="btn-primary" style="height:29px;padding:0 12px;" onclick="apiCall('open_app','Abriendo ${esc(app.name)}...','${esc(app.id)}')">Abrir</button>
+                <button class="btn-secondary" style="height:29px;padding:0 11px;" onclick="apiCall('sync_app','Sincronizando ${esc(app.name)}...','${esc(app.id)}',null)">Sincronizar</button>
+              </div>
+              ${restartBtn}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    let lastUpdatesSig = '';
+    function renderUpdates() {
+      const items = state?.update_items || [];
+      const checking = !!state?.updates_checking;
+      const lastUpdStr = state?.last_updates_check_str || '';
+      const sig = JSON.stringify([checking, lastUpdStr, state?.proxy_running, state?.proxy_pid, state?.proxy_uptime, items]);
+      if (sig === lastUpdatesSig) return;
+      lastUpdatesSig = sig;
+
+      const avail = items.filter(x => x.status === 'update' && x.has_update_cmd).length;
+      const btnUpdAll = document.getElementById('btn-upd-all');
+      if (btnUpdAll) {
+        btnUpdAll.style.display = avail > 0 ? 'inline-flex' : 'none';
+        btnUpdAll.textContent = `Actualizar todo (${avail})`;
+      }
+      const icoChk = document.getElementById('upd-check-ico');
+      const txtChk = document.getElementById('btn-check-upd-txt');
+      if (icoChk) icoChk.classList.toggle('spin', checking);
+      if (txtChk) txtChk.textContent = checking ? 'Comprobando...' : 'Comprobar ahora';
+
+      const subEl = document.getElementById('upd-sub');
+      if (subEl) {
+        subEl.textContent = checking
+          ? 'Consultando npm, git y winget en paralelo...'
+          : (lastUpdStr
+              ? `CodeMie CLI & Proxy y 5 apps · Última comprobación: ${lastUpdStr}`
+              : 'CodeMie CLI & Proxy (@codemieai/code) y las 5 aplicaciones conectadas.');
+      }
+
+      const list = document.getElementById('updates-list');
+      if (!items.length) {
+        list.innerHTML = `<div class="upd-card"><div class="upd-meta">Pulsa "Comprobar ahora" para buscar actualizaciones.</div></div>`;
+        return;
+      }
+
+      const cliItem = items.find(x => x.id === 'codemie_cli');
+      const appItems = items.filter(x => x.id !== 'codemie_cli');
+
+      const statusInfo = (it) => {
+        if (it.status === 'checking') return { dot: 'pulse', label: 'Comprobando...' };
+        if (it.status === 'update') return { dot: 'warn', label: 'Actualización disponible' };
+        if (it.status === 'ok') return { dot: 'ok', label: 'Al día' };
+        return { dot: 'muted', label: 'Local' };
+      };
+
+      let html = '';
+      if (cliItem) {
+        const st = statusInfo(cliItem);
+        const proxyMeta = state?.proxy_running
+          ? `<span class="upd-tag">Proxy :4001 activo · PID ${esc(state.proxy_pid || '—')}${state.proxy_uptime ? ' · ' + esc(state.proxy_uptime) : ''}</span>`
+          : `<span class="upd-tag">Proxy :4001 detenido</span>`;
+        html += `
+          <div class="cli-hero">
+            <div class="cli-hero-left">
+              <div class="hero-tile">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="4 17 10 11 4 5"></polyline>
+                  <line x1="12" y1="19" x2="20" y2="19"></line>
+                </svg>
+              </div>
+              <div>
+                <div class="upd-title-row">
+                  <span>${esc(cliItem.name)}</span>
+                  <span class="upd-tag">Motor Proxy &amp; SSO</span>
+                  <span class="upd-tag">${esc(cliItem.source || 'npm')}</span>
+                  ${proxyMeta}
+                </div>
+                <div class="ver-strip">
+                  <span class="ver-dim">Instalada</span>
+                  <strong>v${esc(cliItem.local_ver)}</strong>
+                  <span class="ver-arrow">→</span>
+                  <span class="ver-dim">Última</span>
+                  <strong>${esc(cliItem.latest_ver)}</strong>
+                </div>
+                <div class="upd-note">${esc(cliItem.note)}</div>
+              </div>
+            </div>
+            <div class="upd-right">
+              <span class="state-chip"><span class="dot ${st.dot}"></span>${st.label}</span>
+              <button class="btn-secondary" style="height:30px;padding:0 11px;" onclick="repatchCli()">Reaplicar Parches</button>
+              <button class="${cliItem.status === 'update' ? 'btn-primary' : 'btn-secondary'}" style="height:30px;padding:0 12px;" onclick="runUpdate('${esc(cliItem.id)}','${esc(cliItem.name)}')">${cliItem.status === 'update' ? 'Actualizar CLI' : 'Reinstalar CLI'}</button>
+            </div>
+          </div>`;
+      }
+
+      html += `<div class="upd-section-label">Aplicaciones conectadas (${appItems.length})</div>`;
+      html += appItems.map(it => {
+        const st = statusInfo(it);
+        const ico = APP_SVGS[it.id] || '';
+        const actBtn = it.has_update_cmd
+          ? `<button class="${it.status === 'update' ? 'btn-primary' : 'btn-secondary'}" style="height:30px;padding:0 12px;" onclick="runUpdate('${esc(it.id)}','${esc(it.name)}')">${it.status === 'update' ? 'Actualizar' : 'Reinstalar'}</button>`
+          : '';
+        return `
+          <div class="upd-card">
+            <div class="upd-card-left">
+              <div class="app-tile">${ico}</div>
+              <div>
+                <div class="upd-title-row">
+                  <span>${esc(it.name)}</span>
+                  ${it.source ? `<span class="upd-tag">${esc(it.source)}</span>` : ''}
+                </div>
+                <div class="upd-meta">Instalada: <strong>${esc(it.local_ver)}</strong>  <span class="ver-arrow">→</span>  Última: <strong>${esc(it.latest_ver)}</strong></div>
+                <div class="upd-note">${esc(it.note)}</div>
+              </div>
+            </div>
+            <div class="upd-right">
+              <span class="state-chip"><span class="dot ${st.dot}"></span>${st.label}</span>
+              ${actBtn}
+            </div>
+          </div>`;
+      }).join('');
+
+      list.innerHTML = html;
+    }
+
+    function runUpdate(id, name) {
+      switchView('console');
+      apiCall('run_update', `Actualizando ${name}...`, id);
+    }
+
+    function updateAll() {
+      switchView('console');
+      apiCall('update_all', 'Actualizando componentes pendientes...');
+    }
+
+    function repatchCli() {
+      switchView('console');
+      apiCall('repatch_cli', 'Reaplicando parches y reiniciando Proxy 4001...');
+    }
+
+    let lastDiagSig = '';
+    function renderDiagnostics() {
+      const checks = state?.diag_checks || [];
+      const sig = JSON.stringify(checks);
+      if (sig === lastDiagSig) return;
+      lastDiagSig = sig;
+      const grid = document.getElementById('diag-grid');
+      if (!checks.length) {
+        grid.innerHTML = '<div class="diag-card"><div class="diag-detail">Ejecutando auditoría...</div></div>';
+        return;
+      }
+      grid.innerHTML = checks.map(c => `
+        <div class="diag-card">
+          <div class="diag-title">
+            <span class="dot ${c.ok ? 'ok' : 'err'}"></span>
+            <span>${esc(c.title)}</span>
+          </div>
+          <div class="diag-detail">${esc(c.detail)}</div>
+        </div>
+      `).join('');
+    }
+
+    function appendLogs(logs) {
+      if (!logs || !logs.length) return;
+      const box = document.getElementById('console-box');
+      const atBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) < 40;
+      const frag = document.createDocumentFragment();
+      for (const l of logs) {
+        const div = document.createElement('div');
+        div.className = 'log-line ' + (l.tag || 'info');
+        div.textContent = l.text;
+        frag.appendChild(div);
+        if (l.seq > lastLogSeq) lastLogSeq = l.seq;
+      }
+      box.appendChild(frag);
+      while (box.childElementCount > 650) {
+        box.removeChild(box.firstElementChild);
+      }
+      if (atBottom) box.scrollTop = box.scrollHeight;
+    }
+
+    async function clearLogs() {
+      document.getElementById('console-box').innerHTML = '';
+      await apiCall('clear_logs', 'Consola limpia');
+    }
+
+    function copyLogs() {
+      const txt = document.getElementById('console-box').innerText;
+      navigator.clipboard?.writeText(txt);
+      showToast('Registro copiado al portapapeles');
+    }
+
+    function applyState(s) {
+      state = s;
+      const theme = s.theme || 'dark';
+      if (document.documentElement.getAttribute('data-theme') !== theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        updateThemeIcon(theme);
+      }
+
+      document.getElementById('hub-model-label').textContent = s.current_model;
+      document.getElementById('sso-dot').className = 'dot ' + (s.auth_status === 'ok' ? 'ok' : (s.auth_status === 'required' ? 'err' : 'warn'));
+      document.getElementById('sso-text').textContent = s.auth_info;
+
+      document.getElementById('proxy-dot').className = 'dot ' + (s.proxy_running ? 'ok' : 'err');
+      document.getElementById('proxy-text').textContent = s.proxy_running
+        ? `Proxy :4001 (${s.proxy_model_count} · ${s.proxy_latency_ms}ms)`
+        : 'Proxy :4001 detenido';
+      document.getElementById('btn-proxy').textContent = s.proxy_running ? 'Reiniciar' : 'Iniciar';
+
+      const cmdProxyDot = document.getElementById('cmd-proxy-dot');
+      const cmdProxyTxt = document.getElementById('cmd-proxy-txt');
+      if (cmdProxyDot && cmdProxyTxt) {
+        cmdProxyDot.className = 'dot ' + (s.proxy_running ? 'ok' : 'err');
+        cmdProxyTxt.textContent = s.proxy_running
+          ? `:4001 · ${s.proxy_model_count} modelos`
+          : ':4001 detenido';
+      }
+
+      const cliVer = s.local_versions?.codemie_cli || '?';
+      const cliItem = (s.update_items || []).find(x => x.id === 'codemie_cli');
+      const cliBtnTxt = document.getElementById('cli-status-text');
+      const cliDot = document.getElementById('cli-dot');
+      if (cliItem && cliItem.status === 'update') {
+        cliBtnTxt.textContent = `CLI v${cliVer} → v${cliItem.latest_ver}`;
+        cliDot.style.display = 'inline-block';
+        cliDot.className = 'dot warn';
+      } else {
+        cliBtnTxt.textContent = `CodeMie CLI v${cliVer}`;
+        cliDot.style.display = cliItem ? 'inline-block' : 'none';
+        cliDot.className = 'dot ' + (cliItem?.status === 'ok' ? 'ok' : (cliItem?.status === 'checking' ? 'pulse' : 'muted'));
+      }
+
+      const avail = (s.update_items || []).filter(x => x.status === 'update').length;
+      const updBadge = document.getElementById('nav-upd-badge');
+      if (avail > 0) {
+        updBadge.style.display = 'inline-flex';
+        updBadge.innerHTML = `<span class="dot warn"></span>${avail}`;
+      } else {
+        updBadge.style.display = 'none';
+      }
+
+      document.getElementById('nav-console-pulse').style.display = s.busy ? 'inline-block' : 'none';
+      const actStrip = document.getElementById('activity-strip');
+      const actLbl = document.getElementById('activity-label');
+      if (actStrip && actLbl) {
+        actStrip.classList.toggle('open', !!s.busy);
+        if (s.busy) actLbl.textContent = s.busy_label || 'Ejecutando operación...';
+      }
+      const syncBtn = document.getElementById('btn-sync-all');
+      const syncIco = document.getElementById('sync-all-ico');
+      const syncTxt = document.getElementById('btn-sync-all-txt');
+      syncBtn.disabled = !!s.busy;
+      syncIco.classList.toggle('spin', !!s.busy);
+      syncTxt.textContent = s.busy ? (s.busy_label || 'Procesando...') : 'Sincronizar 5 Apps';
+
+      document.getElementById('sw-guardian').classList.toggle('on', !!s.auto_reconnect);
+      document.getElementById('sw-autostart').classList.toggle('on', !!s.is_autostart_on);
+
+      const openCount = (s.apps || []).filter(a => a.running).length;
+      document.getElementById('foot-dot').className = 'dot ' + (s.proxy_running ? 'ok' : 'err');
+      document.getElementById('foot-left').textContent = s.proxy_running
+        ? `127.0.0.1:4001 · ${s.proxy_model_count} modelos · ${s.proxy_latency_ms}ms · CLI v${cliVer}`
+        : `127.0.0.1:4001 sin respuesta · CLI v${cliVer}`;
+      document.getElementById('foot-right').textContent = `Apps abiertas: ${openCount}/5 · ${s.auto_reconnect ? 'Guardián activo' : 'Guardián pausado'} · ${s.last_check_str}`;
+
+      renderQuickPills();
+      renderApps();
+      renderUpdates();
+      renderDiagnostics();
+      appendLogs(s.logs);
+    }
+
+    /* ================= MODAL COMMAND PALETTE ================= */
+    function openModelModal(appId) {
+      if (!state) return;
+      modalTargetApp = appId ? (state.apps || []).find(a => a.id === appId) : null;
+      modalSelectedId = (modalTargetApp && modalTargetApp.real_model) ? modalTargetApp.real_model : state.current_model;
+      modalFamily = 'Todos';
+      document.getElementById('model-search').value = '';
+
+      document.getElementById('modal-title').textContent = modalTargetApp
+        ? `Modelo exclusivo · ${modalTargetApp.name}`
+        : `Modelo predeterminado del Hub (${(state.models_catalog || []).length})`;
+      document.getElementById('modal-sub').textContent = modalTargetApp
+        ? `Actual: ${modalTargetApp.real_model || 'sin configurar'}. Se aplicará solo a esta aplicación.`
+        : `Actual del Hub: ${state.current_model}. Puedes aplicarlo globalmente a las 5 aplicaciones.`;
+
+      document.getElementById('fam-tabs').innerHTML = FAMILIES.map(f =>
+        `<button class="fam-tab ${f === modalFamily ? 'active' : ''}" onclick="setModalFamily('${esc(f)}')">${esc(f)}</button>`
+      ).join('');
+
+      const actions = document.getElementById('modal-actions');
+      if (modalTargetApp) {
+        actions.innerHTML = `<button class="btn-primary" onclick="confirmModelModal(true)">Aplicar a ${esc(modalTargetApp.name)}</button>`;
+      } else {
+        actions.innerHTML = `
+          <button class="btn-secondary" onclick="confirmModelModal(false)">Solo guardar en Hub</button>
+          <button class="btn-primary" onclick="confirmModelModal(true)">Aplicar y sincronizar 5 apps</button>`;
+      }
+
+      renderModelList();
+      document.getElementById('model-modal').classList.add('open');
+      setTimeout(() => document.getElementById('model-search').focus(), 40);
+    }
+
+    function closeModelModal() {
+      document.getElementById('model-modal').classList.remove('open');
+    }
+
+    function setModalFamily(fam) {
+      modalFamily = fam;
+      document.querySelectorAll('.fam-tab').forEach(b => b.classList.toggle('active', b.textContent === fam));
+      renderModelList();
+    }
+
+    let filteredModalModels = [];
+    function renderModelList() {
+      const q = document.getElementById('model-search').value.toLowerCase().trim();
+      const catalog = state?.models_catalog || [];
+      filteredModalModels = catalog.filter(m => {
+        if (modalFamily !== 'Todos' && m.family !== modalFamily) return false;
+        if (q && !m.id.toLowerCase().includes(q) && !m.name.toLowerCase().includes(q) && !m.family.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      document.getElementById('modal-selected-lbl').textContent = `Seleccionado: ${modalSelectedId}`;
+      document.getElementById('model-list').innerHTML = filteredModalModels.map(m => `
+        <div class="model-row ${m.id === modalSelectedId ? 'selected' : ''}"
+             data-model-id="${esc(m.id)}"
+             onclick="selectModalModel('${esc(m.id)}')"
+             ondblclick="selectModalModel('${esc(m.id)}'); confirmModelModal(true)">
+          <div>
+            <span class="model-row-id">${esc(m.id)}</span>
+            <span class="model-row-name">${esc(m.name)}</span>
+          </div>
+          <span class="model-row-fam">${esc(m.family)}</span>
+        </div>
+      `).join('');
+    }
+
+    function selectModalModel(id) {
+      modalSelectedId = id;
+      renderModelList();
+      const row = document.querySelector(`.model-row[data-model-id="${CSS.escape(id)}"]`);
+      row?.scrollIntoView({ block: 'nearest' });
+    }
+
+    async function confirmModelModal(syncNow) {
+      if (!modalSelectedId) return;
+      const target = modalTargetApp;
+      const choice = modalSelectedId;
+      closeModelModal();
+      if (target) {
+        await apiCall('sync_app', `Sincronizando ${target.name} con ${choice}...`, target.id, choice);
+      } else {
+        await apiCall('set_global_model', `Modelo Hub: ${choice}`, choice);
+        if (syncNow) {
+          await apiCall('sync_all', `Sincronizando 5 apps con ${choice}...`);
+        }
+      }
+    }
+
+    document.addEventListener('keydown', e => {
+      const modalOpen = document.getElementById('model-modal').classList.contains('open');
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        openModelModal(null);
+      } else if (e.key === 'Escape' && modalOpen) {
+        closeModelModal();
+      } else if (modalOpen && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && filteredModalModels.length) {
+        e.preventDefault();
+        const curIdx = filteredModalModels.findIndex(m => m.id === modalSelectedId);
+        const delta = e.key === 'ArrowDown' ? 1 : -1;
+        const nextIdx = curIdx < 0
+          ? 0
+          : (curIdx + delta + filteredModalModels.length) % filteredModalModels.length;
+        selectModalModel(filteredModalModels[nextIdx].id);
+      } else if (modalOpen && e.key === 'Enter' && modalSelectedId) {
+        e.preventDefault();
+        confirmModelModal(true);
+      }
+    });
+
+    async function pollState() {
+      if (!window.pywebview?.api) return;
+      try {
+        const s = await window.pywebview.api.get_state(lastLogSeq);
+        if (s) applyState(s);
+      } catch {}
+    }
+
+    let booted = false;
+    function boot() {
+      if (booted || !window.pywebview?.api) return;
+      booted = true;
+      updateThemeIcon(document.documentElement.getAttribute('data-theme') || 'dark');
+      pollState();
+      setInterval(pollState, 1200);
+    }
+
+    window.addEventListener('pywebviewready', boot);
+    boot();
+    if (!booted) {
+      const bootTimer = setInterval(() => {
+        boot();
+        if (booted) clearInterval(bootTimer);
+      }, 150);
+    }
+  </script>
+</body>
+</html>

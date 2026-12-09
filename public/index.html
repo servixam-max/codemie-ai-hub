@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenCode & CodeMie | Panel de Autenticación</title>
+  <meta name="description" content="Aplicación gráfica para autenticar y conectar OpenCode con tu cuenta de CodeMie mediante SSO y gestión de modelos de IA.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Ambient glowing background lights -->
+  <div class="ambient-glow glow-1"></div>
+  <div class="ambient-glow glow-2"></div>
+
+  <div class="app-layout">
+    <!-- Top Navigation Header -->
+    <header class="app-header">
+      <div class="header-brand">
+        <div class="brand-icon-wrapper">
+          <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title">
+            <span class="gradient-text">OpenCode</span>
+            <span class="brand-divider">×</span>
+            <span>CodeMie</span>
+          </div>
+          <p class="brand-subtitle">Centro de Autenticación y Conexión de Modelos</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div id="statusBadge" class="status-badge disconnected">
+          <span class="status-dot"></span>
+          <span class="status-text">Desconectado</span>
+        </div>
+        <button id="btnRefreshStatus" class="btn-icon" title="Actualizar estado">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Global Connection Summary Card -->
+    <section class="summary-card glass-panel">
+      <div class="summary-grid">
+        <div class="summary-item">
+          <span class="summary-label">Estado de la Cuenta</span>
+          <div class="summary-value" id="summaryAccount">No autenticado</div>
+          <span class="summary-sub" id="summarySource">Sin token activo</span>
+        </div>
+        <div class="summary-item">
+          <span class="summary-label">Vigencia del Token</span>
+          <div class="summary-value" id="summaryExpiry">--:--:--</div>
+          <span class="summary-sub" id="summaryExpirySub">Inicia sesión para activar</span>
+        </div>
+        <div class="summary-item">
+          <span class="summary-label">Destino CodeMie</span>
+          <div class="summary-value truncate" id="summaryTarget">http://localhost:8000</div>
+          <span class="summary-sub" id="summaryTargetSub">Instancia / Proxy</span>
+        </div>
+        <div class="summary-item">
+          <span class="summary-label">Puente OpenAI Local</span>
+          <div class="summary-value" id="summaryBridge">http://localhost:3000/v1</div>
+          <span class="summary-sub">Listo para OpenCode</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="nav-tabs" role="tablist">
+      <button class="nav-tab active" data-tab="tab-auth" id="tabBtnAuth">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+        </svg>
+        1. Autenticación CodeMie
+      </button>
+
+      <button class="nav-tab" data-tab="tab-models" id="tabBtnModels">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+        </svg>
+        2. Modelos & Test en Vivo
+      </button>
+
+      <button class="nav-tab" data-tab="tab-opencode" id="tabBtnOpenCode">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+        </svg>
+        3. Conectar con OpenCode
+      </button>
+
+      <button class="nav-tab" data-tab="tab-diagnostic" id="tabBtnDiagnostic">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+        4. Diagnóstico & Logs
+      </button>
+    </nav>
+
+    <!-- Tab Contents -->
+    <main class="tab-container">
+
+      <!-- ================= TAB 1: AUTENTICACIÓN ================= -->
+      <section id="tab-auth" class="tab-pane active">
+        <!-- Auto-detected CodeMie Connect Banner -->
+        <div id="codemieConnectBanner" class="codemie-connect-banner glass-panel hidden">
+          <div class="connect-banner-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div class="connect-banner-info">
+            <div class="connect-badge-row">
+              <span class="card-badge badge-success">Detectado en tu PC</span>
+              <span class="connect-port-pill" id="connectPortPill">Puerto 4001 • Activo</span>
+            </div>
+            <h3>CodeMie Connect ya está corriendo en tu equipo</h3>
+            <p id="connectBannerDetails">Cuenta: <strong id="connectUserEmail">usuario@codemie</strong> • <span id="connectUrl">https://codemie.lab.epam.com</span></p>
+          </div>
+          <button id="btnConnectLocal" class="btn btn-primary btn-glow">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            Vincular con 1 Clic
+          </button>
+        </div>
+
+        <div class="pane-grid">
+          
+          <!-- Primary SSO Card -->
+          <div class="card glass-panel card-featured">
+            <div class="card-header">
+              <div class="card-title-group">
+                <span class="card-badge badge-primary">Método Recomendado</span>
+                <h2>Inicio de Sesión SSO (Navegador)</h2>
+                <p>Inicia sesión directamente con tu cuenta corporativa de CodeMie mediante OAuth2 seguro.</p>
+              </div>
+            </div>
+
+            <div class="card-body">
+              <div class="form-group">
+                <label for="inputInstanceUrl">
+                  URL de CodeMie de tu Empresa
+                  <span class="required">*</span>
+                </label>
+                <div class="input-with-icon">
+                  <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9" />
+                  </svg>
+                  <input type="text" id="inputInstanceUrl" class="form-input" placeholder="ej: https://codemie.miempresa.com o https://airun.codemie.ai">
+                </div>
+                <small class="form-hint">Introduce la dirección web donde accedes a CodeMie habitualmente.</small>
+              </div>
+
+              <!-- Steps helper -->
+              <div class="sso-steps-bar">
+                <div class="sso-step">
+                  <div class="step-num">1</div>
+                  <span>Pulsar Conectar</span>
+                </div>
+                <div class="step-connector"></div>
+                <div class="sso-step">
+                  <div class="step-num">2</div>
+                  <span>Autorizar en Navegador</span>
+                </div>
+                <div class="step-connector"></div>
+                <div class="sso-step">
+                  <div class="step-num">3</div>
+                  <span>¡Listo para OpenCode!</span>
+                </div>
+              </div>
+
+              <!-- Advanced options toggle -->
+              <details class="advanced-details">
+                <summary class="advanced-summary">
+                  <svg class="arrow-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                  </svg>
+                  Configuración Avanzada (Opcional)
+                </summary>
+                <div class="advanced-content">
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label for="inputClientId">Client ID</label>
+                      <input type="text" id="inputClientId" class="form-input" value="opencode-client" placeholder="opencode-client">
+                    </div>
+                    <div class="form-group">
+                      <label for="inputCallbackPort">Puerto Callback</label>
+                      <input type="number" id="inputCallbackPort" class="form-input" value="8080" placeholder="8080">
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label for="inputCustomAuthUrl">Auth URL personalizada (si difiere)</label>
+                    <input type="text" id="inputCustomAuthUrl" class="form-input" placeholder="https://auth.empresa.com/oauth/authorize">
+                  </div>
+                  <div class="form-group">
+                    <label for="inputCustomTokenUrl">Token URL personalizado (si difiere)</label>
+                    <input type="text" id="inputCustomTokenUrl" class="form-input" placeholder="https://auth.empresa.com/oauth/token">
+                  </div>
+                </div>
+              </details>
+
+              <!-- SSO Action Button -->
+              <div class="action-buttons-row">
+                <button id="btnStartSSO" class="btn btn-primary btn-lg btn-glow">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+                  </svg>
+                  Iniciar Sesión con SSO en Navegador
+                </button>
+              </div>
+
+              <!-- Live SSO status tracker -->
+              <div id="ssoTracker" class="sso-tracker hidden">
+                <div class="sso-spinner"></div>
+                <div class="sso-tracker-text">
+                  <strong id="ssoTrackerTitle">Esperando autorización en el navegador...</strong>
+                  <p id="ssoTrackerMsg">Se ha abierto una pestaña en tu navegador predeterminado. Por favor inicia sesión y pulsa Autorizar.</p>
+                </div>
+                <button id="btnCancelSSO" class="btn btn-ghost btn-sm">Cancelar</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Secondary Methods: Manual Token & Proxy -->
+          <div class="cards-column">
+            
+            <!-- Manual Token Card -->
+            <div class="card glass-panel">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="card-badge badge-neutral">Alternativa Directa</span>
+                  <h3>Pegar Token / API Key Manualmente</h3>
+                  <p>Si ya posees un Bearer Token o API Key de tu sesión web de CodeMie.</p>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="form-group">
+                  <label for="inputManualToken">Token de Acceso / Bearer Token</label>
+                  <textarea id="inputManualToken" class="form-textarea" rows="3" placeholder="Pega aquí tu token (eyJh... o clave de API)"></textarea>
+                </div>
+                <button id="btnSaveToken" class="btn btn-secondary">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                  Guardar y Activar Token
+                </button>
+              </div>
+            </div>
+
+            <!-- Proxy Settings Card -->
+            <div class="card glass-panel">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <h3>Proxy Local de CodeMie</h3>
+                  <p>Si ejecutas un proxy local como <code>codemie-code</code> en tu máquina.</p>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="form-group">
+                  <label for="inputProxyUrl">URL del Proxy</label>
+                  <input type="text" id="inputProxyUrl" class="form-input" value="http://localhost:8000" placeholder="http://localhost:8000">
+                </div>
+                <div class="button-group">
+                  <button id="btnSaveProxy" class="btn btn-secondary">Guardar URL</button>
+                  <button id="btnTestProxy" class="btn btn-ghost">Probar Conexión</button>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ================= TAB 2: MODELOS & TEST EN VIVO ================= -->
+      <section id="tab-models" class="tab-pane">
+        <div class="pane-grid-models">
+          
+          <!-- Models List Column -->
+          <div class="card glass-panel">
+            <div class="card-header">
+              <div class="card-title-group">
+                <h2>Modelos Disponibles en CodeMie</h2>
+                <p>Selecciona un modelo para realizar una consulta de prueba en tiempo real.</p>
+              </div>
+              <button id="btnFetchModels" class="btn btn-secondary btn-sm">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                Actualizar Lista
+              </button>
+            </div>
+            <div class="card-body">
+              <div id="modelsList" class="models-grid">
+                <div class="loading-state">
+                  <div class="sso-spinner"></div>
+                  <p>Cargando modelos...</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Chat Playground Column -->
+          <div class="card glass-panel chat-playground">
+            <div class="card-header">
+              <div class="card-title-group">
+                <h3>Prueba de Conexión en Vivo</h3>
+                <p>Verifica que el modelo responde correctamente con tus credenciales.</p>
+              </div>
+              <div class="selected-model-pill" id="selectedModelBadge">claude-3-5-sonnet</div>
+            </div>
+            <div class="card-body chat-body">
+              <div class="chat-history" id="chatHistory">
+                <div class="chat-msg chat-assistant">
+                  <div class="msg-avatar">🤖</div>
+                  <div class="msg-bubble">
+                    ¡Hola! Puedes enviarme un mensaje de prueba para verificar que tu cuenta de CodeMie está autenticada y respondiendo de forma óptima.
+                  </div>
+                </div>
+              </div>
+
+              <div class="chat-input-area">
+                <textarea id="chatInput" class="form-textarea chat-input" rows="2" placeholder="Escribe un mensaje de prueba... (ej: 'Hola, confirma que estás activo')"></textarea>
+                <button id="btnSendChat" class="btn btn-primary btn-chat">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                  </svg>
+                  Enviar
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ================= TAB 3: CONECTAR CON OPENCODE ================= -->
+      <section id="tab-opencode" class="tab-pane">
+        <div class="card glass-panel">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="card-badge badge-success">Integración Directa</span>
+              <h2>Configuración con OpenCode</h2>
+              <p>Configura OpenCode para que consuma automáticamente tus modelos de CodeMie a través del puente OpenAI local.</p>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <!-- 1-Click Configure Banners Grid -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+              
+              <!-- OpenCode Card -->
+              <div class="action-banner" style="margin-bottom: 0;">
+                <div class="action-banner-text">
+                  <h3>⚡ OpenCode Desktop / CLI</h3>
+                  <p>Sincroniza <code>opencode.json</code> y credenciales en <code>~/.config/opencode</code> y <code>auth.json</code>.</p>
+                </div>
+                <button id="btnAutoConfigureOpenCode" class="btn btn-primary btn-glow" style="width: 100%; justify-content: center;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                  </svg>
+                  Configurar OpenCode
+                </button>
+              </div>
+
+              <!-- Hermes Card -->
+              <div class="action-banner" style="margin-bottom: 0; border-color: rgba(168, 85, 247, 0.4); background: linear-gradient(135deg, rgba(30, 27, 75, 0.6), rgba(88, 28, 135, 0.2));">
+                <div class="action-banner-text">
+                  <h3>☤ Hermes Desktop / CLI</h3>
+                  <p>Sincroniza <code>config.yaml</code>, modelos en caché y credenciales en <code>AppData/Local/hermes</code>.</p>
+                </div>
+                <button id="btnAutoConfigureHermes" class="btn btn-secondary btn-glow" style="width: 100%; justify-content: center; border-color: var(--accent-purple); color: #fff;">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                  </svg>
+                  Configurar Hermes
+                </button>
+              </div>
+
+              <!-- Both Card -->
+              <div class="action-banner" style="margin-bottom: 0; border-color: rgba(56, 189, 248, 0.5); background: linear-gradient(135deg, rgba(15, 23, 42, 0.8), rgba(2, 132, 199, 0.2));">
+                <div class="action-banner-text">
+                  <h3>🚀 Sincronizar Ambos a la Vez</h3>
+                  <p>Vincula automáticamente tus 57 modelos de CodeMie con OpenCode y Hermes simultáneamente.</p>
+                </div>
+                <button id="btnSyncAll" class="btn btn-primary btn-glow" style="width: 100%; justify-content: center; background: linear-gradient(135deg, #0284c7, #9333ea);">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                  Sincronizar Todo
+                </button>
+              </div>
+
+            </div>
+
+            <!-- Model Picker for OpenCode -->
+            <div class="card glass-panel model-picker-card">
+              <div class="form-group" style="margin-bottom: 0;">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">
+                  <label for="selectOpenCodeModel" style="font-size: 0.95rem; font-weight: 700; color: var(--accent-cyan); margin-bottom: 0;">
+                    🎯 Modelo Predeterminado para OpenCode (<span id="modelsCountBadge">57 disponibles</span>):
+                  </label>
+                  <span style="font-size: 0.75rem; color: var(--text-dim);">CodeMie Connect</span>
+                </div>
+
+                <!-- Instant Filter Input -->
+                <input type="text" id="inputFilterOpenCodeModels" class="form-input" placeholder="🔍 Filtrar entre los 57 modelos (ej: sonnet, opus, gpt-5, deepseek, gemini)..." style="margin-bottom: 0.65rem; font-size: 0.85rem; padding: 0.5rem 0.85rem;">
+
+                <div class="model-select-row">
+                  <select id="selectOpenCodeModel" class="form-input form-select" size="1">
+                    <optgroup label="👑 Anthropic Claude">
+                      <option value="claude-sonnet-4-5-20250929" selected>claude-sonnet-4-5-20250929 (Recomendado para Código)</option>
+                      <option value="claude-4-5-sonnet">claude-4-5-sonnet</option>
+                      <option value="claude-sonnet-4-6">claude-sonnet-4-6</option>
+                      <option value="claude-sonnet-4-6-vertex">claude-sonnet-4-6-vertex</option>
+                      <option value="claude-sonnet-5">claude-sonnet-5</option>
+                      <option value="claude-sonnet-5-5">claude-sonnet-5-5</option>
+                      <option value="claude-opus-4-5-20251101">claude-opus-4-5-20251101</option>
+                      <option value="claude-opus-4-6-20260205">claude-opus-4-6-20260205</option>
+                      <option value="claude-opus-4-6-vertex">claude-opus-4-6-vertex</option>
+                      <option value="claude-opus-4-7">claude-opus-4-7</option>
+                      <option value="claude-opus-4-8">claude-opus-4-8</option>
+                      <option value="claude-opus-5">claude-opus-5</option>
+                      <option value="claude-opus-5-5">claude-opus-5-5</option>
+                      <option value="claude-haiku-4-5-20251001">claude-haiku-4-5-20251001</option>
+                      <option value="claude-haiku-5-5">claude-haiku-5-5</option>
+                      <option value="claude-router-standard">claude-router-standard</option>
+                      <option value="claude-router-premium">claude-router-premium</option>
+                    </optgroup>
+
+                    <optgroup label="🧠 OpenAI GPT & Codex">
+                      <option value="gpt-4.1">gpt-4.1</option>
+                      <option value="gpt-4.1-mini">gpt-4.1-mini</option>
+                      <option value="gpt-5-2025-08-07">gpt-5-2025-08-07</option>
+                      <option value="gpt-5-mini-2025-08-07">gpt-5-mini-2025-08-07</option>
+                      <option value="gpt-5-nano-2025-08-07">gpt-5-nano-2025-08-07</option>
+                      <option value="gpt-5-1-codex-2025-11-13">gpt-5-1-codex-2025-11-13</option>
+                      <option value="gpt-5-2-2025-12-11">gpt-5-2-2025-12-11</option>
+                      <option value="gpt-5.4-2026-03-05">gpt-5.4-2026-03-05</option>
+                      <option value="gpt-5.5-2026-04-24">gpt-5.5-2026-04-24</option>
+                      <option value="gpt-5.6-luna-2026-07-09">gpt-5.6-luna-2026-07-09</option>
+                      <option value="gpt-5.6-sol-2026-07-09">gpt-5.6-sol-2026-07-09</option>
+                      <option value="gpt-5.6-terra-2026-07-09">gpt-5.6-terra-2026-07-09</option>
+                      <option value="gpt-6-luna">gpt-6-luna</option>
+                      <option value="gpt-6-sol">gpt-6-sol</option>
+                      <option value="gpt-6.1-sol">gpt-6.1-sol</option>
+                      <option value="gpt-router-standard">gpt-router-standard</option>
+                    </optgroup>
+
+                    <optgroup label="🔬 OpenAI Razonamiento (O-Series)">
+                      <option value="o1">o1</option>
+                      <option value="o3-mini">o3-mini</option>
+                      <option value="o3-2025-04-16">o3-2025-04-16</option>
+                      <option value="o4-mini-2025-04-16">o4-mini-2025-04-16</option>
+                    </optgroup>
+
+                    <optgroup label="⚡ Google Gemini">
+                      <option value="gemini-3.8-flash">gemini-3.8-flash</option>
+                      <option value="gemini-3.7-flash">gemini-3.7-flash</option>
+                      <option value="gemini-3.6-flash">gemini-3.6-flash</option>
+                      <option value="gemini-3.5-flash">gemini-3.5-flash</option>
+                      <option value="gemini-3.1-pro">gemini-3.1-pro</option>
+                      <option value="gemini-3.1-flash-image">gemini-3.1-flash-image</option>
+                      <option value="gemini-3-flash">gemini-3-flash</option>
+                      <option value="gemini-4-argon">gemini-4-argon</option>
+                      <option value="gemini-nano-banana-2.1">gemini-nano-banana-2.1</option>
+                    </optgroup>
+
+                    <optgroup label="🚀 DeepSeek, Qwen & Otros">
+                      <option value="deepseek-v4-pro">deepseek-v4-pro</option>
+                      <option value="qwen.qwen3-coder-30b-a3b-v1">qwen.qwen3-coder-30b-a3b-v1</option>
+                      <option value="qwen.qwen3-coder-480b-a35b-v1">qwen.qwen3-coder-480b-a35b-v1</option>
+                      <option value="grok-4.6">grok-4.6</option>
+                      <option value="moonshotai.kimi-k2.5">moonshotai.kimi-k2.5</option>
+                      <option value="sy-signal-claude-v1">sy-signal-claude-v1</option>
+                      <option value="sy-signal-gpt-v1">sy-signal-gpt-v1</option>
+                    </optgroup>
+                  </select>
+                  <button id="btnApplyModel" class="btn btn-primary">
+                    Aplicar a OpenCode
+                  </button>
+                </div>
+                <small class="form-hint">Al cambiar aquí, se actualiza automáticamente <code>opencode.json</code> con este modelo.</small>
+              </div>
+            </div>
+
+            <!-- Configuration Preview -->
+            <div class="config-tabs-wrapper">
+              <div class="config-subtabs">
+                <button class="config-subtab active" data-subtab="subtab-json">opencode.json</button>
+                <button class="config-subtab" data-subtab="subtab-powershell">PowerShell (Windows)</button>
+                <button class="config-subtab" data-subtab="subtab-bash">Bash / Zsh (Mac & Linux)</button>
+              </div>
+
+              <div id="subtab-json" class="config-subtab-pane active">
+                <div class="code-header">
+                  <span>opencode.json (ubicado en tu proyecto o ~/.config/opencode/)</span>
+                  <button class="btn-copy" data-target="codeSnippetJson">Copiar</button>
+                </div>
+                <pre class="code-box"><code id="codeSnippetJson">// Pulsa "Configurar OpenCode Ahora" para generar la configuración</code></pre>
+              </div>
+
+              <div id="subtab-powershell" class="config-subtab-pane">
+                <div class="code-header">
+                  <span>Comandos PowerShell para tu terminal actual</span>
+                  <button class="btn-copy" data-target="codeSnippetPowershell">Copiar</button>
+                </div>
+                <pre class="code-box"><code id="codeSnippetPowershell">$env:OPENCODE_ACCESS_TOKEN="codemie-proxy"&#10;$env:OPENCODE_BASE_URL="http://localhost:3000/v1"&#10;opencode</code></pre>
+              </div>
+
+              <div id="subtab-bash" class="config-subtab-pane">
+                <div class="code-header">
+                  <span>Comandos Bash / Terminal</span>
+                  <button class="btn-copy" data-target="codeSnippetBash">Copiar</button>
+                </div>
+                <pre class="code-box"><code id="codeSnippetBash">export OPENCODE_ACCESS_TOKEN="codemie-proxy"&#10;export OPENCODE_BASE_URL="http://localhost:3000/v1"&#10;opencode</code></pre>
+              </div>
+            </div>
+
+            <!-- How to choose model in OpenCode guide -->
+            <div class="info-guide-box">
+              <h4>🤖 ¿Cómo elegir y cambiar de modelo en OpenCode?</h4>
+              <ul>
+                <li><strong>Método 1 (Dentro de la terminal):</strong> Abre OpenCode y escribe <code>/models</code> para ver la lista interactiva y cambiar de modelo en cualquier momento.</li>
+                <li><strong>Método 2 (Al iniciar OpenCode):</strong> Usa la bandera <code>--model</code>, por ejemplo:
+                  <div style="margin: 0.4rem 0;"><code style="background: rgba(0,0,0,0.4); padding: 0.2rem 0.5rem; border-radius: 4px; color: var(--accent-cyan);">opencode --model codemie/claude-sonnet-4-5-20250929</code></div>
+                  <div style="margin: 0.4rem 0;"><code style="background: rgba(0,0,0,0.4); padding: 0.2rem 0.5rem; border-radius: 4px; color: var(--accent-cyan);">opencode --model codemie/gpt-4.1</code></div>
+                </li>
+                <li><strong>Método 3 (Desde este panel):</strong> Elige el modelo en el selector de arriba y pulsa <strong>"Aplicar a OpenCode"</strong>. Esto fija el modelo predeterminado en <code>opencode.json</code>.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= TAB 4: DIAGNÓSTICO & LOGS ================= -->
+      <section id="tab-diagnostic" class="tab-pane">
+        <div class="pane-grid">
+          
+          <!-- Token Details Card -->
+          <div class="card glass-panel">
+            <div class="card-header">
+              <div class="card-title-group">
+                <h3>Detalles de Credenciales</h3>
+                <p>Inspección del token activo y metadatos de sesión.</p>
+              </div>
+              <button id="btnLogout" class="btn btn-danger btn-sm">Cerrar Sesión</button>
+            </div>
+            <div class="card-body">
+              <div class="info-list" id="tokenDetailsList">
+                <div class="info-row">
+                  <span class="info-key">Usuario</span>
+                  <span class="info-val" id="diagUser">No disponible</span>
+                </div>
+                <div class="info-row">
+                  <span class="info-key">Correo</span>
+                  <span class="info-val" id="diagEmail">No disponible</span>
+                </div>
+                <div class="info-row">
+                  <span class="info-key">Origen de Credencial</span>
+                  <span class="info-val" id="diagSource">--</span>
+                </div>
+                <div class="info-row">
+                  <span class="info-key">Token Enmascarado</span>
+                  <span class="info-val font-mono" id="diagMaskedToken">--</span>
+                </div>
+                <div class="info-row">
+                  <span class="info-key">Expiración</span>
+                  <span class="info-val" id="diagExpires">--</span>
+                </div>
+                <div class="info-row">
+                  <span class="info-key">Instancia CodeMie</span>
+                  <span class="info-val" id="diagInstance">--</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Terminal Event Log -->
+          <div class="card glass-panel">
+            <div class="card-header">
+              <div class="card-title-group">
+                <h3>Consola de Registro en Vivo</h3>
+                <p>Historial de eventos de autenticación, peticiones y diagnósticos.</p>
+              </div>
+              <button id="btnClearLogs" class="btn btn-ghost btn-sm">Limpiar</button>
+            </div>
+            <div class="card-body">
+              <div class="terminal-box" id="terminalLog">
+                <div class="terminal-line"><span class="term-time">[00:00:00]</span> <span class="term-info">OpenCode & CodeMie Studio inicializado</span></div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
