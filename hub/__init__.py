@@ -1,0 +1,16 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Paquete modular de CodeMie AI Hub v5.0.0."""
+
+import os
+import sys
+
+HUB_VERSION = "5.0.0"
+HUB_REPO = "servixam-max/codemie-ai-hub"
+HUB_RELEASES_URL = f"https://github.com/{HUB_REPO}/releases/latest"
+HUB_USER_AGENT = "CodeMie-AI-Hub/5.0"
+
+if getattr(sys, "frozen", False):
+    BASE_DIR = os.path.dirname(os.path.abspath(sys.executable))
+else:
+    BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

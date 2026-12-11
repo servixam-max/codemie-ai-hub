@@ -41,6 +41,10 @@ RUNTIME_FILES = [
     "sync_deepseek_harness_configs.mjs",
     "sync_claude_configs.mjs",
     "sync_vscode_configs.mjs",
+    "sync_cursor_configs.mjs",
+    "sync_claudecode_configs.mjs",
+    "sync_codex_configs.mjs",
+    "sync_aider_configs.mjs",
     "patch_claude_proxy.mjs",
     "patch_proxy_stability.mjs",
     "package.json",
@@ -138,7 +142,7 @@ Start-Process -FilePath $exe -WorkingDirectory $target
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Empaqueta payload.zip y el ZIP portátil de Release.")
-    parser.add_argument("--version", default="v4.2.0", help="Etiqueta de versión (ej. v4.2.0)")
+    parser.add_argument("--version", default="v5.0.0", help="Etiqueta de versión (ej. v5.0.0)")
     args = parser.parse_args()
 
     tag = args.version if args.version.startswith("v") else f"v{args.version}"
@@ -154,7 +158,7 @@ def main() -> int:
     bundle_dir.mkdir(parents=True, exist_ok=True)
 
     shutil.copytree(compiled_dir, bundle_dir, dirs_exist_ok=True)
-    for dname in ("ui", "public"):
+    for dname in ("hub", "ui", "public"):
         sd = root_dir / dname
         if sd.exists():
             shutil.copytree(sd, bundle_dir / dname, dirs_exist_ok=True)

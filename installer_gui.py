@@ -41,7 +41,7 @@ if sys.platform == "win32":
         pass
 
 CREATE_NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
-APP_VERSION = "4.2.0"
+APP_VERSION = "5.0.0"
 
 if getattr(sys, "frozen", False):
     SOURCE_DIR = os.path.dirname(os.path.abspath(sys.executable))
@@ -210,7 +210,7 @@ class CodeMieInstallerApp:
 
         tk.Label(
             header,
-            text="Instalador oficial para Windows · Suite Multi-App con interfaz WebView2 y Guardián 24/7",
+            text="Instalador oficial para Windows · Catálogo de Apps, Asistente IA CodeMie y Actualizaciones HTTPS",
             font=("Segoe UI", 9.5),
             fg=COLORS["text_muted"],
             bg=COLORS["bg"],
@@ -235,9 +235,9 @@ class CodeMieInstallerApp:
         ).pack(anchor="w")
 
         items = [
-            "• Aplicación nativa CodeMie-AI-Hub.exe (WebView2 monocromática, bandeja del sistema y Guardián 24/7).",
-            "• 5 aplicaciones integradas: OpenCode Desktop, Hermes Desktop, DeepSeek Harness, Claude Desktop y VS Code.",
-            "• Scripts de estabilidad Keep-Alive 120s, mapeo dinámico de modelos y gestor de actualizaciones.",
+            "• Aplicación nativa CodeMie-AI-Hub.exe (WebView2 monocromática, bandeja y Guardián sin subprocesos).",
+            "• Catálogo extensible con 12+ apps compatibles, asistente IA integrado y perfiles multi-modelo.",
+            "• Actualizaciones oficiales vía HTTPS, copias de seguridad automáticas y parches Keep-Alive 120s.",
             "• Accesos directos en Escritorio, Menú Inicio y desinstalador registrado en Configuración de Windows.",
         ]
         for it in items:
@@ -459,6 +459,8 @@ class CodeMieInstallerApp:
                     "sync_opencode_configs.mjs", "sync_hermes_configs.mjs",
                     "sync_deepseek_harness_configs.mjs", "sync_claude_configs.mjs",
                     "sync_vscode_configs.mjs", "patch_claude_proxy.mjs", "patch_proxy_stability.mjs",
+                    "sync_cursor_configs.mjs", "sync_claudecode_configs.mjs",
+                    "sync_codex_configs.mjs", "sync_aider_configs.mjs",
                     "install_to_system.py", "package.json", "requirements.txt",
                     "INSTRUCCIONES.md", "QUICKSTART.md", "README.md",
                 ]
@@ -467,7 +469,7 @@ class CodeMieInstallerApp:
                     if os.path.exists(sp):
                         shutil.copy2(sp, os.path.join(target_dir, fname))
 
-                for dname in ("ui", "public", "node_modules"):
+                for dname in ("hub", "ui", "public", "node_modules"):
                     sd = os.path.join(SOURCE_DIR, dname)
                     if os.path.exists(sd):
                         shutil.copytree(sd, os.path.join(target_dir, dname), dirs_exist_ok=True)

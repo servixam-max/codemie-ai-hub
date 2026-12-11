@@ -1,0 +1,324 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Utilidades nativas Win32, HTTP sin proxy de sistema y procesos sin consolas."""
+
+import os
+import re
+import sys
+import json
+import time
+import subprocess
+import urllib.request
+from datetime import datetime, timezone
+
+from hub import HUB_USER_AGENT
+
+if sys.platform == "win32":
+    try:
+        import ctypes
+        hwnd_console = ctypes.windll.kernel32.GetConsoleWindow()
+        if hwnd_console:
+            ctypes.windll.user32.ShowWindow(hwnd_console, 0)
+    except Exception:
+        pass
+
+CREATE_NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
+NO_PROXY_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+_PATH_REFRESHED = False
+_SINGLE_INSTANCE_MUTEX = None
+
+
+def silent_subproc_kwargs():
+    """Devuelve kwargs para ocultar completamente consolas CMD/PowerShell en Windows."""
+    if sys.platform != "win32":
+        return {}
+    si = subprocess.STARTUPINFO()
+    si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+    si.wShowWindow = 0
+    return {
+        "creationflags": CREATE_NO_WINDOW,
+        "startupinfo": si,
+    }
+
+
+def refresh_windows_path(force=False):
+    """Refresca PATH desde el Registro de Windows y garantiza Node.js y npm global."""
+    global _PATH_REFRESHED
+    if sys.platform != "win32":
+        return os.environ.get("PATH", "")
+    if _PATH_REFRESHED and not force:
+        return os.environ.get("PATH", "")
+
+    parts = [
+        r"C:\Program Files\nodejs",
+        os.path.join(os.environ.get("APPDATA", ""), "npm"),
+        os.path.join(os.path.expanduser("~"), ".local", "bin"),
+        os.path.join(os.environ.get("LOCALAPPDATA", ""), "hermes", "bin"),
+    ]
+    try:
+        import winreg
+        for root_key, sub_key in [
+            (winreg.HKEY_CURRENT_USER, r"Environment"),
+            (winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment"),
+        ]:
+            try:
+                with winreg.OpenKey(root_key, sub_key, 0, winreg.KEY_READ) as k:
+                    val, _ = winreg.QueryValueEx(k, "Path")
+                    if val:
+                        parts.extend(os.path.expandvars(val).split(";"))
+            except Exception:
+                pass
+    except Exception:
+        pass
+
+    parts.extend(os.environ.get("PATH", "").split(";"))
+
+    seen = set()
+    cleaned = []
+    for p in parts:
+        p = p.strip()
+        if not p:
+            continue
+        norm = p.rstrip("\\/").lower()
+        if norm and norm not in seen:
+            seen.add(norm)
+            cleaned.append(p)
+
+    new_path = ";".join(cleaned)
+    os.environ["PATH"] = new_path
+    _PATH_REFRESHED = True
+    return new_path
+
+
+refresh_windows_path()
+
+
+def http_get_json(url, headers=None, timeout=4.0, bypass_proxy=True):
+    """Realiza HTTP GET JSON con User-Agent explícito y bypass opcional de proxy."""
+    hdrs = {
+        "User-Agent": HUB_USER_AGENT,
+        "Accept": "application/json",
+    }
+    if headers:
+        hdrs.update(headers)
+    req = urllib.request.Request(url, headers=hdrs)
+    opener = NO_PROXY_OPENER if bypass_proxy else urllib.request.build_opener()
+    t0 = time.perf_counter()
+    with opener.open(req, timeout=timeout) as resp:
+        raw = resp.read().decode("utf-8", errors="replace")
+        ms = int((time.perf_counter() - t0) * 1000)
+        data = json.loads(raw) if raw.strip() else {}
+        return resp.status, data, ms
+
+
+def http_get_text(url, headers=None, timeout=5.0, bypass_proxy=False):
+    """Realiza HTTP GET texto plano (ej. feeds YAML) con User-Agent explícito."""
+    hdrs = {
+        "User-Agent": HUB_USER_AGENT,
+        "Accept": "text/plain, text/yaml, */*",
+    }
+    if headers:
+        hdrs.update(headers)
+    req = urllib.request.Request(url, headers=hdrs)
+    opener = NO_PROXY_OPENER if bypass_proxy else urllib.request.build_opener()
+    t0 = time.perf_counter()
+    with opener.open(req, timeout=timeout) as resp:
+        raw = resp.read().decode("utf-8", errors="replace")
+        ms = int((time.perf_counter() - t0) * 1000)
+        return resp.status, raw, ms
+
+
+def http_post_json(url, payload, headers=None, timeout=30.0, bypass_proxy=True):
+    """Realiza HTTP POST JSON con User-Agent explícito y bypass opcional de proxy."""
+    hdrs = {
+        "User-Agent": HUB_USER_AGENT,
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+    }
+    if headers:
+        hdrs.update(headers)
+    body = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(url, data=body, headers=hdrs, method="POST")
+    opener = NO_PROXY_OPENER if bypass_proxy else urllib.request.build_opener()
+    t0 = time.perf_counter()
+    with opener.open(req, timeout=timeout) as resp:
+        raw = resp.read().decode("utf-8", errors="replace")
+        ms = int((time.perf_counter() - t0) * 1000)
+        data = json.loads(raw) if raw.strip() else {}
+        return resp.status, data, ms
+
+
+def download_file(url, dest_path, progress_cb=None, timeout=90.0):
+    """Descarga un binario remoto con User-Agent y reporte de progreso."""
+    req = urllib.request.Request(url, headers={"User-Agent": HUB_USER_AGENT})
+    os.makedirs(os.path.dirname(dest_path), exist_ok=True)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        total = int(resp.headers.get("Content-Length") or 0)
+        done = 0
+        with open(dest_path, "wb") as out:
+            while True:
+                chunk = resp.read(65536)
+                if not chunk:
+                    break
+                out.write(chunk)
+                done += len(chunk)
+                if progress_cb and total > 0:
+                    progress_cb(min(100, int(done * 100 / total)), done, total)
+    if not os.path.exists(dest_path) or os.path.getsize(dest_path) == 0:
+        raise RuntimeError("Archivo descargado vacío.")
+    return dest_path
+
+
+def format_uptime(iso_started_at):
+    """Formatea un timestamp ISO UTC de inicio a duración compacta legible."""
+    if not iso_started_at:
+        return ""
+    try:
+        s = str(iso_started_at).strip()
+        if s.endswith("Z"):
+            s = s[:-1] + "+00:00"
+        dt = datetime.fromisoformat(s)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        secs = max(0, int((datetime.now(timezone.utc) - dt).total_seconds()))
+        days, rem = divmod(secs, 86400)
+        hours, rem = divmod(rem, 3600)
+        mins, _ = divmod(rem, 60)
+        if days > 0:
+            return f"{days}d {hours}h"
+        if hours > 0:
+            return f"{hours}h {mins}m"
+        return f"{max(1, mins)}m"
+    except Exception:
+        return ""
+
+
+def parse_ver_tuple(v):
+    nums = [int(x) for x in re.findall(r"\d+", str(v or ""))[:4]]
+    while len(nums) < 4:
+        nums.append(0)
+    return tuple(nums)
+
+
+def get_pe_file_version(exe_path):
+    """Lee ProductVersion/FileVersion de un ejecutable Windows vía Win32 API."""
+    if sys.platform != "win32" or not exe_path or not os.path.exists(exe_path):
+        return ""
+    try:
+        import ctypes
+        from ctypes import wintypes
+        ver = ctypes.windll.version
+        size = ver.GetFileVersionInfoSizeW(exe_path, None)
+        if not size:
+            return ""
+        buf = ctypes.create_string_buffer(size)
+        if not ver.GetFileVersionInfoW(exe_path, 0, size, buf):
+            return ""
+        p_val = ctypes.c_void_p()
+        l_val = wintypes.UINT()
+        if not ver.VerQueryValueW(buf, "\\", ctypes.byref(p_val), ctypes.byref(l_val)):
+            return ""
+
+        class VS_FIXEDFILEINFO(ctypes.Structure):
+            _fields_ = [
+                ("dwSignature", wintypes.DWORD),
+                ("dwStrucVersion", wintypes.DWORD),
+                ("dwFileVersionMS", wintypes.DWORD),
+                ("dwFileVersionLS", wintypes.DWORD),
+                ("dwProductVersionMS", wintypes.DWORD),
+                ("dwProductVersionLS", wintypes.DWORD),
+                ("dwFileFlagsMask", wintypes.DWORD),
+                ("dwFileFlags", wintypes.DWORD),
+                ("dwFileOS", wintypes.DWORD),
+                ("dwFileType", wintypes.DWORD),
+                ("dwFileSubtype", wintypes.DWORD),
+                ("dwFileDateMS", wintypes.DWORD),
+                ("dwFileDateLS", wintypes.DWORD),
+            ]
+
+        info = ctypes.cast(p_val, ctypes.POINTER(VS_FIXEDFILEINFO)).contents
+        ms = info.dwProductVersionMS or info.dwFileVersionMS
+        ls = info.dwProductVersionLS or info.dwFileVersionLS
+        major = (ms >> 16) & 0xFFFF
+        minor = ms & 0xFFFF
+        build = (ls >> 16) & 0xFFFF
+        if major == 0 and minor == 0 and build == 0:
+            return ""
+        return f"{major}.{minor}.{build}"
+    except Exception:
+        return ""
+
+
+def get_running_processes():
+    """Devuelve un set en minúsculas con los .exe activos vía Win32 Toolhelp32 (0 subprocesos)."""
+    if sys.platform != "win32":
+        return set()
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        TH32CS_SNAPPROCESS = 0x00000002
+        INVALID_HANDLE_VALUE = ctypes.c_void_p(-1).value
+
+        class PROCESSENTRY32W(ctypes.Structure):
+            _fields_ = [
+                ("dwSize", wintypes.DWORD),
+                ("cntUsage", wintypes.DWORD),
+                ("th32ProcessID", wintypes.DWORD),
+                ("th32DefaultHeapID", ctypes.c_size_t),
+                ("th32ModuleID", wintypes.DWORD),
+                ("cntThreads", wintypes.DWORD),
+                ("th32ParentProcessID", wintypes.DWORD),
+                ("pcPriClassBase", wintypes.LONG),
+                ("dwFlags", wintypes.DWORD),
+                ("szExeFile", wintypes.WCHAR * 260),
+            ]
+
+        kernel32 = ctypes.windll.kernel32
+        kernel32.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+        kernel32.CreateToolhelp32Snapshot.argtypes = [wintypes.DWORD, wintypes.DWORD]
+        kernel32.Process32FirstW.restype = wintypes.BOOL
+        kernel32.Process32FirstW.argtypes = [wintypes.HANDLE, ctypes.POINTER(PROCESSENTRY32W)]
+        kernel32.Process32NextW.restype = wintypes.BOOL
+        kernel32.Process32NextW.argtypes = [wintypes.HANDLE, ctypes.POINTER(PROCESSENTRY32W)]
+        kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+
+        snap = kernel32.CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)
+        if not snap or snap == INVALID_HANDLE_VALUE:
+            return set()
+        procs = set()
+        try:
+            pe = PROCESSENTRY32W()
+            pe.dwSize = ctypes.sizeof(PROCESSENTRY32W)
+            ok = kernel32.Process32FirstW(snap, ctypes.byref(pe))
+            while ok:
+                exe = str(pe.szExeFile or "").strip().lower()
+                if exe:
+                    procs.add(exe)
+                ok = kernel32.Process32NextW(snap, ctypes.byref(pe))
+        finally:
+            kernel32.CloseHandle(snap)
+        return procs
+    except Exception:
+        return set()
+
+
+def ensure_single_instance(window_title="CodeMie AI Hub"):
+    """Garantiza instancia única en Windows; si ya existe, restaura su ventana y sale."""
+    global _SINGLE_INSTANCE_MUTEX
+    if sys.platform != "win32":
+        return True
+    try:
+        import ctypes
+        kernel32 = ctypes.windll.kernel32
+        user32 = ctypes.windll.user32
+        _SINGLE_INSTANCE_MUTEX = kernel32.CreateMutexW(None, False, "Local\\CodeMieAIHub_SingleInstance_v5")
+        if kernel32.GetLastError() == 183:  # ERROR_ALREADY_EXISTS
+            hwnd = user32.FindWindowW(None, window_title)
+            if hwnd:
+                user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+                user32.SetForegroundWindow(hwnd)
+            return False
+    except Exception:
+        pass
+    return True

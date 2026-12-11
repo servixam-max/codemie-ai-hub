@@ -35,7 +35,7 @@
       --pill-active-bg: #fafafa;
       --pill-active-fg: #09090b;
       --console-bg: #070709;
-      --modal-backdrop: rgba(0, 0, 0, 0.65);
+      --modal-backdrop: rgba(0, 0, 0, 0.68);
       --shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
       --card-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.04);
       --card-shadow: none;
@@ -65,12 +65,7 @@
       --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      user-select: none;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
 
     html, body {
       height: 100%;
@@ -84,10 +79,8 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    svg {
-      display: block;
-      flex-shrink: 0;
-    }
+    svg { display: block; flex-shrink: 0; }
+    input, textarea, select { font-family: inherit; color: var(--text); user-select: text; }
 
     button {
       font-family: inherit;
@@ -97,22 +90,14 @@
       color: inherit;
       transition: background 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease), opacity 150ms var(--ease), transform 120ms var(--ease);
     }
-    button:active {
-      transform: scale(0.985);
-    }
+    button:active { transform: scale(0.985); }
 
-    /* Scrollbars */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
     ::-webkit-scrollbar-thumb:hover { background: var(--text-3); }
 
-    .app-shell {
-      display: flex;
-      height: 100vh;
-      width: 100vw;
-      background: var(--bg);
-    }
+    .app-shell { display: flex; height: 100vh; width: 100vw; background: var(--bg); }
 
     /* ================= SIDEBAR ================= */
     .sidebar {
@@ -124,251 +109,93 @@
       flex-direction: column;
       padding: 16px 12px 12px;
     }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 4px 6px 16px;
-    }
-
-    .brand-left {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-    }
-
+    .brand { display: flex; align-items: center; justify-content: space-between; padding: 4px 6px 16px; }
+    .brand-left { display: flex; align-items: center; gap: 9px; }
     .brand-mark {
-      width: 28px;
-      height: 28px;
-      border-radius: 7px;
-      background: var(--btn-primary-bg);
-      color: var(--btn-primary-fg);
-      display: grid;
-      place-items: center;
+      width: 28px; height: 28px; border-radius: 7px;
+      background: var(--btn-primary-bg); color: var(--btn-primary-fg);
+      display: grid; place-items: center;
     }
-
-    .brand-title {
-      font-size: 14px;
-      font-weight: 600;
-      letter-spacing: -0.02em;
-    }
-
+    .brand-title { font-size: 14px; font-weight: 600; letter-spacing: -0.02em; }
     .brand-ver {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      color: var(--text-3);
-      border: 1px solid var(--border);
-      padding: 1px 5px;
-      border-radius: 5px;
-      margin-left: 4px;
+      font-family: var(--font-mono); font-size: 10px; color: var(--text-3);
+      border: 1px solid var(--border); padding: 1px 5px; border-radius: 5px; margin-left: 4px;
     }
 
     .icon-btn {
-      width: 28px;
-      height: 28px;
-      border-radius: var(--radius-sm);
-      border: 1px solid transparent;
-      display: grid;
-      place-items: center;
-      color: var(--text-2);
+      width: 28px; height: 28px; border-radius: var(--radius-sm);
+      border: 1px solid transparent; display: grid; place-items: center; color: var(--text-2);
     }
-    .icon-btn:hover {
-      background: var(--surface-2);
-      border-color: var(--border);
-      color: var(--text);
-    }
+    .icon-btn:hover { background: var(--surface-2); border-color: var(--border); color: var(--text); }
 
-    .nav-list {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      flex: 1;
-    }
-
+    .nav-list { display: flex; flex-direction: column; gap: 2px; flex: 1; }
     .nav-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 8px 10px;
-      border-radius: var(--radius-md);
-      color: var(--text-2);
-      font-weight: 500;
-      font-size: 13px;
-      border: 1px solid transparent;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 10px; border-radius: var(--radius-md);
+      color: var(--text-2); font-weight: 500; font-size: 13px; border: 1px solid transparent;
     }
-    .nav-item:hover {
-      background: var(--surface-hover);
-      color: var(--text);
-    }
-    .nav-item.active {
-      background: var(--surface);
-      color: var(--text);
-      border-color: var(--border);
-    }
-    .nav-item-left {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-    }
+    .nav-item:hover { background: var(--surface-hover); color: var(--text); }
+    .nav-item.active { background: var(--surface); color: var(--text); border-color: var(--border); }
+    .nav-item-left { display: flex; align-items: center; gap: 9px; }
     .nav-badge {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--text-3);
-      padding: 0 6px;
-      border-radius: 99px;
-      background: var(--surface-2);
-      height: 18px;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
+      font-family: var(--font-mono); font-size: 11px; color: var(--text-3);
+      padding: 0 6px; border-radius: 99px; background: var(--surface-2);
+      height: 18px; display: inline-flex; align-items: center; gap: 5px;
     }
 
-    .dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 99px;
-      display: inline-block;
-      flex-shrink: 0;
-    }
+    .dot { width: 6px; height: 6px; border-radius: 99px; display: inline-block; flex-shrink: 0; }
     .dot.ok { background: var(--dot-ok); }
     .dot.warn { background: var(--dot-warn); }
     .dot.err { background: var(--dot-err); }
     .dot.muted { background: var(--text-3); }
-    .dot.pulse {
-      background: var(--text);
-      animation: pulse 1.2s ease-in-out infinite;
-    }
-    @keyframes pulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.25; }
-    }
+    .dot.pulse { background: var(--text); animation: pulse 1.2s ease-in-out infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
 
-    /* Sidebar Health Panel */
     .health-panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 12px;
+      display: flex; flex-direction: column; gap: 10px;
     }
-
-    .health-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .health-label {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      font-size: 12px;
-      color: var(--text-2);
-      min-width: 0;
-    }
-    .health-label span.trunc {
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .health-actions {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      flex-shrink: 0;
-    }
+    .health-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .health-label { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text-2); min-width: 0; }
+    .health-label span.trunc { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .health-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
 
     .mini-btn {
-      font-size: 11px;
-      font-weight: 500;
-      padding: 3px 8px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
+      font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
     }
-    .mini-btn:hover {
-      border-color: var(--border-strong);
-      background: var(--surface-3);
-    }
+    .mini-btn:hover { border-color: var(--border-strong); background: var(--surface-3); }
 
     .cli-link {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      width: 100%;
-      padding: 6px 8px;
-      border-radius: var(--radius-sm);
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--text-2);
+      display: flex; align-items: center; justify-content: space-between;
+      width: 100%; padding: 6px 8px; border-radius: var(--radius-sm);
+      background: var(--surface-2); border: 1px solid var(--border);
+      font-family: var(--font-mono); font-size: 11px; color: var(--text-2);
     }
-    .cli-link:hover {
-      border-color: var(--border-strong);
-      color: var(--text);
-    }
+    .cli-link:hover { border-color: var(--border-strong); color: var(--text); }
 
-    .divider {
-      height: 1px;
-      background: var(--border);
-    }
+    .divider { height: 1px; background: var(--border); }
 
-    /* Monochrome Toggle Switch */
-    .switch-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 12px;
-      color: var(--text-2);
-    }
+    .switch-row { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--text-2); }
     .switch {
-      position: relative;
-      width: 32px;
-      height: 18px;
-      border-radius: 99px;
-      background: var(--surface-3);
-      border: 1px solid var(--border);
-      transition: background 180ms var(--ease);
+      position: relative; width: 32px; height: 18px; border-radius: 99px;
+      background: var(--surface-3); border: 1px solid var(--border); transition: background 180ms var(--ease);
     }
     .switch::after {
-      content: '';
-      position: absolute;
-      top: 2px;
-      left: 2px;
-      width: 12px;
-      height: 12px;
-      border-radius: 99px;
-      background: var(--text-2);
+      content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px;
+      border-radius: 99px; background: var(--text-2);
       transition: transform 180ms var(--ease), background 180ms var(--ease);
     }
-    .switch.on {
-      background: var(--btn-primary-bg);
-      border-color: var(--btn-primary-bg);
-    }
-    .switch.on::after {
-      transform: translateX(14px);
-      background: var(--btn-primary-fg);
-    }
+    .switch.on { background: var(--btn-primary-bg); border-color: var(--btn-primary-bg); }
+    .switch.on::after { transform: translateX(14px); background: var(--btn-primary-fg); }
 
-    /* ================= MAIN AREA ================= */
-    .main {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-      background: var(--bg);
-    }
+    /* ================= MAIN ================= */
+    .main { flex: 1; display: flex; flex-direction: column; min-width: 0; background: var(--bg); }
 
     .command-bar {
-      margin: 14px 18px 12px;
-      padding: 10px 12px;
+      margin: 14px 18px 10px;
+      padding: 9px 12px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
@@ -378,583 +205,251 @@
       justify-content: space-between;
       gap: 10px;
     }
-
-    .cmd-left {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-      flex-wrap: wrap;
-    }
-
-    .cmd-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-
-    .proxy-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      height: 30px;
-      padding: 0 10px;
-      border-radius: 99px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--text-2);
-    }
-    .proxy-pill:hover {
-      border-color: var(--border-strong);
-      color: var(--text);
-      background: var(--surface-3);
-    }
+    .cmd-left { display: flex; align-items: center; gap: 7px; min-width: 0; flex-wrap: wrap; }
+    .cmd-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
     .model-trigger {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      height: 32px;
-      padding: 0 10px;
-      border-radius: var(--radius-md);
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: var(--text);
+      display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 10px;
+      border-radius: var(--radius-md); background: var(--surface-2); border: 1px solid var(--border);
+      font-family: var(--font-mono); font-size: 12px; color: var(--text);
     }
-    .model-trigger:hover {
-      border-color: var(--border-strong);
-      background: var(--surface-3);
-    }
-    .kbd {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      color: var(--text-3);
-      border: 1px solid var(--border);
-      padding: 1px 4px;
-      border-radius: 4px;
-    }
+    .model-trigger:hover { border-color: var(--border-strong); background: var(--surface-3); }
+    .kbd { font-family: var(--font-mono); font-size: 10px; color: var(--text-3); border: 1px solid var(--border); padding: 1px 4px; border-radius: 4px; }
 
-    .quick-pills {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      flex-wrap: wrap;
-    }
+    .quick-pills { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
     .q-pill {
-      height: 28px;
-      padding: 0 10px;
-      border-radius: 99px;
-      font-size: 11.5px;
-      font-weight: 500;
-      color: var(--text-2);
-      border: 1px solid var(--border);
-      background: transparent;
+      height: 27px; padding: 0 9px; border-radius: 99px; font-size: 11px; font-weight: 500;
+      color: var(--text-2); border: 1px solid var(--border); background: transparent;
     }
-    .q-pill:hover {
-      color: var(--text);
-      border-color: var(--border-strong);
-      background: var(--surface-hover);
-    }
-    .q-pill.active {
-      background: var(--pill-active-bg);
-      color: var(--pill-active-fg);
-      border-color: var(--pill-active-bg);
-    }
+    .q-pill:hover { color: var(--text); border-color: var(--border-strong); background: var(--surface-hover); }
+    .q-pill.active { background: var(--pill-active-bg); color: var(--pill-active-fg); border-color: var(--pill-active-bg); }
 
     .btn-primary {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      height: 32px;
-      padding: 0 14px;
-      border-radius: var(--radius-md);
-      background: var(--btn-primary-bg);
-      color: var(--btn-primary-fg);
-      font-size: 12px;
-      font-weight: 600;
-      flex-shrink: 0;
+      display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 13px;
+      border-radius: var(--radius-md); background: var(--btn-primary-bg); color: var(--btn-primary-fg);
+      font-size: 12px; font-weight: 600; flex-shrink: 0;
     }
-    .btn-primary:hover {
-      background: var(--btn-primary-hover);
-    }
-    .btn-primary:disabled {
-      opacity: 0.6;
-      cursor: wait;
-    }
+    .btn-primary:hover { background: var(--btn-primary-hover); }
+    .btn-primary:disabled { opacity: 0.6; cursor: wait; }
 
     .btn-secondary {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      height: 30px;
-      padding: 0 11px;
-      border-radius: var(--radius-md);
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--text);
-      font-size: 12px;
-      font-weight: 500;
+      display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px;
+      border-radius: var(--radius-md); background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--text); font-size: 12px; font-weight: 500; flex-shrink: 0;
     }
-    .btn-secondary:hover {
-      border-color: var(--border-strong);
-      background: var(--surface-3);
-    }
+    .btn-secondary:hover { border-color: var(--border-strong); background: var(--surface-3); }
 
-    .spin {
-      animation: spin 0.9s linear infinite;
-    }
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
+    .spin { animation: spin 0.9s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
 
     /* ================= VIEWS ================= */
-    .views-host {
-      flex: 1;
-      min-height: 0;
-      padding: 0 18px 10px;
-      overflow-y: auto;
-    }
+    .views-host { flex: 1; min-height: 0; padding: 0 18px 10px; overflow-y: auto; }
+    .view { display: none; height: 100%; flex-direction: column; }
+    .view.active { display: flex; animation: viewFadeIn 120ms var(--ease); }
+    @keyframes viewFadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
 
-    .view {
-      display: none;
-      height: 100%;
-      flex-direction: column;
+    .section-hdr {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 11px; flex-shrink: 0; gap: 10px;
     }
-    .view.active {
-      display: flex;
-      animation: viewFadeIn 120ms var(--ease);
-    }
-    @keyframes viewFadeIn {
-      from { opacity: 0; transform: translateY(3px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
+    .section-title { font-size: 16px; font-weight: 600; letter-spacing: -0.02em; }
+    .section-sub { font-size: 12px; color: var(--text-2); margin-top: 2px; }
 
-    /* View 1: Overview Metrics Strip + Apps Grid */
+    /* View 1: Metrics + Apps Grid */
     .metrics-strip {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
-      margin-bottom: 12px;
-      flex-shrink: 0;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+      margin-bottom: 12px; flex-shrink: 0;
     }
     .metric-tile {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      box-shadow: var(--card-sheen), var(--card-shadow);
-      padding: 10px 13px;
-      text-align: left;
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      min-width: 0;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); box-shadow: var(--card-sheen), var(--card-shadow);
+      padding: 10px 13px; text-align: left; display: flex; flex-direction: column; gap: 3px; min-width: 0;
     }
-    .metric-tile:hover {
-      border-color: var(--border-strong);
-      background: var(--surface-hover);
-    }
+    .metric-tile:hover { border-color: var(--border-strong); background: var(--surface-hover); }
     .metric-k {
-      font-size: 10.5px;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--text-3);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
+      font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--text-3); display: flex; align-items: center; justify-content: space-between; gap: 6px;
     }
-    .metric-v {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+    .metric-v { font-size: 13px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .metric-sub { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .apps-toolbar {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 8px; flex-shrink: 0;
     }
-    .metric-sub {
-      font-family: var(--font-mono);
-      font-size: 10.5px;
-      color: var(--text-2);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
+    .apps-toolbar-title { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-3); }
 
     .apps-grid {
       display: grid;
-      grid-template-columns: repeat(6, 1fr);
+      grid-template-columns: repeat(auto-fill, minmax(305px, 1fr));
       gap: 12px;
-      flex: 1;
-      min-height: 0;
-      align-content: stretch;
+      align-content: start;
+      overflow-y: auto;
+      padding-bottom: 6px;
     }
     .app-card {
-      grid-column: span 2;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      box-shadow: var(--card-sheen), var(--card-shadow);
-      padding: 15px 16px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); box-shadow: var(--card-sheen), var(--card-shadow);
+      padding: 14px 15px; display: flex; flex-direction: column; justify-content: space-between;
+      min-height: 178px;
       transition: border-color 160ms var(--ease), background 160ms var(--ease);
     }
-    .app-card.wide {
-      grid-column: span 3;
+    .app-card:hover { border-color: var(--border-strong); background: var(--surface-hover); }
+
+    .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .card-id { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .app-tile {
+      width: 34px; height: 34px; border-radius: var(--radius-md);
+      background: var(--surface-2); border: 1px solid var(--border);
+      display: grid; place-items: center; color: var(--text); flex-shrink: 0;
     }
-    .app-card:hover {
-      border-color: var(--border-strong);
-      background: var(--surface-hover);
+    .app-name { font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em; }
+    .app-meta { display: flex; align-items: center; gap: 6px; margin-top: 2px; font-size: 11px; color: var(--text-3); font-family: var(--font-mono); flex-wrap: wrap; }
+    .state-chip {
+      display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-2);
+      padding: 2px 8px; border-radius: 99px; border: 1px solid var(--border); background: var(--bg); flex-shrink: 0;
     }
     .upd-pill-mini {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-family: var(--font-mono);
-      font-size: 10px;
-      font-weight: 600;
-      color: var(--text);
-      background: var(--surface-2);
-      border: 1px solid var(--border-strong);
-      padding: 1px 6px;
-      border-radius: 99px;
+      display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-mono); font-size: 10px; font-weight: 600;
+      color: var(--text); background: var(--surface-2); border: 1px solid var(--border-strong); padding: 1px 6px; border-radius: 99px;
     }
-    .upd-pill-mini:hover {
-      background: var(--surface-3);
-    }
+    .upd-pill-mini:hover { background: var(--surface-3); }
 
-    .card-top {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .card-id {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
-    .app-tile {
-      width: 34px;
-      height: 34px;
-      border-radius: var(--radius-md);
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      display: grid;
-      place-items: center;
-      color: var(--text);
-      flex-shrink: 0;
-    }
-    .app-name {
-      font-size: 14px;
-      font-weight: 600;
-      letter-spacing: -0.01em;
-    }
-    .app-meta {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-top: 2px;
-      font-size: 11px;
-      color: var(--text-3);
-      font-family: var(--font-mono);
-    }
-    .state-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 11px;
-      color: var(--text-2);
-      padding: 2px 8px;
-      border-radius: 99px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      flex-shrink: 0;
-    }
-
-    .card-mid {
-      margin: 12px 0;
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
-    }
-    .app-model-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
+    .card-mid { margin: 11px 0; display: flex; flex-direction: column; gap: 8px; }
+    .app-model-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .app-model-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 9px;
-      border-radius: var(--radius-sm);
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      color: var(--text);
-      max-width: 100%;
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px;
+      border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border);
+      font-family: var(--font-mono); font-size: 11.5px; color: var(--text); max-width: 68%;
     }
-    .app-model-btn:hover {
-      border-color: var(--border-strong);
-      background: var(--surface-3);
-    }
-    .app-model-btn span.m-txt {
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .sync-tag {
-      font-size: 11px;
-      color: var(--text-2);
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      flex-shrink: 0;
-    }
-    .app-desc {
-      font-size: 12px;
-      color: var(--text-2);
-      line-height: 1.45;
-    }
+    .app-model-btn:hover { border-color: var(--border-strong); background: var(--surface-3); }
+    .app-model-btn span.m-txt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sync-tag { font-size: 11px; color: var(--text-2); display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .app-desc { font-size: 11.5px; color: var(--text-2); line-height: 1.4; }
+    .card-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border); }
+    .card-actions-left { display: flex; align-items: center; gap: 6px; }
 
-    .card-actions {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
-    }
-    .card-actions-left {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
+    /* View 2: Catalog & AI Assistant */
+    .subtabs { display: inline-flex; gap: 4px; padding: 3px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); }
+    .subtab { padding: 5px 12px; border-radius: var(--radius-sm); font-size: 12px; font-weight: 500; color: var(--text-2); }
+    .subtab.active { background: var(--btn-primary-bg); color: var(--btn-primary-fg); font-weight: 600; }
 
-    /* Section Header */
-    .section-hdr {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 12px;
-      flex-shrink: 0;
+    .cat-controls { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; flex-shrink: 0; }
+    .cat-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(305px, 1fr));
+      gap: 10px; overflow-y: auto; padding-right: 4px; flex: 1; align-content: start;
     }
-    .section-title {
-      font-size: 16px;
-      font-weight: 600;
-      letter-spacing: -0.02em;
+    .cat-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); box-shadow: var(--card-sheen), var(--card-shadow);
+      padding: 13px 15px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
     }
-    .section-sub {
-      font-size: 12px;
-      color: var(--text-2);
-      margin-top: 2px;
-    }
+    .cat-card:hover { border-color: var(--border-strong); }
 
-    /* View 2: Updates */
-    .updates-wrap {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      overflow-y: auto;
-      padding-right: 4px;
-      flex: 1;
-      min-height: 0;
+    .ai-split {
+      display: grid; grid-template-columns: 1.25fr 1fr; gap: 12px;
+      flex: 1; min-height: 0;
     }
+    .panel-box {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); box-shadow: var(--card-sheen), var(--card-shadow);
+      display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+    }
+    .panel-hdr {
+      padding: 11px 14px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;
+    }
+    .panel-title { font-size: 13px; font-weight: 600; }
+    .select-mono {
+      height: 28px; padding: 0 8px; border-radius: var(--radius-sm);
+      background: var(--surface-2); border: 1px solid var(--border);
+      font-family: var(--font-mono); font-size: 11.5px; color: var(--text); max-width: 240px; outline: none;
+    }
+    .chat-prompts { padding: 8px 12px; border-bottom: 1px solid var(--border); display: flex; gap: 5px; flex-wrap: wrap; flex-shrink: 0; }
+    .chat-log { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; user-select: text; }
+    .chat-msg {
+      padding: 10px 12px; border-radius: var(--radius-md); border: 1px solid var(--border);
+      background: var(--bg); font-size: 12.5px; line-height: 1.5; user-select: text;
+    }
+    .chat-msg.user { background: var(--surface-2); border-color: var(--border-strong); align-self: flex-end; max-width: 88%; }
+    .chat-msg-meta { font-family: var(--font-mono); font-size: 10px; color: var(--text-3); margin-bottom: 4px; display: flex; justify-content: space-between; gap: 8px; }
+    .chat-msg-body { white-space: pre-wrap; word-break: break-word; user-select: text; }
+    .ai-suggest-box {
+      margin-top: 9px; padding: 10px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong); background: var(--surface);
+      display: flex; flex-direction: column; gap: 7px;
+    }
+    .chat-input-bar { padding: 10px 12px; border-top: 1px solid var(--border); display: flex; gap: 8px; flex-shrink: 0; }
+    .txt-input {
+      width: 100%; height: 32px; padding: 0 10px; border-radius: var(--radius-sm);
+      background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      font-size: 12px; outline: none;
+    }
+    .txt-input:focus { border-color: var(--border-strong); }
+
+    .form-scroll { flex: 1; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; }
+    .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .field label { display: block; font-size: 11px; color: var(--text-2); margin-bottom: 3px; }
+    .panel-ftr { padding: 10px 14px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; flex-shrink: 0; }
+
+    /* View 3: Updates */
+    .updates-wrap { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; padding-right: 4px; flex: 1; min-height: 0; }
     .cli-hero {
-      background: var(--surface);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-lg);
-      box-shadow: var(--card-sheen), var(--card-shadow);
-      padding: 16px 18px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
+      background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg); box-shadow: var(--card-sheen), var(--card-shadow);
+      padding: 15px 17px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
     }
-    .cli-hero-left {
-      display: flex;
-      align-items: flex-start;
-      gap: 13px;
-      min-width: 0;
-    }
+    .cli-hero-left { display: flex; align-items: flex-start; gap: 13px; min-width: 0; }
     .hero-tile {
-      width: 40px;
-      height: 40px;
-      border-radius: 10px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-      color: var(--text);
+      width: 40px; height: 40px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border);
+      display: grid; place-items: center; flex-shrink: 0; color: var(--text);
     }
     .ver-strip {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      color: var(--text);
-      background: var(--bg);
-      border: 1px solid var(--border);
-      padding: 4px 10px;
-      border-radius: var(--radius-sm);
-      margin-top: 7px;
+      display: inline-flex; align-items: center; gap: 7px; font-family: var(--font-mono); font-size: 11.5px;
+      color: var(--text); background: var(--bg); border: 1px solid var(--border); padding: 4px 10px; border-radius: var(--radius-sm); margin-top: 7px;
     }
     .ver-arrow { color: var(--text-3); }
     .ver-dim { color: var(--text-2); }
-    .upd-section-label {
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--text-3);
-      margin-top: 4px;
-      padding: 0 2px;
-    }
+    .upd-section-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-3); margin-top: 4px; padding: 0 2px; }
     .upd-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      box-shadow: var(--card-sheen), var(--card-shadow);
-      padding: 13px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); box-shadow: var(--card-sheen), var(--card-shadow);
+      padding: 12px 15px; display: flex; align-items: center; justify-content: space-between; gap: 14px;
     }
-    .upd-card:hover {
-      border-color: var(--border-strong);
-      background: var(--surface-hover);
-    }
-    .upd-card-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      min-width: 0;
-    }
-    .upd-title-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 13.5px;
-      font-weight: 600;
-      flex-wrap: wrap;
-    }
-    .upd-tag {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      font-weight: 500;
-      padding: 1px 7px;
-      border-radius: 5px;
-      border: 1px solid var(--border);
-      color: var(--text-2);
-      background: var(--surface-2);
-    }
-    .upd-meta {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--text-2);
-      margin-top: 4px;
-    }
-    .upd-note {
-      font-size: 11.5px;
-      color: var(--text-3);
-      margin-top: 3px;
-    }
-    .upd-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
+    .upd-card:hover { border-color: var(--border-strong); background: var(--surface-hover); }
+    .upd-card-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .upd-title-row { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; flex-wrap: wrap; }
+    .upd-tag { font-family: var(--font-mono); font-size: 10px; font-weight: 500; padding: 1px 7px; border-radius: 5px; border: 1px solid var(--border); color: var(--text-2); background: var(--surface-2); }
+    .upd-meta { font-family: var(--font-mono); font-size: 11px; color: var(--text-2); margin-top: 4px; }
+    .upd-note { font-size: 11.5px; color: var(--text-3); margin-top: 3px; }
+    .upd-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    /* View 4: Diagnostics & Backups */
+    .diag-scroll { flex: 1; overflow-y: auto; padding-right: 4px; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+    .diag-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .diag-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 12px 14px; }
+    .diag-title { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+    .diag-detail { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-2); margin-top: 5px; word-break: break-word; }
+
+    .backup-list { display: flex; flex-direction: column; gap: 6px; }
+    .backup-row {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md);
+      padding: 9px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
 
-    /* Live Background Activity Strip */
-    .activity-strip {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      height: 30px;
-      padding: 0 18px;
-      background: var(--surface);
-      border-top: 1px solid var(--border);
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--text);
-      flex-shrink: 0;
-    }
-    .activity-strip.open {
-      display: flex;
-    }
-    .activity-left {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-    }
+    /* View 5: Console */
+    .console-toolbar { display: flex; align-items: center; gap: 6px; }
+    .c-pill { height: 26px; padding: 0 10px; border-radius: 99px; font-size: 11px; font-weight: 500; color: var(--text-2); border: 1px solid var(--border); }
+    .c-pill:hover { color: var(--text); border-color: var(--border-strong); }
+    .c-pill.active { background: var(--pill-active-bg); color: var(--pill-active-fg); border-color: var(--pill-active-bg); }
+    .console-count { font-family: var(--font-mono); font-size: 11px; color: var(--text-3); margin-right: 4px; }
 
-    /* View 3: Diagnostics */
-    .diag-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-      overflow-y: auto;
-      padding-right: 4px;
-    }
-    .diag-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 13px 15px;
-    }
-    .diag-title {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 13px;
-      font-weight: 600;
-    }
-    .diag-detail {
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      color: var(--text-2);
-      margin-top: 5px;
-      word-break: break-word;
-    }
-
-    /* View 4: Console */
     .console-box {
-      flex: 1;
-      min-height: 0;
-      background: var(--console-bg);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 12px 14px;
-      overflow-y: auto;
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      line-height: 1.55;
-      user-select: text;
+      flex: 1; min-height: 0; background: var(--console-bg); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 12px 14px; overflow-y: auto;
+      font-family: var(--font-mono); font-size: 11.5px; line-height: 1.55; user-select: text;
     }
-    .log-line {
-      white-space: pre-wrap;
-      word-break: break-word;
-      user-select: text;
-    }
+    .log-line { white-space: pre-wrap; word-break: break-word; user-select: text; }
     .log-line.cmd { color: var(--text); font-weight: 600; }
     .log-line.success { color: #4ade80; }
     .log-line.error { color: #f87171; }
@@ -963,247 +458,68 @@
     html[data-theme="light"] .log-line.success { color: #15803d; }
     html[data-theme="light"] .log-line.error { color: #b91c1c; }
 
-    /* ================= TELEMETRY FOOTER ================= */
+    .activity-strip {
+      display: none; align-items: center; justify-content: space-between; gap: 10px;
+      height: 30px; padding: 0 18px; background: var(--surface); border-top: 1px solid var(--border);
+      font-family: var(--font-mono); font-size: 11px; color: var(--text); flex-shrink: 0;
+    }
+    .activity-strip.open { display: flex; }
+    .activity-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+
     .footer {
-      height: 30px;
-      flex-shrink: 0;
-      border-top: 1px solid var(--border);
-      background: var(--sidebar);
-      padding: 0 18px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--text-3);
+      height: 30px; flex-shrink: 0; border-top: 1px solid var(--border); background: var(--sidebar);
+      padding: 0 18px; display: flex; align-items: center; justify-content: space-between;
+      font-family: var(--font-mono); font-size: 11px; color: var(--text-3);
     }
-    .footer-left, .footer-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .footer-link:hover {
-      color: var(--text);
-    }
+    .footer-left, .footer-right { display: flex; align-items: center; gap: 8px; }
+    .footer-link:hover { color: var(--text); }
 
-    /* ================= COMMAND PALETTE MODAL ================= */
+    /* ================= MODALS & TOAST ================= */
     .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: var(--modal-backdrop);
-      backdrop-filter: blur(8px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 50;
-      padding: 24px;
+      position: fixed; inset: 0; background: var(--modal-backdrop); backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center; z-index: 50; padding: 24px;
     }
-    .modal-backdrop.open {
-      display: flex;
-    }
+    .modal-backdrop.open { display: flex; }
     .modal {
-      width: 680px;
-      max-width: 100%;
-      max-height: 82vh;
-      background: var(--surface);
-      border: 1px solid var(--border-strong);
-      border-radius: 14px;
-      box-shadow: var(--shadow);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
+      width: 690px; max-width: 100%; max-height: 82vh; background: var(--surface);
+      border: 1px solid var(--border-strong); border-radius: 14px; box-shadow: var(--shadow);
+      display: flex; flex-direction: column; overflow: hidden;
     }
-    .modal-hdr {
-      padding: 14px 16px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .modal-title {
-      font-size: 14px;
-      font-weight: 600;
-    }
-    .modal-sub {
-      font-size: 11.5px;
-      color: var(--text-2);
-      margin-top: 2px;
-    }
-    .modal-search-wrap {
-      padding: 10px 16px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
+    .modal-hdr { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .modal-title { font-size: 14px; font-weight: 600; }
+    .modal-sub { font-size: 11.5px; color: var(--text-2); margin-top: 2px; }
+    .modal-search-wrap { padding: 10px 16px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
     .search-box {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 0 10px;
-      height: 36px;
-      border-radius: var(--radius-md);
-      background: var(--bg);
-      border: 1px solid var(--border);
+      display: flex; align-items: center; gap: 8px; padding: 0 10px; height: 34px;
+      border-radius: var(--radius-md); background: var(--bg); border: 1px solid var(--border);
     }
-    .search-box:focus-within {
-      border-color: var(--border-strong);
-    }
-    .search-input {
-      flex: 1;
-      border: none;
-      outline: none;
-      background: transparent;
-      color: var(--text);
-      font-family: inherit;
-      font-size: 13px;
-    }
-    .fam-tabs {
-      display: flex;
-      gap: 4px;
-      flex-wrap: wrap;
-    }
-    .fam-tab {
-      font-size: 11px;
-      font-weight: 500;
-      padding: 3px 9px;
-      border-radius: 99px;
-      color: var(--text-2);
-      border: 1px solid var(--border);
-    }
-    .fam-tab.active {
-      background: var(--pill-active-bg);
-      color: var(--pill-active-fg);
-      border-color: var(--pill-active-bg);
-    }
-    .model-list {
-      flex: 1;
-      overflow-y: auto;
-      padding: 6px;
-    }
-    .model-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 8px 10px;
-      border-radius: var(--radius-md);
-      cursor: pointer;
-      border: 1px solid transparent;
-    }
-    .model-row:hover {
-      background: var(--surface-hover);
-    }
-    .model-row.selected {
-      background: var(--surface-2);
-      border-color: var(--border-strong);
-    }
-    .model-row-id {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: var(--text);
-    }
-    .model-row-name {
-      font-size: 11.5px;
-      color: var(--text-2);
-      margin-left: 10px;
-    }
-    .model-row-fam {
-      font-size: 11px;
-      color: var(--text-3);
-    }
-    .model-row-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-    .ctx-badge {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      color: var(--text-2);
-      background: var(--bg);
-      border: 1px solid var(--border);
-      padding: 1px 6px;
-      border-radius: 4px;
-    }
-    .pin-btn {
-      width: 24px;
-      height: 24px;
-      border-radius: 5px;
-      display: grid;
-      place-items: center;
-      color: var(--text-3);
-      border: 1px solid transparent;
-    }
-    .pin-btn:hover {
-      background: var(--surface-3);
-      color: var(--text);
-    }
-    .pin-btn.pinned {
-      color: var(--text);
-      border-color: var(--border-strong);
-      background: var(--surface-2);
-    }
-    .console-toolbar {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .c-pill {
-      height: 26px;
-      padding: 0 10px;
-      border-radius: 99px;
-      font-size: 11px;
-      font-weight: 500;
-      color: var(--text-2);
-      border: 1px solid var(--border);
-    }
-    .c-pill:hover {
-      color: var(--text);
-      border-color: var(--border-strong);
-    }
-    .c-pill.active {
-      background: var(--pill-active-bg);
-      color: var(--pill-active-fg);
-      border-color: var(--pill-active-bg);
-    }
-    .console-count {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--text-3);
-      margin-right: 4px;
-    }
-    .modal-ftr {
-      padding: 12px 16px;
-      border-top: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
+    .search-box:focus-within { border-color: var(--border-strong); }
+    .search-input { flex: 1; border: none; outline: none; background: transparent; color: var(--text); font-size: 12.5px; }
+    .fam-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+    .fam-tab { font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 99px; color: var(--text-2); border: 1px solid var(--border); }
+    .fam-tab.active { background: var(--pill-active-bg); color: var(--pill-active-fg); border-color: var(--pill-active-bg); }
+    .model-list { flex: 1; overflow-y: auto; padding: 6px; }
+    .model-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-radius: var(--radius-md); cursor: pointer; border: 1px solid transparent; }
+    .model-row:hover { background: var(--surface-hover); }
+    .model-row.selected { background: var(--surface-2); border-color: var(--border-strong); }
+    .model-row-id { font-family: var(--font-mono); font-size: 12px; color: var(--text); }
+    .model-row-name { font-size: 11.5px; color: var(--text-2); margin-left: 10px; }
+    .model-row-fam { font-size: 11px; color: var(--text-3); }
+    .model-row-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .ctx-badge { font-family: var(--font-mono); font-size: 10px; color: var(--text-2); background: var(--bg); border: 1px solid var(--border); padding: 1px 6px; border-radius: 4px; }
+    .pin-btn { width: 24px; height: 24px; border-radius: 5px; display: grid; place-items: center; color: var(--text-3); border: 1px solid transparent; }
+    .pin-btn:hover { background: var(--surface-3); color: var(--text); }
+    .pin-btn.pinned { color: var(--text); border-color: var(--border-strong); background: var(--surface-2); }
+    .modal-ftr { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 
-    /* Toast */
     .toast {
-      position: fixed;
-      right: 18px;
-      bottom: 42px;
-      background: var(--surface-2);
-      border: 1px solid var(--border-strong);
-      color: var(--text);
-      padding: 8px 12px;
-      border-radius: var(--radius-md);
-      font-size: 12px;
-      box-shadow: var(--shadow);
-      opacity: 0;
-      transform: translateY(8px);
-      pointer-events: none;
-      transition: opacity 180ms var(--ease), transform 180ms var(--ease);
-      z-index: 80;
+      position: fixed; right: 18px; bottom: 42px; background: var(--surface-2);
+      border: 1px solid var(--border-strong); color: var(--text); padding: 8px 12px;
+      border-radius: var(--radius-md); font-size: 12px; box-shadow: var(--shadow);
+      opacity: 0; transform: translateY(8px); pointer-events: none;
+      transition: opacity 180ms var(--ease), transform 180ms var(--ease); z-index: 80;
     }
-    .toast.show {
-      opacity: 1;
-      transform: translateY(0);
-    }
+    .toast.show { opacity: 1; transform: translateY(0); }
   </style>
 </head>
 <body>
@@ -1221,7 +537,7 @@
           </div>
           <div>
             <span class="brand-title">CodeMie Hub</span>
-            <span class="brand-ver">4.2</span>
+            <span class="brand-ver">5.0</span>
           </div>
         </div>
         <button id="btn-theme" class="icon-btn" title="Cambiar tema claro/oscuro" onclick="toggleTheme()"></button>
@@ -1239,6 +555,18 @@
             Aplicaciones
           </span>
           <span class="nav-badge" id="nav-apps-count">5</span>
+        </button>
+
+        <button class="nav-item" data-view="catalog" onclick="switchView('catalog')">
+          <span class="nav-item-left">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"></circle>
+              <line x1="12" y1="8" x2="12" y2="16"></line>
+              <line x1="8" y1="12" x2="16" y2="12"></line>
+            </svg>
+            Catálogo &amp; IA
+          </span>
+          <span class="nav-badge" id="nav-cat-badge" style="display:none"></span>
         </button>
 
         <button class="nav-item" data-view="updates" onclick="switchView('updates')">
@@ -1281,7 +609,7 @@
           </div>
           <div class="health-actions">
             <button class="mini-btn" onclick="apiCall('run_reauth', 'Asistente SSO iniciado')">SSO</button>
-            <button class="icon-btn" title="Refrescar estado" onclick="apiCall('refresh_status', 'Estado actualizado')">
+            <button class="icon-btn" title="Refrescar estado completo" onclick="apiCall('refresh_status', 'Estado actualizado')">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="23 4 23 10 17 10"></polyline>
                 <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
@@ -1332,17 +660,16 @@
         </div>
 
         <div class="cmd-right">
-          <button class="proxy-pill" id="cmd-proxy-pill" title="Ir a Diagnóstico" onclick="switchView('diag')">
-            <span class="dot muted" id="cmd-proxy-dot"></span>
-            <span id="cmd-proxy-txt">:4001</span>
-          </button>
+          <button class="btn-secondary" id="btn-test-model" title="Enviar petición real de prueba al modelo activo" onclick="testCurrentModel()">Probar</button>
+          <button class="btn-secondary" title="Copiar URL, API Key y modelo del proxy local" onclick="copyProxyInfo()">Proxy</button>
+          <button class="btn-secondary" onclick="openProfilesModal()">Perfiles</button>
           <button class="btn-primary" id="btn-sync-all" onclick="syncAll()">
             <svg id="sync-all-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="23 4 23 10 17 10"></polyline>
               <polyline points="1 20 1 14 7 14"></polyline>
               <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
             </svg>
-            <span id="btn-sync-all-txt">Sincronizar 5 Apps</span>
+            <span id="btn-sync-all-txt">Sincronizar Apps</span>
           </button>
         </div>
       </header>
@@ -1351,19 +678,149 @@
         <!-- VIEW 1: APPS -->
         <section class="view active" id="view-apps">
           <div class="metrics-strip" id="metrics-strip"></div>
+          <div class="apps-toolbar">
+            <span class="apps-toolbar-title" id="apps-toolbar-title">Aplicaciones activas</span>
+            <button class="mini-btn" onclick="switchView('catalog')">+ Añadir o quitar aplicaciones</button>
+          </div>
           <div class="apps-grid" id="apps-grid"></div>
         </section>
 
-        <!-- VIEW 2: UPDATES -->
+        <!-- VIEW 2: CATALOG & AI ASSISTANT -->
+        <section class="view" id="view-catalog">
+          <div class="section-hdr">
+            <div>
+              <div class="section-title">Catálogo compatible y Asistente IA</div>
+              <div class="section-sub">Activa apps detectadas en tu equipo o usa el asistente CodeMie para añadir cualquier otra herramienta.</div>
+            </div>
+            <div class="subtabs">
+              <button class="subtab active" id="subtab-cat" onclick="switchCatalogSub('cat')">Catálogo compatible</button>
+              <button class="subtab" id="subtab-ai" onclick="switchCatalogSub('ai')">Asistente IA + App personalizada</button>
+            </div>
+          </div>
+
+          <div id="catalog-pane-cat" style="display:flex;flex-direction:column;flex:1;min-height:0;">
+            <div class="cat-controls">
+              <div class="fam-tabs" id="cat-filters"></div>
+              <div class="search-box" style="width:260px;height:30px;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+                  <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input class="search-input" id="cat-search" placeholder="Buscar app (Cursor, Codex, Continue...)" oninput="renderCatalog()" />
+              </div>
+            </div>
+            <div class="cat-grid" id="cat-grid"></div>
+          </div>
+
+          <div id="catalog-pane-ai" style="display:none;flex:1;min-height:0;" class="ai-split">
+            <!-- Left: CodeMie AI Integration Assistant -->
+            <div class="panel-box">
+              <div class="panel-hdr">
+                <div class="panel-title">Asistente CodeMie</div>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <select id="ai-model-select" class="select-mono" title="Modelo CodeMie para el asistente" onchange="onAssistantModelChange(this.value)"></select>
+                  <button class="mini-btn" onclick="apiCall('clear_ai_chat', 'Chat limpiado')">Limpiar</button>
+                </div>
+              </div>
+              <div class="chat-prompts">
+                <button class="q-pill" onclick="sendQuickAi('Quiero conectar Zed Editor al proxy local de CodeMie')">Zed Editor</button>
+                <button class="q-pill" onclick="sendQuickAi('Quiero conectar LM Studio o Open WebUI al proxy CodeMie')">Open WebUI</button>
+                <button class="q-pill" onclick="sendQuickAi('Cómo conecto Obsidian Copilot a 127.0.0.1:4001')">Obsidian Copilot</button>
+                <button class="q-pill" onclick="sendQuickAi('Qué modelo CodeMie me recomiendas para agentes largos vs edición rápida')">Recomendar modelo</button>
+              </div>
+              <div class="chat-log" id="ai-chat-log"></div>
+              <div class="chat-input-bar">
+                <input class="txt-input" id="ai-prompt-input" placeholder="Pregunta cómo conectar cualquier app o pídeme configurarla..." onkeydown="if(event.key==='Enter'){sendAiPrompt()}" />
+                <button class="btn-primary" id="btn-ai-send" onclick="sendAiPrompt()">Enviar</button>
+              </div>
+            </div>
+
+            <!-- Right: Custom App Form -->
+            <div class="panel-box">
+              <div class="panel-hdr">
+                <div class="panel-title">App personalizada (1 clic)</div>
+                <span class="upd-tag" id="custom-form-hint">Se sincroniza con el Hub</span>
+              </div>
+              <div class="form-scroll">
+                <div class="form-grid-2">
+                  <div class="field">
+                    <label>Nombre *</label>
+                    <input class="txt-input" id="cf-name" placeholder="Ej. Zed Editor" />
+                  </div>
+                  <div class="field">
+                    <label>Categoría</label>
+                    <select class="txt-input" id="cf-badge">
+                      <option value="Desktop">Desktop</option>
+                      <option value="IDE">IDE</option>
+                      <option value="CLI">CLI</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-grid-2">
+                  <div class="field">
+                    <label>Protocolo compatible</label>
+                    <select class="txt-input" id="cf-protocol" onchange="applyProtocolDefaults()">
+                      <option value="openai">OpenAI compatible (/v1)</option>
+                      <option value="anthropic">Anthropic compatible</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label>Modo de sincronización</label>
+                    <select class="txt-input" id="cf-format">
+                      <option value="launch_env">Variables de entorno al abrir</option>
+                      <option value="env">Archivo .env</option>
+                      <option value="json">Archivo JSON</option>
+                      <option value="yaml">Archivo YAML</option>
+                      <option value="toml">Archivo TOML</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Ejecutable o comando CLI (para botón Abrir)</label>
+                  <input class="txt-input" id="cf-launch" placeholder="Ej. %LOCALAPPDATA%\Programs\Zed\Zed.exe o zed" />
+                </div>
+                <div class="field">
+                  <label>Ruta archivo de configuración (opcional si usas entorno al abrir)</label>
+                  <input class="txt-input" id="cf-path" placeholder="Ej. %APPDATA%\Zed\settings.json" />
+                </div>
+                <div class="form-grid-2">
+                  <div class="field">
+                    <label>Clave Base URL</label>
+                    <input class="txt-input" id="cf-burl" value="OPENAI_BASE_URL" />
+                  </div>
+                  <div class="field">
+                    <label>Clave API Key</label>
+                    <input class="txt-input" id="cf-akey" value="OPENAI_API_KEY" />
+                  </div>
+                </div>
+                <div class="form-grid-2">
+                  <div class="field">
+                    <label>Clave Modelo</label>
+                    <input class="txt-input" id="cf-mkey" value="CODEMIE_MODEL" />
+                  </div>
+                  <div class="field">
+                    <label>Descripción corta</label>
+                    <input class="txt-input" id="cf-desc" placeholder="Editor / agente conectado a :4001" />
+                  </div>
+                </div>
+              </div>
+              <div class="panel-ftr">
+                <button class="btn-secondary" onclick="resetCustomForm()">Limpiar</button>
+                <button class="btn-primary" onclick="submitCustomApp()">Guardar y añadir al Hub</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: UPDATES -->
         <section class="view" id="view-updates">
           <div class="section-hdr">
             <div>
               <div class="section-title">Actualizaciones</div>
-              <div class="section-sub" id="upd-sub">CodeMie CLI &amp; Proxy (@codemieai/code) y las 5 aplicaciones conectadas.</div>
+              <div class="section-sub" id="upd-sub">Feeds HTTPS oficiales de cada app activa y lanzamientos del Hub.</div>
             </div>
             <div style="display:flex;gap:8px;align-items:center;">
               <button class="btn-primary" id="btn-upd-all" style="display:none;height:30px;padding:0 12px;" onclick="updateAll()">Actualizar todo</button>
-              <button class="btn-secondary" id="btn-check-upd" onclick="apiCall('check_updates', 'Comprobando npm, git, winget y GitHub...', true)">
+              <button class="btn-secondary" id="btn-check-upd" onclick="apiCall('check_updates', 'Comprobando feeds oficiales y winget...', true)">
                 <svg id="upd-check-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="23 4 23 10 17 10"></polyline>
                   <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
@@ -1375,12 +832,12 @@
           <div class="updates-wrap" id="updates-list"></div>
         </section>
 
-        <!-- VIEW 3: DIAGNOSTICS -->
+        <!-- VIEW 4: DIAGNOSTICS & BACKUPS -->
         <section class="view" id="view-diag">
           <div class="section-hdr">
             <div>
-              <div class="section-title">Diagnóstico del sistema</div>
-              <div class="section-sub">Auditoría en vivo de Node.js, CodeMie CLI, Proxy 4001, parches Keep-Alive y perfiles.</div>
+              <div class="section-title">Diagnóstico y copias de seguridad</div>
+              <div class="section-sub">Auditoría en vivo del entorno y restauración en 1 clic de configuraciones previas.</div>
             </div>
             <div style="display:flex;gap:8px;">
               <button class="btn-secondary" onclick="copyDiagnostics()">Copiar informe</button>
@@ -1388,10 +845,14 @@
               <button class="btn-primary" onclick="apiCall('run_diagnostics', 'Diagnóstico ejecutado')">Re-evaluar</button>
             </div>
           </div>
-          <div class="diag-grid" id="diag-grid"></div>
+          <div class="diag-scroll">
+            <div class="diag-grid" id="diag-grid"></div>
+            <div class="upd-section-label">Copias de seguridad automáticas (previas a cada sincronización)</div>
+            <div class="backup-list" id="backup-list"></div>
+          </div>
         </section>
 
-        <!-- VIEW 4: CONSOLE -->
+        <!-- VIEW 5: CONSOLE -->
         <section class="view" id="view-console">
           <div class="section-hdr">
             <div>
@@ -1428,7 +889,7 @@
           <span id="foot-left">Proxy 127.0.0.1:4001</span>
         </div>
         <div class="footer-right">
-          <span id="foot-right">Apps abiertas: 0/5</span>
+          <span id="foot-right">Apps abiertas: 0</span>
           <button class="footer-link" onclick="switchView('console')">Ver consola</button>
         </div>
       </footer>
@@ -1445,16 +906,14 @@
         </div>
         <button class="icon-btn" onclick="closeModelModal()" title="Cerrar (Esc)">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
+            <line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>
           </svg>
         </button>
       </div>
       <div class="modal-search-wrap">
         <div class="search-box">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
           <input class="search-input" id="model-search" placeholder="Buscar modelo por ID, nombre o familia..." oninput="renderModelList()" />
         </div>
@@ -1465,6 +924,30 @@
         <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--text-2)" id="modal-selected-lbl"></span>
         <div style="display:flex;gap:8px;" id="modal-actions"></div>
       </div>
+    </div>
+  </div>
+
+  <!-- PROFILES MODAL -->
+  <div class="modal-backdrop" id="profiles-modal" onclick="if(event.target===this) closeProfilesModal()">
+    <div class="modal" style="width:560px;">
+      <div class="modal-hdr">
+        <div>
+          <div class="modal-title">Perfiles multi-modelo</div>
+          <div class="modal-sub">Aplica combinaciones de modelos entre tus aplicaciones activas en 1 clic.</div>
+        </div>
+        <button class="icon-btn" onclick="closeProfilesModal()" title="Cerrar (Esc)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-search-wrap">
+        <div style="display:flex;gap:8px;">
+          <input class="txt-input" id="new-profile-name" placeholder="Nombre del nuevo perfil (guardará los modelos actuales)..." />
+          <button class="btn-primary" onclick="saveCurrentProfile()">Guardar actual</button>
+        </div>
+      </div>
+      <div class="model-list" id="profiles-list" style="padding:10px;display:flex;flex-direction:column;gap:6px;"></div>
     </div>
   </div>
 
@@ -1480,6 +963,7 @@
     ];
 
     const FAMILIES = ['Todos', 'Claude / Anthropic', 'OpenAI / GPT', 'Google Gemini', 'DeepSeek / Otros'];
+    const CAT_FILTERS = ['Todas', 'Detectadas en PC', 'Activas', 'Desktop', 'IDE', 'CLI'];
 
     const APP_SVGS = {
       opencode: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>',
@@ -1487,14 +971,18 @@
       deepseek_harness: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="9" y="9" width="6" height="6"></rect><line x1="9" y1="1" x2="9" y2="4"></line><line x1="15" y1="1" x2="15" y2="4"></line><line x1="9" y1="20" x2="9" y2="23"></line><line x1="15" y1="20" x2="15" y2="23"></line></svg>',
       claude: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"></path></svg>',
       vscode: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"></polygon><line x1="12" y1="22" x2="12" y2="12"></line><line x1="22" y1="8.5" x2="12" y2="12"></line><line x1="2" y1="8.5" x2="12" y2="12"></line></svg>',
+      default: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"></rect><polyline points="7 10 10 13 7 16"></polyline><line x1="12" y1="16" x2="17" y2="16"></line></svg>',
     };
 
     let state = null;
     let lastLogSeq = 0;
     let currentView = 'apps';
+    let catalogSub = 'cat';
+    let catFilter = 'Todas';
     let modalTargetApp = null;
     let modalFamily = 'Todos';
     let modalSelectedId = '';
+    let modalShowAllModes = false;
 
     function esc(s) {
       return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1511,11 +999,9 @@
 
     function updateThemeIcon(theme) {
       const btn = document.getElementById('btn-theme');
-      if (theme === 'light') {
-        btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
-      } else {
-        btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>';
-      }
+      btn.innerHTML = theme === 'light'
+        ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>'
+        : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>';
     }
 
     async function toggleTheme() {
@@ -1523,9 +1009,7 @@
       const next = cur === 'dark' ? 'light' : 'dark';
       document.documentElement.setAttribute('data-theme', next);
       updateThemeIcon(next);
-      if (window.pywebview?.api) {
-        await window.pywebview.api.set_theme(next);
-      }
+      if (window.pywebview?.api) await window.pywebview.api.set_theme(next);
     }
 
     function switchView(view) {
@@ -1536,23 +1020,34 @@
         window.pywebview.api.run_diagnostics();
       }
       if (view === 'updates' && window.pywebview?.api && (!state?.update_items || state.update_items.length === 0)) {
-        window.pywebview.api.check_updates();
+        window.pywebview.api.check_updates(false);
       }
+      if (view === 'catalog') renderCatalog();
+    }
+
+    function switchCatalogSub(sub) {
+      catalogSub = sub;
+      document.getElementById('subtab-cat').classList.toggle('active', sub === 'cat');
+      document.getElementById('subtab-ai').classList.toggle('active', sub === 'ai');
+      document.getElementById('catalog-pane-cat').style.display = sub === 'cat' ? 'flex' : 'none';
+      document.getElementById('catalog-pane-ai').style.display = sub === 'ai' ? 'grid' : 'none';
     }
 
     async function apiCall(method, toastMsg, ...args) {
       if (!window.pywebview?.api) return;
       if (toastMsg) showToast(toastMsg);
       try {
-        await window.pywebview.api[method](...args);
-        setTimeout(pollState, 250);
+        const res = await window.pywebview.api[method](...args);
+        setTimeout(() => pollState(true), 220);
+        return res;
       } catch (e) {
         showToast('Error: ' + e);
       }
     }
 
     function syncAll() {
-      apiCall('sync_all', 'Sincronizando las 5 aplicaciones...');
+      const n = (state?.apps || []).length || 5;
+      apiCall('sync_all', `Sincronizando ${n} aplicaciones...`);
     }
 
     function toggleSwitch(which) {
@@ -1566,27 +1061,36 @@
       }
     }
 
+    function copyProxyInfo() {
+      const m = state?.current_model || 'gpt-6-luna';
+      const txt = `OpenAI Base URL: http://127.0.0.1:4001/v1\nAnthropic Base URL: http://127.0.0.1:4001\nAPI Key: codemie-proxy\nModelo: ${m}`;
+      navigator.clipboard?.writeText(txt);
+      showToast('Datos del proxy copiados al portapapeles');
+    }
+
+    function testCurrentModel() {
+      const m = state?.current_model || 'gpt-6-luna';
+      apiCall('test_model', `Probando respuesta en vivo de ${m}...`, m);
+    }
+
     let lastQuickSig = '';
     function formatModelLabel(id) {
       const hit = QUICK_MODELS.find(m => m.id === id);
       if (hit) return hit.label;
       const item = (state?.models_catalog || []).find(m => m.id === id);
       if (item && item.name && item.name !== id) {
-        return item.name.replace(/\s*\([^)]*\)/g, '').slice(0, 16);
+        return item.name.replace(/\s*\([^)]*\)/g, '').slice(0, 15);
       }
-      return id.replace(/-\d{8}$/, '').slice(0, 16);
+      return id.replace(/-\d{8}$/, '').slice(0, 15);
     }
 
     function renderQuickPills() {
       const cur = state?.current_model || 'gpt-6-luna';
-      const pins = (state?.pinned_models && state.pinned_models.length)
-        ? state.pinned_models
-        : QUICK_MODELS.map(m => m.id);
+      const pins = (state?.pinned_models && state.pinned_models.length) ? state.pinned_models : QUICK_MODELS.map(m => m.id);
       const sig = JSON.stringify([cur, pins]);
       if (sig === lastQuickSig) return;
       lastQuickSig = sig;
-      const wrap = document.getElementById('quick-pills');
-      wrap.innerHTML = pins.map(id =>
+      document.getElementById('quick-pills').innerHTML = pins.map(id =>
         `<button class="q-pill ${cur === id ? 'active' : ''}" title="${esc(id)}" onclick="apiCall('set_global_model','Modelo Hub: ${esc(id)}','${esc(id)}')">${esc(formatModelLabel(id))}</button>`
       ).join('');
     }
@@ -1602,33 +1106,31 @@
       const cliVer = state.local_versions?.codemie_cli || '?';
       const avail = (state.update_items || []).filter(x => x.status === 'update').length;
       const proxyOk = !!state.proxy_running;
-      const proxyDot = proxyOk ? 'ok' : 'err';
-      const proxyVal = proxyOk ? `Activo · ${state.proxy_model_count} modelos` : 'Detenido';
       const proxySub = proxyOk
         ? `${state.proxy_latency_ms}ms` + (state.proxy_uptime ? ` · uptime ${state.proxy_uptime}` : '') + (state.proxy_pid ? ` · PID ${state.proxy_pid}` : '')
         : 'Pulsa para diagnosticar o reiniciar';
       const ssoDot = state.auth_status === 'ok' ? 'ok' : (state.auth_status === 'required' ? 'err' : 'warn');
       const updDot = avail > 0 ? 'warn' : (state.updates_checking ? 'pulse' : 'ok');
       const updSub = avail > 0
-        ? `${avail} actualización(es) lista(s)`
-        : (state.updates_checking ? 'Comprobando versiones...' : 'Todo el ecosistema al día');
+        ? `${avail} actualización(es) disponible(s)`
+        : (state.updates_checking ? 'Comprobando feeds...' : `Hub v${state.hub_version || '5.0.0'} al día`);
 
       strip.innerHTML = `
         <button class="metric-tile" onclick="switchView('diag')">
           <div class="metric-k"><span>Proxy Local :4001</span><span>127.0.0.1</span></div>
-          <div class="metric-v"><span class="dot ${proxyDot}"></span><span>${esc(proxyVal)}</span></div>
+          <div class="metric-v"><span class="dot ${proxyOk ? 'ok' : 'err'}"></span><span>${proxyOk ? `Activo · ${state.proxy_model_count} modelos` : 'Detenido'}</span></div>
           <div class="metric-sub">${esc(proxySub)}</div>
         </button>
         <button class="metric-tile" onclick="apiCall('refresh_status', 'Comprobando sesión SSO...')">
           <div class="metric-k"><span>Sesión SSO</span><span>Auth</span></div>
           <div class="metric-v"><span class="dot ${ssoDot}"></span><span>${esc(state.auth_info || 'Comprobando...')}</span></div>
-          <div class="metric-sub">${state.auto_reconnect ? 'Guardián 24/7 activo' : 'Guardián pausado'}</div>
+          <div class="metric-sub">${state.auto_reconnect ? 'Guardián 24/7 · 0 subprocesos' : 'Guardián pausado'}</div>
         </button>
-        <div class="metric-tile">
-          <div class="metric-k"><span>Aplicaciones</span><span>5 Apps</span></div>
-          <div class="metric-v"><span>${openCount} / 5 abiertas</span></div>
-          <div class="metric-sub">${syncedCount}/5 sincronizadas con ${esc(curHub)}</div>
-        </div>
+        <button class="metric-tile" onclick="switchView('catalog')">
+          <div class="metric-k"><span>Aplicaciones</span><span>${apps.length} activas</span></div>
+          <div class="metric-v"><span>${openCount} / ${apps.length} abiertas</span></div>
+          <div class="metric-sub">${syncedCount}/${apps.length} sincronizadas con ${esc(curHub)}</div>
+        </button>
         <button class="metric-tile" onclick="switchView('updates')">
           <div class="metric-k"><span>CodeMie CLI</span><span>Actualizaciones</span></div>
           <div class="metric-v"><span class="dot ${updDot}"></span><span>CLI v${esc(cliVer)}</span></div>
@@ -1644,35 +1146,32 @@
       if (sig === lastAppsSig) return;
       lastAppsSig = sig;
       renderMetricsStrip();
-      const grid = document.getElementById('apps-grid');
-      grid.innerHTML = apps.map((app, i) => {
-        const isWide = i >= 3 ? 'wide' : '';
+
+      document.getElementById('apps-toolbar-title').textContent = `Aplicaciones activas (${apps.length})`;
+      document.getElementById('apps-grid').innerHTML = apps.map(app => {
         const runDot = app.running ? 'ok' : (app.installed ? 'muted' : 'warn');
-        const runTxt = app.running ? 'Abierta' : (app.installed ? 'Cerrada' : 'No instalada');
+        const runTxt = app.running ? 'Abierta' : (app.installed ? 'Lista' : 'No instalada');
         const synced = app.real_model && app.real_model === curHub;
         const syncDot = !app.real_model ? 'warn' : (synced ? 'ok' : 'warn');
         const syncTxt = !app.real_model ? 'Sin config' : (synced ? 'Sincronizada' : 'Modelo propio');
         const ver = app.version ? `v${app.version}` : app.badge;
         const updPill = app.update_available
-          ? `<button class="upd-pill-mini" title="Actualización disponible" onclick="switchView('updates')">↑ Update</button>`
-          : '';
+          ? `<button class="upd-pill-mini" title="Actualización disponible" onclick="switchView('updates')">↑ Update</button>` : '';
         const restartBtn = app.can_restart
-          ? `<button class="icon-btn" title="Reiniciar ${esc(app.name)}" onclick="apiCall('restart_app','Reiniciando ${esc(app.name)}...','${esc(app.id)}')">
-               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
-             </button>`
-          : '';
-        const folderBtn = `<button class="icon-btn" title="Abrir carpeta de configuración" onclick="apiCall('open_app_config','Abriendo configuración de ${esc(app.name)}...','${esc(app.id)}')">
-             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
-           </button>`;
+          ? `<button class="icon-btn" title="Reiniciar ${esc(app.name)}" onclick="apiCall('restart_app','Reiniciando ${esc(app.name)}...','${esc(app.id)}')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg></button>` : '';
+        const folderBtn = `<button class="icon-btn" title="Abrir carpeta de configuración" onclick="apiCall('open_app_config','Abriendo configuración de ${esc(app.name)}...','${esc(app.id)}')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg></button>`;
+        const hideBtn = (!app.core || apps.length > 1)
+          ? `<button class="icon-btn" title="Ocultar del panel principal" onclick="apiCall('toggle_catalog_app','${esc(app.name)} ocultada del panel','${esc(app.id)}',false)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>` : '';
+
         return `
-          <div class="app-card ${isWide}">
+          <div class="app-card">
             <div>
               <div class="card-top">
                 <div class="card-id">
-                  <div class="app-tile">${APP_SVGS[app.id] || ''}</div>
+                  <div class="app-tile">${APP_SVGS[app.id] || APP_SVGS.default}</div>
                   <div>
                     <div class="app-name">${esc(app.name)}</div>
-                    <div class="app-meta"><span>${esc(ver)}</span><span>·</span><span>${esc(app.badge)}</span>${updPill}</div>
+                    <div class="app-meta"><span>${esc(ver)}</span><span>·</span><span>${esc(app.badge)}</span><span>·</span><span>${esc((app.protocol || 'openai').toUpperCase())}</span>${updPill}</div>
                   </div>
                 </div>
                 <span class="state-chip"><span class="dot ${runDot}"></span>${runTxt}</span>
@@ -1693,15 +1192,209 @@
                 <button class="btn-primary" style="height:29px;padding:0 12px;" onclick="apiCall('open_app','Abriendo ${esc(app.name)}...','${esc(app.id)}')">Abrir</button>
                 <button class="btn-secondary" style="height:29px;padding:0 11px;" onclick="apiCall('sync_app','Sincronizando ${esc(app.name)}...','${esc(app.id)}',null)">Sincronizar</button>
               </div>
-              <div style="display:flex;align-items:center;gap:4px;">
-                ${folderBtn}
-                ${restartBtn}
+              <div style="display:flex;align-items:center;gap:3px;">
+                ${folderBtn}${restartBtn}${hideBtn}
               </div>
             </div>
           </div>`;
       }).join('');
     }
 
+    /* ================= VIEW 2: CATALOG & AI ASSISTANT ================= */
+    function renderCatalogFilters() {
+      document.getElementById('cat-filters').innerHTML = CAT_FILTERS.map(f =>
+        `<button class="fam-tab ${f === catFilter ? 'active' : ''}" onclick="setCatFilter('${esc(f)}')">${esc(f)}</button>`
+      ).join('');
+    }
+    function setCatFilter(f) { catFilter = f; renderCatalogFilters(); renderCatalog(); }
+
+    let lastCatalogSig = '';
+    function renderCatalog() {
+      renderCatalogFilters();
+      const cat = state?.catalog || [];
+      const q = (document.getElementById('cat-search')?.value || '').toLowerCase().trim();
+      const filtered = cat.filter(a => {
+        if (catFilter === 'Detectadas en PC' && !a.installed) return false;
+        if (catFilter === 'Activas' && !a.active) return false;
+        if (['Desktop', 'IDE', 'CLI'].includes(catFilter) && a.category !== catFilter && a.badge !== catFilter) return false;
+        if (q && !a.name.toLowerCase().includes(q) && !a.desc.toLowerCase().includes(q) && !a.id.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      // Ordenar: detectadas e inactivas primero, luego activas
+      filtered.sort((a, b) => Number(b.installed) - Number(a.installed) || Number(a.active) - Number(b.active));
+
+      const sig = JSON.stringify([catFilter, q, filtered]);
+      if (sig === lastCatalogSig) return;
+      lastCatalogSig = sig;
+
+      document.getElementById('cat-grid').innerHTML = filtered.map(a => {
+        const detChip = a.installed
+          ? '<span class="state-chip"><span class="dot ok"></span>Instalada en PC</span>'
+          : '<span class="state-chip"><span class="dot muted"></span>No detectada</span>';
+        const delBtn = a.is_custom
+          ? `<button class="mini-btn" onclick="apiCall('delete_custom_app','Eliminando ${esc(a.name)}...','${esc(a.id)}')">Eliminar</button>` : '';
+        return `
+          <div class="cat-card">
+            <div>
+              <div class="card-top">
+                <div class="card-id">
+                  <div class="app-tile">${APP_SVGS[a.id] || APP_SVGS.default}</div>
+                  <div>
+                    <div class="app-name">${esc(a.name)}</div>
+                    <div class="app-meta"><span>${esc(a.badge)}</span><span>·</span><span>${esc((a.protocol || 'openai').toUpperCase())}</span>${a.version ? `<span>· v${esc(a.version)}</span>` : ''}${a.is_custom ? '<span class="upd-tag">Custom</span>' : ''}</div>
+                  </div>
+                </div>
+                ${detChip}
+              </div>
+              <div class="app-desc" style="margin-top:8px;">${esc(a.desc)}</div>
+            </div>
+            <div class="card-actions">
+              <div style="display:flex;gap:6px;align-items:center;">
+                <span style="font-size:11.5px;color:var(--text-2);">${a.active ? 'Visible en el Hub' : 'Desactivada'}</span>
+                ${delBtn}
+              </div>
+              <button class="switch ${a.active ? 'on' : ''}" onclick="apiCall('toggle_catalog_app','${esc(a.name)} ${a.active ? 'desactivada' : 'activada'}','${esc(a.id)}',${!a.active})"></button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    let lastAiModelSig = '';
+    function renderAiAssistant() {
+      const sel = document.getElementById('ai-model-select');
+      const catalog = (state?.models_catalog || []).filter(m => (m.mode || m.type) !== 'embedding');
+      const curAi = state?.assistant_model || 'gpt-6-luna';
+      const msig = JSON.stringify([curAi, catalog.map(m => m.id)]);
+      if (msig !== lastAiModelSig && sel) {
+        lastAiModelSig = msig;
+        sel.innerHTML = catalog.map(m => `<option value="${esc(m.id)}" ${m.id === curAi ? 'selected' : ''}>${esc(m.id)}</option>`).join('');
+        sel.value = curAi;
+      }
+
+      const log = document.getElementById('ai-chat-log');
+      const msgs = state?.ai_messages || [];
+      const busy = !!state?.ai_busy;
+      if (!msgs.length && !busy) {
+        log.innerHTML = `<div class="chat-msg"><div class="chat-msg-meta"><span>Asistente CodeMie (${esc(curAi)})</span><span>Listo</span></div><div class="chat-msg-body">Pregúntame cómo conectar cualquier aplicación con el proxy local de CodeMie o pídeme generar la configuración para añadirla en 1 clic.</div></div>`;
+        return;
+      }
+
+      log.innerHTML = msgs.map((m, idx) => {
+        const s = m.suggested_app;
+        const suggestHtml = s ? `
+          <div class="ai-suggest-box">
+            <div style="font-weight:600;font-size:12px;">Integración lista: ${esc(s.name)} (${esc((s.protocol || 'openai').toUpperCase())} · ${esc(s.config_format || 'launch_env')})</div>
+            <div style="font-family:var(--font-mono);font-size:11px;color:var(--text-2);">${esc(s.config_path || s.launch_cmd || s.desc || '')}</div>
+            <div style="display:flex;gap:6px;">
+              <button class="btn-secondary" style="height:27px;" onclick="loadSuggestedIntoForm(${idx})">Cargar en formulario</button>
+              <button class="btn-primary" style="height:27px;" onclick="quickAddSuggested(${idx})">Añadir al Hub en 1 clic</button>
+            </div>
+          </div>` : '';
+        return `
+          <div class="chat-msg ${m.role === 'user' ? 'user' : ''}">
+            <div class="chat-msg-meta">
+              <span>${m.role === 'user' ? 'Tú' : `CodeMie · ${esc(m.model || curAi)}`}</span>
+              <span>${m.latency_ms ? `${m.latency_ms}ms · ` : ''}${esc(m.ts || '')}</span>
+            </div>
+            <div class="chat-msg-body">${esc(m.text)}</div>
+            ${suggestHtml}
+          </div>`;
+      }).join('') + (busy ? `<div class="chat-msg"><div class="chat-msg-meta"><span>CodeMie · ${esc(curAi)}</span><span class="dot pulse"></span></div><div class="chat-msg-body">Consultando al modelo elegido...</div></div>` : '');
+
+      const sendBtn = document.getElementById('btn-ai-send');
+      if (sendBtn) sendBtn.disabled = busy;
+      log.scrollTop = log.scrollHeight;
+    }
+
+    async function onAssistantModelChange(val) {
+      await apiCall('set_assistant_model', `Asistente usando ${val}`, val);
+    }
+
+    function sendQuickAi(txt) {
+      document.getElementById('ai-prompt-input').value = txt;
+      sendAiPrompt();
+    }
+
+    async function sendAiPrompt() {
+      const inp = document.getElementById('ai-prompt-input');
+      const txt = (inp.value || '').trim();
+      if (!txt) return;
+      const model = document.getElementById('ai-model-select').value || state?.assistant_model || 'gpt-6-luna';
+      inp.value = '';
+      await apiCall('ask_ai_assistant', null, txt, model);
+    }
+
+    function loadSuggestedIntoForm(idx) {
+      const s = (state?.ai_messages || [])[idx]?.suggested_app;
+      if (!s) return;
+      document.getElementById('cf-name').value = s.name || '';
+      document.getElementById('cf-badge').value = ['Desktop', 'IDE', 'CLI'].includes(s.badge) ? s.badge : 'Desktop';
+      document.getElementById('cf-protocol').value = s.protocol === 'anthropic' ? 'anthropic' : 'openai';
+      document.getElementById('cf-format').value = ['launch_env', 'env', 'json', 'yaml', 'toml'].includes(s.config_format) ? s.config_format : 'launch_env';
+      document.getElementById('cf-launch').value = s.launch_cmd || '';
+      document.getElementById('cf-path').value = s.config_path || '';
+      document.getElementById('cf-burl').value = s.base_url_key || (s.protocol === 'anthropic' ? 'ANTHROPIC_BASE_URL' : 'OPENAI_BASE_URL');
+      document.getElementById('cf-akey').value = s.api_key_key || (s.protocol === 'anthropic' ? 'ANTHROPIC_API_KEY' : 'OPENAI_API_KEY');
+      document.getElementById('cf-mkey').value = s.model_key || 'CODEMIE_MODEL';
+      document.getElementById('cf-desc').value = s.desc || '';
+      showToast(`Cargada '${s.name}' en el formulario`);
+    }
+
+    async function quickAddSuggested(idx) {
+      const s = (state?.ai_messages || [])[idx]?.suggested_app;
+      if (!s) return;
+      const res = await apiCall('save_custom_app', `Añadiendo ${s.name}...`, { ...s, sync_now: true });
+      if (res?.ok) {
+        showToast(`${s.name} añadida y sincronizada`);
+        switchView('apps');
+      }
+    }
+
+    function applyProtocolDefaults() {
+      const p = document.getElementById('cf-protocol').value;
+      if (p === 'anthropic') {
+        document.getElementById('cf-burl').value = 'ANTHROPIC_BASE_URL';
+        document.getElementById('cf-akey').value = 'ANTHROPIC_API_KEY';
+      } else {
+        document.getElementById('cf-burl').value = 'OPENAI_BASE_URL';
+        document.getElementById('cf-akey').value = 'OPENAI_API_KEY';
+      }
+    }
+
+    function resetCustomForm() {
+      ['cf-name', 'cf-launch', 'cf-path', 'cf-desc'].forEach(id => { document.getElementById(id).value = ''; });
+      document.getElementById('cf-protocol').value = 'openai';
+      document.getElementById('cf-format').value = 'launch_env';
+      applyProtocolDefaults();
+      document.getElementById('cf-mkey').value = 'CODEMIE_MODEL';
+    }
+
+    async function submitCustomApp() {
+      const name = document.getElementById('cf-name').value.trim();
+      if (!name) { showToast('Escribe un nombre para la aplicación'); return; }
+      const payload = {
+        name,
+        badge: document.getElementById('cf-badge').value,
+        protocol: document.getElementById('cf-protocol').value,
+        config_format: document.getElementById('cf-format').value,
+        launch_cmd: document.getElementById('cf-launch').value.trim(),
+        config_path: document.getElementById('cf-path').value.trim(),
+        base_url_key: document.getElementById('cf-burl').value.trim(),
+        api_key_key: document.getElementById('cf-akey').value.trim(),
+        model_key: document.getElementById('cf-mkey').value.trim(),
+        desc: document.getElementById('cf-desc').value.trim(),
+        sync_now: true,
+      };
+      const res = await apiCall('save_custom_app', `Guardando ${name}...`, payload);
+      if (res?.ok) {
+        resetCustomForm();
+        switchView('apps');
+      } else if (res?.error) {
+        showToast('Error: ' + res.error);
+      }
+    }
+
+    /* ================= VIEW 3: UPDATES ================= */
     let lastUpdatesSig = '';
     function renderUpdates() {
       const items = state?.update_items || [];
@@ -1711,7 +1404,7 @@
       if (sig === lastUpdatesSig) return;
       lastUpdatesSig = sig;
 
-      const avail = items.filter(x => x.status === 'update' && x.has_update_cmd).length;
+      const avail = items.filter(x => x.status === 'update' && (x.update_cmd || x.download_url)).length;
       const btnUpdAll = document.getElementById('btn-upd-all');
       if (btnUpdAll) {
         btnUpdAll.style.display = avail > 0 ? 'inline-flex' : 'none';
@@ -1725,20 +1418,13 @@
       const subEl = document.getElementById('upd-sub');
       if (subEl) {
         subEl.textContent = checking
-          ? 'Consultando npm, git, winget y GitHub Releases en paralelo...'
-          : (lastUpdStr
-              ? `Modo silencioso (git y winget bajo demanda) · Última comprobación: ${lastUpdStr}`
-              : 'Modo silencioso: git y winget solo se consultan al pulsar Comprobar ahora.');
+          ? 'Consultando feeds oficiales HTTPS en paralelo...'
+          : (lastUpdStr ? `Feeds HTTPS oficiales · Última comprobación: ${lastUpdStr}` : 'Feeds HTTPS oficiales de cada app activa y lanzamientos del Hub.');
       }
 
       const list = document.getElementById('updates-list');
-      if (!items.length) {
-        list.innerHTML = `<div class="upd-card"><div class="upd-meta">Pulsa "Comprobar ahora" para buscar actualizaciones.</div></div>`;
-        return;
-      }
-
-      const hubItem = items.find(x => x.id === 'codemie_hub');
       const cliItem = items.find(x => x.id === 'codemie_cli');
+      const hubItem = items.find(x => x.id === 'codemie_hub');
       const appItems = items.filter(x => x.id !== 'codemie_cli' && x.id !== 'codemie_hub');
 
       const statusInfo = (it) => {
@@ -1758,171 +1444,132 @@
         html += `
           <div class="cli-hero">
             <div class="cli-hero-left">
-              <div class="hero-tile">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="4 17 10 11 4 5"></polyline>
-                  <line x1="12" y1="19" x2="20" y2="19"></line>
-                </svg>
-              </div>
+              <div class="hero-tile"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg></div>
               <div>
-                <div class="upd-title-row">
-                  <span>${esc(cliItem.name)}</span>
-                  <span class="upd-tag">Motor Proxy &amp; SSO</span>
-                  <span class="upd-tag">${esc(cliItem.source || 'npm')}</span>
-                  ${proxyMeta}
-                </div>
-                <div class="ver-strip">
-                  <span class="ver-dim">Instalada</span>
-                  <strong>v${esc(cliItem.local_ver)}</strong>
-                  <span class="ver-arrow">→</span>
-                  <span class="ver-dim">Última</span>
-                  <strong>${esc(cliItem.latest_ver)}</strong>
-                </div>
+                <div class="upd-title-row"><span>${esc(cliItem.name)}</span><span class="upd-tag">Motor Proxy &amp; SSO</span><span class="upd-tag">${esc(cliItem.source)}</span>${proxyMeta}</div>
+                <div class="ver-strip"><span class="ver-dim">Instalada</span><strong>v${esc(cliItem.local_ver)}</strong><span class="ver-arrow">→</span><span class="ver-dim">Última</span><strong>${esc(cliItem.latest_ver)}</strong></div>
                 <div class="upd-note">${esc(cliItem.note)}</div>
               </div>
             </div>
             <div class="upd-right">
               <span class="state-chip"><span class="dot ${st.dot}"></span>${st.label}</span>
-              <button class="btn-secondary" style="height:30px;padding:0 11px;" onclick="repatchCli()">Reaplicar Parches</button>
-              <button class="${cliItem.status === 'update' ? 'btn-primary' : 'btn-secondary'}" style="height:30px;padding:0 12px;" onclick="runUpdate('${esc(cliItem.id)}','${esc(cliItem.name)}')">${cliItem.status === 'update' ? 'Actualizar CLI' : 'Reinstalar CLI'}</button>
+              <button class="btn-secondary" onclick="repatchCli()">Reaplicar Parches</button>
+              <button class="${cliItem.status === 'update' ? 'btn-primary' : 'btn-secondary'}" onclick="runUpdate('${esc(cliItem.id)}','${esc(cliItem.name)}')">${cliItem.status === 'update' ? 'Actualizar CLI' : 'Reinstalar CLI'}</button>
             </div>
           </div>`;
       }
 
       if (hubItem) {
         const hst = statusInfo(hubItem);
-        const dlLabel = hubItem.status === 'update' ? `Descargar v${hubItem.latest_ver}` : 'Ver Releases';
+        const btnHtml = hubItem.status === 'update'
+          ? `<button class="btn-primary" onclick="downloadInstallUpdate('codemie_hub','${esc(hubItem.name)}')">Auto-actualizar v${esc(hubItem.latest_ver)}</button>`
+          : `<button class="btn-secondary" onclick="apiCall('open_hub_release','Abriendo Releases...')">Ver Releases</button>`;
         html += `
           <div class="upd-card">
             <div class="upd-card-left">
-              <div class="app-tile">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                  <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
-                  <polyline points="2 17 12 22 22 17"></polyline>
-                  <polyline points="2 12 12 17 22 12"></polyline>
-                </svg>
-              </div>
+              <div class="app-tile"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg></div>
               <div>
-                <div class="upd-title-row">
-                  <span>${esc(hubItem.name)}</span>
-                  <span class="upd-tag">${esc(hubItem.source || 'GitHub Releases')}</span>
-                </div>
-                <div class="upd-meta">Instalada: <strong>v${esc(hubItem.local_ver)}</strong>  <span class="ver-arrow">→</span>  Última: <strong>${esc(hubItem.latest_ver)}</strong></div>
+                <div class="upd-title-row"><span>${esc(hubItem.name)}</span><span class="upd-tag">${esc(hubItem.source)}</span></div>
+                <div class="upd-meta">Instalada: <strong>v${esc(hubItem.local_ver)}</strong> <span class="ver-arrow">→</span> Última: <strong>${esc(hubItem.latest_ver)}</strong></div>
                 <div class="upd-note">${esc(hubItem.note)}</div>
               </div>
             </div>
-            <div class="upd-right">
-              <span class="state-chip"><span class="dot ${hst.dot}"></span>${hst.label}</span>
-              <button class="${hubItem.status === 'update' ? 'btn-primary' : 'btn-secondary'}" style="height:30px;padding:0 12px;" onclick="openHubRelease()">${esc(dlLabel)}</button>
-            </div>
+            <div class="upd-right"><span class="state-chip"><span class="dot ${hst.dot}"></span>${hst.label}</span>${btnHtml}</div>
           </div>`;
       }
 
-      html += `<div class="upd-section-label">Aplicaciones conectadas (${appItems.length})</div>`;
+      html += `<div class="upd-section-label">Aplicaciones activas (${appItems.length})</div>`;
       html += appItems.map(it => {
         const st = statusInfo(it);
-        const ico = APP_SVGS[it.id] || '';
-        const actBtn = it.has_update_cmd
-          ? `<button class="${it.status === 'update' ? 'btn-primary' : 'btn-secondary'}" style="height:30px;padding:0 12px;" onclick="runUpdate('${esc(it.id)}','${esc(it.name)}')">${it.status === 'update' ? 'Actualizar' : 'Reinstalar'}</button>`
-          : '';
+        let actBtn = '';
+        if (it.update_kind === 'installer_exe' && it.download_url && it.status === 'update') {
+          actBtn = `<button class="btn-primary" onclick="downloadInstallUpdate('${esc(it.id)}','${esc(it.name)}')">Descargar e instalar</button>`;
+        } else if (it.update_cmd) {
+          actBtn = `<button class="${it.status === 'update' ? 'btn-primary' : 'btn-secondary'}" onclick="runUpdate('${esc(it.id)}','${esc(it.name)}')">${it.status === 'update' ? 'Actualizar' : 'Reinstalar'}</button>`;
+        } else if (it.download_url && it.status === 'update') {
+          actBtn = `<button class="btn-primary" onclick="downloadInstallUpdate('${esc(it.id)}','${esc(it.name)}')">Descargar</button>`;
+        }
         return `
           <div class="upd-card">
             <div class="upd-card-left">
-              <div class="app-tile">${ico}</div>
+              <div class="app-tile">${APP_SVGS[it.id] || APP_SVGS.default}</div>
               <div>
-                <div class="upd-title-row">
-                  <span>${esc(it.name)}</span>
-                  ${it.source ? `<span class="upd-tag">${esc(it.source)}</span>` : ''}
-                </div>
-                <div class="upd-meta">Instalada: <strong>${esc(it.local_ver)}</strong>  <span class="ver-arrow">→</span>  Última: <strong>${esc(it.latest_ver)}</strong></div>
+                <div class="upd-title-row"><span>${esc(it.name)}</span><span class="upd-tag">${esc(it.source)}</span></div>
+                <div class="upd-meta">Instalada: <strong>${esc(it.local_ver)}</strong> <span class="ver-arrow">→</span> Última: <strong>${esc(it.latest_ver)}</strong></div>
                 <div class="upd-note">${esc(it.note)}</div>
               </div>
             </div>
-            <div class="upd-right">
-              <span class="state-chip"><span class="dot ${st.dot}"></span>${st.label}</span>
-              ${actBtn}
-            </div>
+            <div class="upd-right"><span class="state-chip"><span class="dot ${st.dot}"></span>${st.label}</span>${actBtn}</div>
           </div>`;
       }).join('');
 
       list.innerHTML = html;
     }
 
-    function runUpdate(id, name) {
-      switchView('console');
-      apiCall('run_update', `Actualizando ${name}...`, id);
+    function runUpdate(id, name) { switchView('console'); apiCall('run_update', `Actualizando ${name}...`, id); }
+    function downloadInstallUpdate(id, name) { switchView('console'); apiCall('download_and_install_update', `Descargando ${name}...`, id); }
+    function updateAll() { switchView('console'); apiCall('update_all', 'Actualizando componentes pendientes...'); }
+    function repatchCli() { switchView('console'); apiCall('repatch_cli', 'Reaplicando parches y reiniciando Proxy 4001...'); }
+
+    /* ================= VIEW 4: DIAGNOSTICS & BACKUPS ================= */
+    let lastDiagSig = '';
+    function renderDiagnostics() {
+      const checks = state?.diag_checks || [];
+      const backups = state?.backups || [];
+      const sig = JSON.stringify([checks, backups]);
+      if (sig === lastDiagSig) return;
+      lastDiagSig = sig;
+
+      const grid = document.getElementById('diag-grid');
+      grid.innerHTML = !checks.length
+        ? '<div class="diag-card"><div class="diag-detail">Ejecutando auditoría...</div></div>'
+        : checks.map(c => `<div class="diag-card"><div class="diag-title"><span class="dot ${c.ok ? 'ok' : 'err'}"></span><span>${esc(c.title)}</span></div><div class="diag-detail">${esc(c.detail)}</div></div>`).join('');
+
+      const bl = document.getElementById('backup-list');
+      bl.innerHTML = !backups.length
+        ? '<div class="backup-row"><span class="upd-meta">Aún no hay copias de seguridad; se crean automáticamente antes de sincronizar.</span></div>'
+        : backups.slice(0, 12).map(b => `
+            <div class="backup-row">
+              <div>
+                <div style="font-weight:600;font-size:12.5px;">${esc(b.app_name)} · <span style="font-family:var(--font-mono);font-weight:400;">${esc(b.filename)}</span></div>
+                <div class="upd-meta">${esc(b.created_at)} · ${esc(b.original_path)}</div>
+              </div>
+              <button class="mini-btn" onclick="restoreBackup('${esc(b.backup_path.replace(/\\/g, '\\\\'))}')">Restaurar</button>
+            </div>`).join('');
     }
 
-    function updateAll() {
-      switchView('console');
-      apiCall('update_all', 'Actualizando componentes pendientes...');
-    }
-
-    function repatchCli() {
-      switchView('console');
-      apiCall('repatch_cli', 'Reaplicando parches y reiniciando Proxy 4001...');
-    }
-
-    function openHubRelease() {
-      apiCall('open_hub_release', 'Abriendo GitHub Releases...');
+    async function restoreBackup(path) {
+      const res = await apiCall('restore_backup', 'Restaurando copia de seguridad...', path);
+      if (res?.message) showToast(res.message);
     }
 
     function copyDiagnostics() {
       const checks = state?.diag_checks || [];
-      if (!checks.length) {
-        showToast('Ejecuta Diagnóstico primero');
-        return;
-      }
-      const txt = checks.map(c => `[${c.ok ? 'OK' : 'WARN'}] ${c.title}: ${c.detail}`).join('\n');
-      navigator.clipboard?.writeText(txt);
+      if (!checks.length) { showToast('Ejecuta Diagnóstico primero'); return; }
+      navigator.clipboard?.writeText(checks.map(c => `[${c.ok ? 'OK' : 'WARN'}] ${c.title}: ${c.detail}`).join('\n'));
       showToast('Informe de diagnóstico copiado');
     }
 
+    /* ================= VIEW 5: CONSOLE ================= */
     let consoleFilter = 'all';
     function setConsoleFilter(filter) {
       consoleFilter = filter;
       document.querySelectorAll('.c-pill').forEach(b => b.classList.toggle('active', b.dataset.filter === filter));
       applyConsoleFilter();
     }
-
     function applyConsoleFilter() {
       const box = document.getElementById('console-box');
       if (!box) return;
       let visible = 0;
       for (const el of box.children) {
         const tag = el.dataset.tag || 'info';
-        const show = consoleFilter === 'all'
-          || (consoleFilter === 'cmd' && (tag === 'cmd' || tag === 'success'))
-          || (consoleFilter === 'err' && tag === 'error');
+        const show = consoleFilter === 'all' || (consoleFilter === 'cmd' && (tag === 'cmd' || tag === 'success')) || (consoleFilter === 'err' && tag === 'error');
         el.style.display = show ? '' : 'none';
         if (show) visible++;
       }
       const cnt = document.getElementById('console-count');
       if (cnt) cnt.textContent = `${visible} líneas`;
     }
-
-    let lastDiagSig = '';
-    function renderDiagnostics() {
-      const checks = state?.diag_checks || [];
-      const sig = JSON.stringify(checks);
-      if (sig === lastDiagSig) return;
-      lastDiagSig = sig;
-      const grid = document.getElementById('diag-grid');
-      if (!checks.length) {
-        grid.innerHTML = '<div class="diag-card"><div class="diag-detail">Ejecutando auditoría...</div></div>';
-        return;
-      }
-      grid.innerHTML = checks.map(c => `
-        <div class="diag-card">
-          <div class="diag-title">
-            <span class="dot ${c.ok ? 'ok' : 'err'}"></span>
-            <span>${esc(c.title)}</span>
-          </div>
-          <div class="diag-detail">${esc(c.detail)}</div>
-        </div>
-      `).join('');
-    }
-
     function appendLogs(logs) {
       if (!logs || !logs.length) return;
       const box = document.getElementById('console-box');
@@ -1938,25 +1585,16 @@
         if (l.seq > lastLogSeq) lastLogSeq = l.seq;
       }
       box.appendChild(frag);
-      while (box.childElementCount > 650) {
-        box.removeChild(box.firstElementChild);
-      }
+      while (box.childElementCount > 650) box.removeChild(box.firstElementChild);
       applyConsoleFilter();
       if (atBottom) box.scrollTop = box.scrollHeight;
     }
+    async function clearLogs() { document.getElementById('console-box').innerHTML = ''; applyConsoleFilter(); await apiCall('clear_logs', 'Consola limpia'); }
+    function copyLogs() { navigator.clipboard?.writeText(document.getElementById('console-box').innerText); showToast('Registro copiado'); }
 
-    async function clearLogs() {
-      document.getElementById('console-box').innerHTML = '';
-      applyConsoleFilter();
-      await apiCall('clear_logs', 'Consola limpia');
-    }
-
-    function copyLogs() {
-      const txt = document.getElementById('console-box').innerText;
-      navigator.clipboard?.writeText(txt);
-      showToast('Registro copiado al portapapeles');
-    }
-
+    /* ================= APPLY STATE ================= */
+    let lastTestSig = '';
+    let lastAiSig = '';
     function applyState(s) {
       state = s;
       const theme = s.theme || 'dark';
@@ -1970,18 +1608,18 @@
       document.getElementById('sso-text').textContent = s.auth_info;
 
       document.getElementById('proxy-dot').className = 'dot ' + (s.proxy_running ? 'ok' : 'err');
-      document.getElementById('proxy-text').textContent = s.proxy_running
-        ? `Proxy :4001 (${s.proxy_model_count} · ${s.proxy_latency_ms}ms)`
-        : 'Proxy :4001 detenido';
+      document.getElementById('proxy-text').textContent = s.proxy_running ? `Proxy :4001 (${s.proxy_model_count} · ${s.proxy_latency_ms}ms)` : 'Proxy :4001 detenido';
       document.getElementById('btn-proxy').textContent = s.proxy_running ? 'Reiniciar' : 'Iniciar';
 
-      const cmdProxyDot = document.getElementById('cmd-proxy-dot');
-      const cmdProxyTxt = document.getElementById('cmd-proxy-txt');
-      if (cmdProxyDot && cmdProxyTxt) {
-        cmdProxyDot.className = 'dot ' + (s.proxy_running ? 'ok' : 'err');
-        cmdProxyTxt.textContent = s.proxy_running
-          ? `:4001 · ${s.proxy_model_count} modelos`
-          : ':4001 detenido';
+      const appsCount = (s.apps || []).length;
+      document.getElementById('nav-apps-count').textContent = String(appsCount);
+      const detInactive = (s.catalog || []).filter(c => c.installed && !c.active).length;
+      const catBadge = document.getElementById('nav-cat-badge');
+      if (detInactive > 0) {
+        catBadge.style.display = 'inline-flex';
+        catBadge.innerHTML = `+${detInactive}`;
+      } else {
+        catBadge.style.display = 'none';
       }
 
       const cliVer = s.local_versions?.codemie_cli || '?';
@@ -1990,8 +1628,7 @@
       const cliDot = document.getElementById('cli-dot');
       if (cliItem && cliItem.status === 'update') {
         cliBtnTxt.textContent = `CLI v${cliVer} → v${cliItem.latest_ver}`;
-        cliDot.style.display = 'inline-block';
-        cliDot.className = 'dot warn';
+        cliDot.style.display = 'inline-block'; cliDot.className = 'dot warn';
       } else {
         cliBtnTxt.textContent = `CodeMie CLI v${cliVer}`;
         cliDot.style.display = cliItem ? 'inline-block' : 'none';
@@ -2000,26 +1637,28 @@
 
       const avail = (s.update_items || []).filter(x => x.status === 'update').length;
       const updBadge = document.getElementById('nav-upd-badge');
-      if (avail > 0) {
-        updBadge.style.display = 'inline-flex';
-        updBadge.innerHTML = `<span class="dot warn"></span>${avail}`;
-      } else {
-        updBadge.style.display = 'none';
+      if (avail > 0) { updBadge.style.display = 'inline-flex'; updBadge.innerHTML = `<span class="dot warn"></span>${avail}`; }
+      else { updBadge.style.display = 'none'; }
+
+      const mt = s.model_test_result;
+      const mtSig = JSON.stringify(mt);
+      if (mt && mtSig !== lastTestSig) {
+        lastTestSig = mtSig;
+        const btn = document.getElementById('btn-test-model');
+        if (mt.testing) btn.textContent = 'Probando...';
+        else if (mt.ok) { btn.textContent = `OK ${mt.latency_ms}ms`; showToast(`${mt.model} OK en ${mt.latency_ms}ms`); }
+        else { btn.textContent = 'Error test'; showToast(`Error test ${mt.model}: ${mt.error}`); }
       }
 
       document.getElementById('nav-console-pulse').style.display = s.busy ? 'inline-block' : 'none';
       const actStrip = document.getElementById('activity-strip');
-      const actLbl = document.getElementById('activity-label');
-      if (actStrip && actLbl) {
-        actStrip.classList.toggle('open', !!s.busy);
-        if (s.busy) actLbl.textContent = s.busy_label || 'Ejecutando operación...';
-      }
+      actStrip.classList.toggle('open', !!s.busy);
+      if (s.busy) document.getElementById('activity-label').textContent = s.busy_label || 'Ejecutando operación...';
+
       const syncBtn = document.getElementById('btn-sync-all');
-      const syncIco = document.getElementById('sync-all-ico');
-      const syncTxt = document.getElementById('btn-sync-all-txt');
       syncBtn.disabled = !!s.busy;
-      syncIco.classList.toggle('spin', !!s.busy);
-      syncTxt.textContent = s.busy ? (s.busy_label || 'Procesando...') : 'Sincronizar 5 Apps';
+      document.getElementById('sync-all-ico').classList.toggle('spin', !!s.busy);
+      document.getElementById('btn-sync-all-txt').textContent = s.busy ? (s.busy_label || 'Procesando...') : `Sincronizar ${appsCount} Apps`;
 
       document.getElementById('sw-guardian').classList.toggle('on', !!s.auto_reconnect);
       document.getElementById('sw-autostart').classList.toggle('on', !!s.is_autostart_on);
@@ -2029,42 +1668,39 @@
       document.getElementById('foot-left').textContent = s.proxy_running
         ? `127.0.0.1:4001 · ${s.proxy_model_count} modelos · ${s.proxy_latency_ms}ms · CLI v${cliVer}`
         : `127.0.0.1:4001 sin respuesta · CLI v${cliVer}`;
-      document.getElementById('foot-right').textContent = `Apps abiertas: ${openCount}/5 · ${s.auto_reconnect ? 'Guardián activo' : 'Guardián pausado'} · ${s.last_check_str}`;
+      document.getElementById('foot-right').textContent = `Apps abiertas: ${openCount}/${appsCount} · ${s.bg_subproc_mode || ''} · ${s.last_check_str}`;
 
       renderQuickPills();
       renderApps();
+      if (currentView === 'catalog') renderCatalog();
+      const aiSig = JSON.stringify([s.assistant_model, s.ai_busy, s.ai_messages, (s.models_catalog || []).length]);
+      if (aiSig !== lastAiSig) { lastAiSig = aiSig; renderAiAssistant(); }
       renderUpdates();
       renderDiagnostics();
       appendLogs(s.logs);
     }
 
-    /* ================= MODAL COMMAND PALETTE ================= */
-    let modalShowAllModes = false;
+    /* ================= MODALS ================= */
     function toggleModalModeFilter() {
       modalShowAllModes = !modalShowAllModes;
-      const btn = document.getElementById('fam-mode-btn');
-      if (btn) btn.classList.toggle('active', modalShowAllModes);
+      document.getElementById('fam-mode-btn')?.classList.toggle('active', modalShowAllModes);
       renderModelList();
     }
-
     function formatTokensBadge(m) {
       const mode = (m.mode || m.type || '').toLowerCase();
       if (mode === 'embedding') return 'embed';
       if (mode === 'router') return 'router';
       const kIn = m.max_input_tokens ? (m.max_input_tokens >= 1000000 ? `${Math.round(m.max_input_tokens / 100000) / 10}M` : `${Math.round(m.max_input_tokens / 1000)}K`) : '';
       const kOut = m.max_output_tokens ? `${Math.round(m.max_output_tokens / 1000)}K` : '';
-      if (kIn && kOut) return `${kIn} · ${kOut}`;
-      return kIn || '';
+      return (kIn && kOut) ? `${kIn} · ${kOut}` : (kIn || '');
     }
-
     async function togglePinModel(id, ev) {
       if (ev) ev.stopPropagation();
       if (!window.pywebview?.api) return;
       await window.pywebview.api.toggle_pin_model(id);
-      await pollState();
+      await pollState(true);
       renderModelList();
     }
-
     function openModelModal(appId) {
       if (!state) return;
       modalTargetApp = appId ? (state.apps || []).find(a => a.id === appId) : null;
@@ -2072,42 +1708,24 @@
       modalFamily = 'Todos';
       modalShowAllModes = false;
       document.getElementById('model-search').value = '';
-
-      document.getElementById('modal-title').textContent = modalTargetApp
-        ? `Modelo exclusivo · ${modalTargetApp.name}`
-        : `Modelo predeterminado del Hub (${(state.models_catalog || []).length})`;
-      document.getElementById('modal-sub').textContent = modalTargetApp
-        ? `Actual: ${modalTargetApp.real_model || 'sin configurar'}. Se aplicará solo a esta aplicación.`
-        : `Actual del Hub: ${state.current_model}. Usa el pin para fijar favoritos en la barra superior.`;
-
-      document.getElementById('fam-tabs').innerHTML = FAMILIES.map(f =>
-        `<button class="fam-tab ${f === modalFamily ? 'active' : ''}" onclick="setModalFamily('${esc(f)}')">${esc(f)}</button>`
-      ).join('') + `<button id="fam-mode-btn" class="fam-tab" title="Mostrar también embeddings" onclick="toggleModalModeFilter()">+ Embeddings</button>`;
-
-      const actions = document.getElementById('modal-actions');
-      if (modalTargetApp) {
-        actions.innerHTML = `<button class="btn-primary" onclick="confirmModelModal(true)">Aplicar a ${esc(modalTargetApp.name)}</button>`;
-      } else {
-        actions.innerHTML = `
-          <button class="btn-secondary" onclick="confirmModelModal(false)">Solo guardar en Hub</button>
-          <button class="btn-primary" onclick="confirmModelModal(true)">Aplicar y sincronizar 5 apps</button>`;
-      }
-
+      document.getElementById('modal-title').textContent = modalTargetApp ? `Modelo exclusivo · ${modalTargetApp.name}` : `Modelo predeterminado del Hub (${(state.models_catalog || []).length})`;
+      document.getElementById('modal-sub').textContent = modalTargetApp ? `Actual: ${modalTargetApp.real_model || 'sin configurar'}.` : `Actual: ${state.current_model}. Usa la estrella para fijar favoritos.`;
+      document.getElementById('fam-tabs').innerHTML = FAMILIES.map(f => `<button class="fam-tab ${f === modalFamily ? 'active' : ''}" onclick="setModalFamily('${esc(f)}')">${esc(f)}</button>`).join('')
+        + `<button id="fam-mode-btn" class="fam-tab" onclick="toggleModalModeFilter()">+ Embeddings</button>`;
+      const n = (state.apps || []).length;
+      document.getElementById('modal-actions').innerHTML = modalTargetApp
+        ? `<button class="btn-primary" onclick="confirmModelModal(true)">Aplicar a ${esc(modalTargetApp.name)}</button>`
+        : `<button class="btn-secondary" onclick="confirmModelModal(false)">Solo guardar en Hub</button><button class="btn-primary" onclick="confirmModelModal(true)">Aplicar y sincronizar ${n} apps</button>`;
       renderModelList();
       document.getElementById('model-modal').classList.add('open');
       setTimeout(() => document.getElementById('model-search').focus(), 40);
     }
-
-    function closeModelModal() {
-      document.getElementById('model-modal').classList.remove('open');
-    }
-
+    function closeModelModal() { document.getElementById('model-modal').classList.remove('open'); }
     function setModalFamily(fam) {
       modalFamily = fam;
       document.querySelectorAll('#fam-tabs .fam-tab:not(#fam-mode-btn)').forEach(b => b.classList.toggle('active', b.textContent === fam));
       renderModelList();
     }
-
     let filteredModalModels = [];
     function renderModelList() {
       const q = document.getElementById('model-search').value.toLowerCase().trim();
@@ -2119,86 +1737,83 @@
         if (q && !m.id.toLowerCase().includes(q) && !m.name.toLowerCase().includes(q) && !m.family.toLowerCase().includes(q)) return false;
         return true;
       });
-
       document.getElementById('modal-selected-lbl').textContent = `Seleccionado: ${modalSelectedId}`;
       document.getElementById('model-list').innerHTML = filteredModalModels.map(m => {
         const ctx = formatTokensBadge(m);
         const isPinned = pinnedSet.has(m.id);
         return `
-          <div class="model-row ${m.id === modalSelectedId ? 'selected' : ''}"
-               data-model-id="${esc(m.id)}"
-               onclick="selectModalModel('${esc(m.id)}')"
-               ondblclick="selectModalModel('${esc(m.id)}'); confirmModelModal(true)">
-            <div>
-              <span class="model-row-id">${esc(m.id)}</span>
-              <span class="model-row-name">${esc(m.name)}</span>
-            </div>
+          <div class="model-row ${m.id === modalSelectedId ? 'selected' : ''}" data-model-id="${esc(m.id)}" onclick="selectModalModel('${esc(m.id)}')" ondblclick="selectModalModel('${esc(m.id)}'); confirmModelModal(true)">
+            <div><span class="model-row-id">${esc(m.id)}</span><span class="model-row-name">${esc(m.name)}</span></div>
             <div class="model-row-right">
               ${ctx ? `<span class="ctx-badge">${esc(ctx)}</span>` : ''}
               <span class="model-row-fam">${esc(m.family)}</span>
-              <button class="pin-btn ${isPinned ? 'pinned' : ''}" title="${isPinned ? 'Quitar de barra rápida' : 'Fijar en barra rápida'}" onclick="togglePinModel('${esc(m.id)}', event)">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="${isPinned ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-              </button>
+              <button class="pin-btn ${isPinned ? 'pinned' : ''}" onclick="togglePinModel('${esc(m.id)}', event)"><svg width="12" height="12" viewBox="0 0 24 24" fill="${isPinned ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg></button>
             </div>
           </div>`;
       }).join('');
     }
-
     function selectModalModel(id) {
-      modalSelectedId = id;
-      renderModelList();
-      const row = document.querySelector(`.model-row[data-model-id="${CSS.escape(id)}"]`);
-      row?.scrollIntoView({ block: 'nearest' });
+      modalSelectedId = id; renderModelList();
+      document.querySelector(`.model-row[data-model-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' });
     }
-
     async function confirmModelModal(syncNow) {
       if (!modalSelectedId) return;
-      const target = modalTargetApp;
-      const choice = modalSelectedId;
+      const target = modalTargetApp, choice = modalSelectedId;
       closeModelModal();
-      if (target) {
-        await apiCall('sync_app', `Sincronizando ${target.name} con ${choice}...`, target.id, choice);
-      } else {
+      if (target) await apiCall('sync_app', `Sincronizando ${target.name} con ${choice}...`, target.id, choice);
+      else {
         await apiCall('set_global_model', `Modelo Hub: ${choice}`, choice);
-        if (syncNow) {
-          await apiCall('sync_all', `Sincronizando 5 apps con ${choice}...`);
-        }
+        if (syncNow) await apiCall('sync_all', `Sincronizando apps con ${choice}...`);
       }
     }
+
+    /* Profiles Modal */
+    function openProfilesModal() {
+      if (!state) return;
+      const profs = state.profiles || [];
+      document.getElementById('profiles-list').innerHTML = profs.map(p => {
+        const extra = Object.entries(p.models || {}).map(([k, v]) => `${k}:${v}`).join(' · ') || 'Todas al modelo predeterminado';
+        const delBtn = !p.builtin ? `<button class="mini-btn" onclick="deleteProfile('${esc(p.id)}')">Eliminar</button>` : '';
+        return `
+          <div class="backup-row">
+            <div>
+              <div style="font-weight:600;font-size:12.5px;">${esc(p.name)} <span class="upd-tag">${esc(p.default_model)}</span></div>
+              <div class="upd-meta">${esc(extra)}</div>
+            </div>
+            <div style="display:flex;gap:6px;">${delBtn}<button class="btn-primary" style="height:28px;" onclick="applyProfile('${esc(p.id)}','${esc(p.name)}')">Aplicar</button></div>
+          </div>`;
+      }).join('');
+      document.getElementById('profiles-modal').classList.add('open');
+    }
+    function closeProfilesModal() { document.getElementById('profiles-modal').classList.remove('open'); }
+    async function applyProfile(id, name) { closeProfilesModal(); await apiCall('apply_profile', `Aplicando perfil '${name}'...`, id); }
+    async function saveCurrentProfile() {
+      const inp = document.getElementById('new-profile-name');
+      const name = inp.value.trim();
+      if (!name) { showToast('Escribe un nombre para el perfil'); return; }
+      const res = await apiCall('save_current_profile', `Perfil '${name}' guardado`, name);
+      if (res?.ok) { inp.value = ''; openProfilesModal(); }
+    }
+    async function deleteProfile(id) { await apiCall('delete_profile', 'Perfil eliminado', id); setTimeout(openProfilesModal, 250); }
 
     document.addEventListener('keydown', e => {
       const modalOpen = document.getElementById('model-modal').classList.contains('open');
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        openModelModal(null);
-      } else if (e.key === 'Escape' && modalOpen) {
-        closeModelModal();
-      } else if (modalOpen && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && filteredModalModels.length) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openModelModal(null); }
+      else if (e.key === 'Escape') { closeModelModal(); closeProfilesModal(); }
+      else if (modalOpen && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && filteredModalModels.length) {
         e.preventDefault();
         const curIdx = filteredModalModels.findIndex(m => m.id === modalSelectedId);
         const delta = e.key === 'ArrowDown' ? 1 : -1;
-        const nextIdx = curIdx < 0
-          ? 0
-          : (curIdx + delta + filteredModalModels.length) % filteredModalModels.length;
-        selectModalModel(filteredModalModels[nextIdx].id);
-      } else if (modalOpen && e.key === 'Enter' && modalSelectedId) {
-        e.preventDefault();
-        confirmModelModal(true);
-      }
+        selectModalModel(filteredModalModels[curIdx < 0 ? 0 : (curIdx + delta + filteredModalModels.length) % filteredModalModels.length].id);
+      } else if (modalOpen && e.key === 'Enter' && modalSelectedId) { e.preventDefault(); confirmModelModal(true); }
     });
 
     async function pollState(force = false) {
       if (!window.pywebview?.api) return;
       if (document.hidden && !force) return;
-      try {
-        const s = await window.pywebview.api.get_state(lastLogSeq);
-        if (s) applyState(s);
-      } catch {}
+      try { const s = await window.pywebview.api.get_state(lastLogSeq); if (s) applyState(s); } catch {}
     }
-
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) pollState(true);
-    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) pollState(true); });
 
     let booted = false;
     function boot() {
@@ -2208,15 +1823,9 @@
       pollState(true);
       setInterval(() => pollState(false), 1200);
     }
-
     window.addEventListener('pywebviewready', boot);
     boot();
-    if (!booted) {
-      const bootTimer = setInterval(() => {
-        boot();
-        if (booted) clearInterval(bootTimer);
-      }, 150);
-    }
+    if (!booted) { const t = setInterval(() => { boot(); if (booted) clearInterval(t); }, 150); }
   </script>
 </body>
 </html>

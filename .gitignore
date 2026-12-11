@@ -27,6 +27,7 @@ Thumbs.db
 scratch/
 selected_model.json
 ui_prefs.json
+user_apps.json
 *.swp
 *.swo
 coverage/

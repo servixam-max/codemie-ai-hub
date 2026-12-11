@@ -4,6 +4,13 @@ from PyInstaller.utils.hooks import collect_all
 datas = []
 binaries = []
 hiddenimports = [
+    'hub',
+    'hub.win32_utils',
+    'hub.registry',
+    'hub.sync_engine',
+    'hub.updaters',
+    'hub.ai_assistant',
+    'hub.backend',
     'pystray._win32',
     'PIL.Image',
     'PIL.ImageDraw',
