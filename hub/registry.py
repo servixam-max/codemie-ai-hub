@@ -482,6 +482,29 @@ class UserRegistry:
             self._save()
         return deleted
 
+    def export_state(self):
+        with self._lock:
+            return {
+                "active_ids": list(self._active_ids),
+                "custom_apps": [dict(c) for c in self._custom_apps],
+                "custom_profiles": [dict(p) for p in self._custom_profiles],
+            }
+
+    def import_state(self, data):
+        if not isinstance(data, dict):
+            return
+        with self._lock:
+            act = data.get("active_ids")
+            if isinstance(act, list) and act:
+                self._active_ids = [str(x).strip() for x in act if str(x).strip()]
+            cust = data.get("custom_apps")
+            if isinstance(cust, list):
+                self._custom_apps = [dict(c, is_custom=True) for c in cust if isinstance(c, dict) and c.get("id") and c.get("name")]
+            profs = data.get("custom_profiles")
+            if isinstance(profs, list):
+                self._custom_profiles = [dict(p, builtin=False) for p in profs if isinstance(p, dict) and p.get("id") and p.get("name")]
+        self._save()
+
 
 def is_app_installed(app):
     aid = app.get("id", "")

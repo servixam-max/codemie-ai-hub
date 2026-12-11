@@ -1,13 +1,14 @@
-# CodeMie AI Hub v5.0
+# CodeMie AI Hub v6.0
 
-Suite modular de escritorio para Windows (Edge WebView2 + bandeja del sistema + Guardián 24/7 con **0 subprocesos en reposo**) que mantiene activo el proxy local de CodeMie (`http://127.0.0.1:4001`) y gestiona modelos corporativos en cualquier herramienta compatible.
+Suite modular de escritorio para Windows (Edge WebView2 + bandeja del sistema + Guardián 24/7 con **0 subprocesos en reposo**) que mantiene activo el proxy local de CodeMie (`http://127.0.0.1:4001`) y gestiona modelos, enrutamiento, MCPs y configuraciones en cualquier herramienta compatible.
 
-### Novedades de la versión 5.0
-- **Catálogo interactivo de 12+ aplicaciones + Auto-escáner de PC**: activa o desactiva con 1 clic **OpenCode Desktop**, **Hermes Desktop**, **DeepSeek Harness**, **Claude Desktop**, **Visual Studio Code**, **Cursor IDE**, **Claude Code CLI**, **OpenAI Codex CLI**, **Aider CLI**, **Continue.dev**, **Windsurf IDE** y **Cline / Roo Code**.
-- **Asistente IA de Integraciones (con selector de modelo CodeMie)**: conversa con cualquier modelo disponible en tu proxy (`gpt-6-luna`, `claude-sonnet-5-5`, `gemini-3.8-flash`, etc.) para conectar herramientas nuevas y añadirlas al Hub como app personalizada en 1 clic.
-- **Actualizaciones oficiales vía HTTPS puro**: feeds directos de GitHub Releases (`CodeMie AI Hub` con auto-actualización 1 clic, `Hermes`), `opencode.ai`, `download.deepseek.com`, `update.code.visualstudio.com`, `registry.npmjs.org` (`@codemieai/code`, `@openai/codex`, `@anthropic-ai/claude-code`) y PyPI (`aider-chat`).
-- **Perfiles multi-modelo, test en vivo y copias de seguridad**: presets combinados por aplicación, prueba real de latencia (`Probar`) contra `:4001`, copia rápida de credenciales proxy y restauración automática de configuraciones previas.
-- **Arquitectura modular (`hub/`) + Cero pantallazos**: monitorización mediante Win32 Toolhelp32 API, mutex de instancia única e inicio silencioso en bandeja.
+### Novedades de la versión 6.0
+- **Enrutador Proxy v6 (Alias dinámicos + Fallback automático)**: define alias como `codemie-default`, `codemie-fast` o `codemie-code` para cambiar modelos al instante sin editar tus apps, con reintento automático quitando `reasoning_effort` no soportado y cadena de modelos de respaldo ante errores `429`/`5xx`.
+- **Monitor ligero de tráfico, latencia y tokens**: historial reciente de peticiones sobre `:4001`, latencia media/P95, tokens de entrada/salida y errores en `~/.codemie/hub-telemetry.jsonl`.
+- **Comparador / Benchmark paralelo de modelos**: lanza la misma prueba simultánea contra 2–6 modelos CodeMie para medir latencia real y tokens/s antes de elegirlos.
+- **Gestor unificado de servidores MCP**: configura un servidor MCP una sola vez (plantillas rápidas o importación desde tu PC) y sincronízalo en **VS Code**, **Cursor**, **Claude Code CLI**, **OpenCode**, **Claude Desktop** y **Windsurf** sin sobrescribir tus entradas previas.
+- **Paleta rápida `Ctrl+K`, menú rápido en bandeja, exportación/importación y alertas SSO**: salta entre acciones/modelos/apps por teclado, cambia modelo o perfil desde el icono de bandeja, exporta/importa tu configuración en JSON limpio y recibe avisos antes de que caduque tu sesión SSO.
+- **Catálogo de 12+ aplicaciones + Asistente IA CodeMie + Actualizador HTTPS**: incluye detección automática, apps personalizadas en `user_apps.json`, feeds HTTPS oficiales y backups automáticos.
 
 ---
 
@@ -43,7 +44,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m PyInstaller --noconfirm --clean CodeMie-AI-Hub.spec
 
 # 4. Empaquetar payload + ZIP portátil y compilar instalador autocontenido
-.\.venv\Scripts\python.exe scripts\package_release.py --version v5.0.0
+.\.venv\Scripts\python.exe scripts\package_release.py --version v6.0.0
 .\.venv\Scripts\python.exe -m PyInstaller --noconfirm --clean Instalador-CodeMie-AI-Hub.spec
 ```
 
@@ -60,8 +61,8 @@ Para instalar directamente en el sistema desde el código local:
 El workflow [release.yml](./.github/workflows/release.yml) compila y adjunta automáticamente `Instalador-CodeMie-AI-Hub-<tag>.exe` y `CodeMie-AI-Hub-<tag>-Windows.zip` al crear una etiqueta `v*`:
 
 ```powershell
-git tag -a v5.0.1 -m "CodeMie AI Hub v5.0.1"
-git push origin v5.0.1
+git tag -a v6.0.1 -m "CodeMie AI Hub v6.0.1"
+git push origin v6.0.1
 ```
 
 ## Estructura modular
@@ -73,7 +74,9 @@ git push origin v5.0.1
 │   ├── registry.py               # Catálogo de 12+ apps, apps personalizadas y perfiles
 │   ├── sync_engine.py            # Motor de sincronización + backups automáticos
 │   ├── updaters.py               # Feeds HTTPS oficiales por app + GitHub Releases
-│   ├── ai_assistant.py           # Asistente IA CodeMie + prueba de modelo en vivo
+│   ├── ai_assistant.py           # Asistente IA CodeMie + prueba y benchmark paralelo
+│   ├── proxy_router.py           # Alias dinámicos, cadena fallback y telemetría
+│   ├── mcp_manager.py            # Gestor unificado multi-app de servidores MCP
 │   └── backend.py                # HubBackend (pywebview API), bandeja pystray y Guardián
 ├── ui/index.html                 # Interfaz WebView2 monocromática (oscuro / claro + Ctrl+K)
 ├── launcher_gui.py / .pyw        # Puntos de entrada ligeros
@@ -83,6 +86,7 @@ git push origin v5.0.1
 ├── sync_*_configs.mjs            # Sincronizadores de configuración por aplicación
 ├── patch_proxy_stability.mjs     # Parche Keep-Alive 120s para sso.proxy.js
 ├── patch_claude_proxy.mjs        # Mapeo dinámico para Claude Desktop
+├── patch_hub_router.mjs          # Plugin enrutador v6 (alias + fallback + telemetría)
 ├── CodeMie-AI-Hub.spec           # Especificación PyInstaller de la app principal
 └── Instalador-CodeMie-AI-Hub.spec# Especificación PyInstaller del instalador 1-clic
 ```

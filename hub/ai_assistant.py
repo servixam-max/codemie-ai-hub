@@ -4,7 +4,9 @@
 
 import re
 import json
+import time
 import urllib.error
+import concurrent.futures
 
 from hub.win32_utils import http_post_json
 
@@ -158,3 +160,90 @@ def ask_integration_assistant(history, user_message, model_id, active_apps, cata
         return {"ok": False, "model": target_model, "latency_ms": 0, "reply": "", "suggested_app": None, "error": f"HTTP {he.code}: {err_body}"}
     except Exception as e:
         return {"ok": False, "model": target_model, "latency_ms": 0, "reply": "", "suggested_app": None, "error": str(e)}
+
+
+def benchmark_models(model_ids, prompt=None):
+    """Compara en paralelo 1-6 modelos contra el proxy local midiendo latencia y tokens/s."""
+    used_prompt = str(prompt or "").strip() or "Responde en una sola frase corta confirmando tu nombre y capacidad principal."
+    unique_models = []
+    seen = set()
+    for mid in (model_ids or []):
+        m = str(mid or "").strip()
+        if m and m not in seen:
+            seen.add(m)
+            unique_models.append(m)
+    unique_models = unique_models[:6]
+    if not unique_models:
+        return {"ok": False, "prompt": used_prompt, "timestamp": time.strftime("%H:%M:%S"), "results": [], "error": "Selecciona al menos 1 modelo."}
+
+    def _run_one(target):
+        payload = {
+            "model": target,
+            "messages": [{"role": "user", "content": used_prompt}],
+            "max_tokens": 96,
+            "temperature": 0,
+        }
+        try:
+            status, data, ms = http_post_json(
+                PROXY_CHAT_URL,
+                payload,
+                headers=PROXY_HEADERS,
+                timeout=35.0,
+                bypass_proxy=True,
+            )
+            choices = data.get("choices") or []
+            usage = data.get("usage") or {}
+            pt = int(usage.get("prompt_tokens") or usage.get("input_tokens") or 0)
+            ct = int(usage.get("completion_tokens") or usage.get("output_tokens") or 0)
+            preview = ""
+            if choices and isinstance(choices[0], dict):
+                preview = str((choices[0].get("message") or {}).get("content") or "").replace("\n", " ").strip()[:100]
+            tps = round((ct / max(0.05, ms / 1000.0)), 1) if ct > 0 else 0.0
+            ok = status == 200 and bool(choices)
+            return {
+                "model": target,
+                "ok": ok,
+                "latency_ms": ms,
+                "prompt_tokens": pt,
+                "completion_tokens": ct,
+                "tokens_per_sec": tps,
+                "preview": preview or ("OK" if ok else ""),
+                "error": "" if ok else f"HTTP {status}",
+            }
+        except urllib.error.HTTPError as he:
+            err_body = he.read().decode("utf-8", errors="replace").replace("\n", " ")[:150]
+            return {
+                "model": target,
+                "ok": False,
+                "latency_ms": 0,
+                "prompt_tokens": 0,
+                "completion_tokens": 0,
+                "tokens_per_sec": 0.0,
+                "preview": "",
+                "error": f"HTTP {he.code}: {err_body}",
+            }
+        except Exception as e:
+            return {
+                "model": target,
+                "ok": False,
+                "latency_ms": 0,
+                "prompt_tokens": 0,
+                "completion_tokens": 0,
+                "tokens_per_sec": 0.0,
+                "preview": "",
+                "error": str(e)[:150],
+            }
+
+    results = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=min(4, len(unique_models))) as pool:
+        futs = [pool.submit(_run_one, m) for m in unique_models]
+        for fut in concurrent.futures.as_completed(futs):
+            results.append(fut.result())
+
+    results.sort(key=lambda r: (not r["ok"], r["latency_ms"] if r["latency_ms"] > 0 else 999999))
+    return {
+        "ok": True,
+        "prompt": used_prompt,
+        "timestamp": time.strftime("%H:%M:%S"),
+        "results": results,
+    }

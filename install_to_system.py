@@ -14,7 +14,7 @@ def install():
         "CodeMie AI Hub"
     )
 
-    print(f"Instalando CodeMie AI Hub v5.0 en: {target_dir}")
+    print(f"Instalando CodeMie AI Hub v6.0 en: {target_dir}")
     # Cerrar instancia en ejecución para evitar bloqueos al actualizar el ejecutable
     subprocess.run(
         ["taskkill", "/F", "/IM", "CodeMie-AI-Hub.exe"],
@@ -69,6 +69,7 @@ def install():
         "sync_claude_configs.mjs",
         "patch_claude_proxy.mjs",
         "patch_proxy_stability.mjs",
+        "patch_hub_router.mjs",
         "sync_vscode_configs.mjs",
         "sync_deepseek_harness_configs.mjs",
         "sync_cursor_configs.mjs",
@@ -140,7 +141,7 @@ def install():
         key_path = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\CodeMieAIHub"
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key_path) as key:
             winreg.SetValueEx(key, "DisplayName", 0, winreg.REG_SZ, "CodeMie AI Hub")
-            winreg.SetValueEx(key, "DisplayVersion", 0, winreg.REG_SZ, "5.0.0")
+            winreg.SetValueEx(key, "DisplayVersion", 0, winreg.REG_SZ, "6.0.0")
             winreg.SetValueEx(key, "Publisher", 0, winreg.REG_SZ, "CodeMie")
             winreg.SetValueEx(key, "InstallLocation", 0, winreg.REG_SZ, target_dir)
             icon_file = os.path.join(target_dir, "app_icon.ico")
@@ -201,7 +202,7 @@ def install():
     for d_dir in desktop_dirs:
         if os.path.exists(d_dir):
             desk_lnk = os.path.join(d_dir, "CodeMie AI Hub.lnk")
-            create_shortcut(main_exe, desk_lnk, icon_file, "CodeMie AI Hub v5.0 — Suite Multi-App")
+            create_shortcut(main_exe, desk_lnk, icon_file, "CodeMie AI Hub v6.0 — Suite Multi-App")
             print(f"✓ Acceso directo creado en: {desk_lnk}")
 
     start_menu = os.path.join(
@@ -210,7 +211,7 @@ def install():
     )
     os.makedirs(start_menu, exist_ok=True)
     sm_lnk = os.path.join(start_menu, "CodeMie AI Hub.lnk")
-    create_shortcut(main_exe, sm_lnk, icon_file, "CodeMie AI Hub v5.0")
+    create_shortcut(main_exe, sm_lnk, icon_file, "CodeMie AI Hub v6.0")
     print(f"✓ Acceso directo creado en Menú Inicio: {sm_lnk}")
 
     # Limpiar acceso directo duplicado en Startup (se inicia solo vía HKCU Run)
@@ -236,7 +237,7 @@ def install():
     except Exception as e:
         print(f"Aviso registro HKCU Run: {e}")
 
-    print("\n✨ ¡Instalación v5.0.0 (Catálogo + Asistente IA + Actualizaciones HTTPS) completada con éxito!")
+    print("\n✨ ¡Instalación v6.0.0 (Enrutador Proxy + MCP + Benchmark + Hub 6.0) completada con éxito!")
 
 if __name__ == "__main__":
     install()

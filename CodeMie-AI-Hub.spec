@@ -10,6 +10,8 @@ hiddenimports = [
     'hub.sync_engine',
     'hub.updaters',
     'hub.ai_assistant',
+    'hub.proxy_router',
+    'hub.mcp_manager',
     'hub.backend',
     'pystray._win32',
     'PIL.Image',

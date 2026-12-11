@@ -437,6 +437,42 @@
       padding: 9px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
 
+    /* View 6 & 7: Router/Telemetry/Benchmark & MCP */
+    .v6-scroll { flex: 1; overflow-y: auto; padding-right: 4px; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+    .v6-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+      box-shadow: var(--card-sheen), var(--card-shadow); padding: 13px 15px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .v6-card-hdr { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .v6-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .v6-toggles { display: flex; gap: 14px; flex-wrap: wrap; padding-top: 4px; }
+    .v6-toggle-item { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text-2); }
+    .kv-row { display: grid; grid-template-columns: 165px 1fr auto; gap: 8px; align-items: center; }
+    .fb-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 9px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); }
+    .data-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+    .data-table th { text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-3); padding: 6px 8px; border-bottom: 1px solid var(--border); font-weight: 600; }
+    .data-table td { padding: 7px 8px; border-bottom: 1px solid var(--border); color: var(--text-2); font-family: var(--font-mono); font-size: 11px; vertical-align: middle; }
+    .data-table tr:last-child td { border-bottom: none; }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 5px; }
+    .chk-chip {
+      display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px;
+      border-radius: 99px; font-size: 11px; font-family: var(--font-mono);
+      border: 1px solid var(--border); color: var(--text-2); background: var(--bg);
+    }
+    .chk-chip:hover { border-color: var(--border-strong); color: var(--text); }
+    .chk-chip.active { background: var(--pill-active-bg); color: var(--pill-active-fg); border-color: var(--pill-active-bg); }
+    .mcp-targets-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+    .mcp-target-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+      border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface);
+      font-size: 11.5px; color: var(--text-2);
+    }
+    .cmdk-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-radius: var(--radius-md); cursor: pointer; border: 1px solid transparent; }
+    .cmdk-row:hover, .cmdk-row.selected { background: var(--surface-2); border-color: var(--border-strong); }
+    .cmdk-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .cmdk-kind { font-family: var(--font-mono); font-size: 10px; color: var(--text-3); border: 1px solid var(--border); padding: 1px 6px; border-radius: 4px; width: 64px; text-align: center; flex-shrink: 0; }
+
     /* View 5: Console */
     .console-toolbar { display: flex; align-items: center; gap: 6px; }
     .c-pill { height: 26px; padding: 0 10px; border-radius: 99px; font-size: 11px; font-weight: 500; color: var(--text-2); border: 1px solid var(--border); }
@@ -537,7 +573,7 @@
           </div>
           <div>
             <span class="brand-title">CodeMie Hub</span>
-            <span class="brand-ver">5.0</span>
+            <span class="brand-ver">6.0</span>
           </div>
         </div>
         <button id="btn-theme" class="icon-btn" title="Cambiar tema claro/oscuro" onclick="toggleTheme()"></button>
@@ -567,6 +603,31 @@
             Catálogo &amp; IA
           </span>
           <span class="nav-badge" id="nav-cat-badge" style="display:none"></span>
+        </button>
+
+        <button class="nav-item" data-view="router" onclick="switchView('router')">
+          <span class="nav-item-left">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="6" cy="6" r="3"></circle>
+              <circle cx="18" cy="18" r="3"></circle>
+              <path d="M9 6h6a3 3 0 0 1 3 3v6"></path>
+              <line x1="6" y1="9" x2="6" y2="21"></line>
+            </svg>
+            Enrutador &amp; Test
+          </span>
+        </button>
+
+        <button class="nav-item" data-view="mcp" onclick="switchView('mcp')">
+          <span class="nav-item-left">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="3" width="20" height="7" rx="2"></rect>
+              <rect x="2" y="14" width="20" height="7" rx="2"></rect>
+              <line x1="6" y1="6.5" x2="6.01" y2="6.5"></line>
+              <line x1="6" y1="17.5" x2="6.01" y2="17.5"></line>
+            </svg>
+            Servidores MCP
+          </span>
+          <span class="nav-badge" id="nav-mcp-badge" style="display:none"></span>
         </button>
 
         <button class="nav-item" data-view="updates" onclick="switchView('updates')">
@@ -648,12 +709,15 @@
     <main class="main">
       <header class="command-bar">
         <div class="cmd-left">
-          <button class="model-trigger" onclick="openModelModal(null)">
+          <button class="model-trigger" onclick="openModelModal(null)" title="Cambiar modelo predeterminado del Hub">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="3"></circle>
               <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"></path>
             </svg>
             <span id="hub-model-label">gpt-6-luna</span>
+          </button>
+          <button class="btn-secondary" style="height:30px;padding:0 9px;" onclick="openCmdPalette()" title="Paleta rápida de comandos (Ctrl+K)">
+            <span>Buscar</span>
             <span class="kbd">Ctrl+K</span>
           </button>
           <div class="quick-pills" id="quick-pills"></div>
@@ -832,12 +896,12 @@
           <div class="updates-wrap" id="updates-list"></div>
         </section>
 
-        <!-- VIEW 4: DIAGNOSTICS & BACKUPS -->
+        <!-- VIEW 4: DIAGNOSTICS, PORTABILITY & BACKUPS -->
         <section class="view" id="view-diag">
           <div class="section-hdr">
             <div>
-              <div class="section-title">Diagnóstico y copias de seguridad</div>
-              <div class="section-sub">Auditoría en vivo del entorno y restauración en 1 clic de configuraciones previas.</div>
+              <div class="section-title">Diagnóstico, portabilidad y backups</div>
+              <div class="section-sub">Auditoría en vivo, exportación limpia de perfiles/MCPs y restauración de configuraciones.</div>
             </div>
             <div style="display:flex;gap:8px;">
               <button class="btn-secondary" onclick="copyDiagnostics()">Copiar informe</button>
@@ -847,8 +911,155 @@
           </div>
           <div class="diag-scroll">
             <div class="diag-grid" id="diag-grid"></div>
+            <div class="v6-card">
+              <div class="v6-card-hdr">
+                <div>
+                  <div class="panel-title">Exportar / Importar configuración del Hub</div>
+                  <div class="upd-note">Guarda modelos fijados, perfiles, apps personalizadas, alias y servidores MCP en un único JSON portable (sin tokens SSO).</div>
+                </div>
+                <div style="display:flex;gap:8px;">
+                  <button class="btn-secondary" onclick="importHubConfig()">Importar JSON</button>
+                  <button class="btn-primary" onclick="exportHubConfig()">Exportar JSON</button>
+                </div>
+              </div>
+            </div>
             <div class="upd-section-label">Copias de seguridad automáticas (previas a cada sincronización)</div>
             <div class="backup-list" id="backup-list"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 6: ROUTER, TELEMETRY & BENCHMARK -->
+        <section class="view" id="view-router">
+          <div class="section-hdr">
+            <div>
+              <div class="section-title">Enrutador Proxy, Telemetría y Benchmark</div>
+              <div class="section-sub">Alias instantáneos, cadena de fallback automático en 4001, consumo de tokens y comparativa real.</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <span class="state-chip" id="router-plugin-chip"><span class="dot muted"></span>Plugin v6</span>
+              <button class="btn-secondary" id="btn-install-router" onclick="apiCall('install_router_plugin', 'Instalando plugin enrutador en Proxy 4001...')">Instalar / Reactivar Plugin</button>
+              <button class="btn-primary" onclick="saveRouterConfig()">Guardar Enrutador</button>
+            </div>
+          </div>
+          <div class="v6-scroll">
+            <div class="v6-card">
+              <div class="v6-card-hdr">
+                <div class="panel-title">Comportamiento del Proxy 4001</div>
+                <div class="v6-toggles">
+                  <label class="v6-toggle-item"><button class="switch" id="rsw-enabled" onclick="toggleRouterFlag('enabled')"></button><span>Enrutador activo</span></label>
+                  <label class="v6-toggle-item"><button class="switch" id="rsw-expose" onclick="toggleRouterFlag('expose_aliases_in_models')"></button><span>Listar alias en /v1/models</span></label>
+                  <label class="v6-toggle-item"><button class="switch" id="rsw-fallback" onclick="toggleRouterFlag('fallback_enabled')"></button><span>Fallback automático</span></label>
+                  <label class="v6-toggle-item"><button class="switch" id="rsw-strip" onclick="toggleRouterFlag('strip_unsupported_reasoning')"></button><span>Quitar reasoning si falla</span></label>
+                  <label class="v6-toggle-item"><button class="switch" id="rsw-tel" onclick="toggleRouterFlag('telemetry_enabled')"></button><span>Telemetría local</span></label>
+                </div>
+              </div>
+              <div class="v6-grid-2">
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                  <div class="upd-section-label">Alias dinámicos (cambia el modelo real sin editar tus apps)</div>
+                  <div id="router-aliases-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+                  <div style="display:flex;gap:6px;">
+                    <input class="txt-input" id="new-alias-name" placeholder="Nuevo alias (ej. codemie-plan)" style="height:29px;" />
+                    <button class="btn-secondary" style="height:29px;" onclick="addRouterAlias()">+ Alias</button>
+                  </div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                  <div class="upd-section-label">Cadena de Fallback (orden ante errores 429 / 5xx / proveedor)</div>
+                  <div id="router-fallback-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+                  <div style="display:flex;gap:6px;">
+                    <select class="txt-input" id="add-fallback-select" style="height:29px;"></select>
+                    <button class="btn-secondary" style="height:29px;" onclick="addFallbackModel()">+ Añadir</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="v6-card">
+              <div class="v6-card-hdr">
+                <div>
+                  <div class="panel-title">Comparador paralelo de modelos CodeMie</div>
+                  <div class="upd-note">Lanza la misma petición simultánea para medir latencia real y tokens/s.</div>
+                </div>
+                <button class="btn-primary" id="btn-run-bench" onclick="runBenchmark()">Ejecutar Benchmark</button>
+              </div>
+              <div class="chip-row" id="bench-chips"></div>
+              <input class="txt-input" id="bench-prompt" placeholder="Prompt de prueba (opcional, por defecto verificación corta en español)..." />
+              <div id="bench-results"></div>
+            </div>
+
+            <div class="v6-card">
+              <div class="v6-card-hdr">
+                <div class="panel-title">Monitor de tráfico, latencia y tokens</div>
+                <div style="display:flex;gap:6px;">
+                  <button class="mini-btn" onclick="apiCall('refresh_telemetry', 'Telemetría actualizada')">Actualizar</button>
+                  <button class="mini-btn" onclick="apiCall('clear_telemetry', 'Telemetría limpia')">Limpiar</button>
+                </div>
+              </div>
+              <div class="metrics-strip" id="tel-metrics" style="margin-bottom:4px;"></div>
+              <div id="tel-table-wrap"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 7: UNIFIED MCP SERVERS -->
+        <section class="view" id="view-mcp">
+          <div class="section-hdr">
+            <div>
+              <div class="section-title">Servidores MCP Unificados</div>
+              <div class="section-sub">Define servidores una vez y sincronízalos sin sobrescribir configuraciones previas en tus IDEs/CLIs.</div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn-secondary" onclick="apiCall('import_mcps_from_pc', 'Buscando servidores MCP locales...')">Importar desde PC</button>
+              <button class="btn-primary" onclick="apiCall('sync_mcps', 'Sincronizando servidores MCP...')">Sincronizar MCPs</button>
+            </div>
+          </div>
+          <div class="v6-scroll">
+            <div class="mcp-targets-bar" id="mcp-targets-bar"></div>
+            <div class="v6-card">
+              <div class="v6-card-hdr">
+                <div class="panel-title">Plantillas rápidas (1 clic)</div>
+                <span class="upd-note">Pre-rellena el formulario inferior</span>
+              </div>
+              <div class="chip-row" id="mcp-templates-row"></div>
+            </div>
+            <div class="v6-grid-2" style="align-items:start;">
+              <div class="v6-card">
+                <div class="v6-card-hdr">
+                  <div class="panel-title">Servidores configurados en el Hub</div>
+                  <span class="upd-tag" id="mcp-count-tag">0</span>
+                </div>
+                <div id="mcp-servers-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+              </div>
+              <div class="v6-card">
+                <div class="v6-card-hdr">
+                  <div class="panel-title" id="mcp-form-title">Añadir o editar servidor MCP</div>
+                  <button class="mini-btn" onclick="resetMcpForm()">Limpiar</button>
+                </div>
+                <div class="form-grid-2">
+                  <div class="field"><label>ID / Slug *</label><input class="txt-input" id="mcp-id" placeholder="ej. filesystem" /></div>
+                  <div class="field"><label>Nombre legible</label><input class="txt-input" id="mcp-name" placeholder="ej. Filesystem Local" /></div>
+                </div>
+                <div class="form-grid-2">
+                  <div class="field">
+                    <label>Transporte</label>
+                    <select class="txt-input" id="mcp-transport" onchange="toggleMcpTransportFields()">
+                      <option value="stdio">Local (stdio)</option>
+                      <option value="http">Remoto (HTTP / SSE)</option>
+                    </select>
+                  </div>
+                  <div class="field" id="mcp-cmd-wrap"><label>Comando *</label><input class="txt-input" id="mcp-cmd" placeholder="npx | uvx | node | python" /></div>
+                  <div class="field" id="mcp-url-wrap" style="display:none;"><label>URL del servidor *</label><input class="txt-input" id="mcp-url" placeholder="https://.../mcp" /></div>
+                </div>
+                <div class="field" id="mcp-args-wrap"><label>Argumentos (separados por espacios)</label><input class="txt-input" id="mcp-args" placeholder="-y @modelcontextprotocol/server-filesystem %USERPROFILE%" /></div>
+                <div class="field"><label>Variables de entorno o Headers (JSON opcional)</label><input class="txt-input" id="mcp-env" placeholder='{"GITHUB_PERSONAL_ACCESS_TOKEN": ""}' /></div>
+                <div class="field">
+                  <label>Aplicaciones destino donde sincronizar</label>
+                  <div class="chip-row" id="mcp-form-targets"></div>
+                </div>
+                <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:4px;">
+                  <button class="btn-primary" onclick="saveMcpServer()">Guardar Servidor MCP</button>
+                </div>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -951,6 +1162,22 @@
     </div>
   </div>
 
+  <!-- GLOBAL COMMAND PALETTE MODAL (Ctrl+K) -->
+  <div class="modal-backdrop" id="cmdk-modal" onclick="if(event.target===this) closeCmdPalette()">
+    <div class="modal" style="width:620px;">
+      <div class="modal-search-wrap" style="padding:12px 14px;">
+        <div class="search-box" style="height:36px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+            <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input class="search-input" id="cmdk-input" placeholder="Buscar acción, aplicación, modelo o servidor MCP..." oninput="renderCmdPalette()" />
+          <span class="kbd">Esc</span>
+        </div>
+      </div>
+      <div class="model-list" id="cmdk-list" style="max-height:54vh;"></div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script>
@@ -962,7 +1189,7 @@
       { id: 'deepseek-v4-pro', label: 'DeepSeek V4' },
     ];
 
-    const FAMILIES = ['Todos', 'Claude / Anthropic', 'OpenAI / GPT', 'Google Gemini', 'DeepSeek / Otros'];
+    const FAMILIES = ['Todos', 'Hub Alias', 'Claude / Anthropic', 'OpenAI / GPT', 'Google Gemini', 'DeepSeek / Otros'];
     const CAT_FILTERS = ['Todas', 'Detectadas en PC', 'Activas', 'Desktop', 'IDE', 'CLI'];
 
     const APP_SVGS = {
@@ -1023,6 +1250,13 @@
         window.pywebview.api.check_updates(false);
       }
       if (view === 'catalog') renderCatalog();
+      if (view === 'router') {
+        if (window.pywebview?.api) window.pywebview.api.refresh_telemetry();
+        renderRouter(true);
+        renderBenchmark();
+        renderTelemetry();
+      }
+      if (view === 'mcp') renderMcp(true);
     }
 
     function switchCatalogSub(sub) {
@@ -1605,7 +1839,20 @@
 
       document.getElementById('hub-model-label').textContent = s.current_model;
       document.getElementById('sso-dot').className = 'dot ' + (s.auth_status === 'ok' ? 'ok' : (s.auth_status === 'required' ? 'err' : 'warn'));
-      document.getElementById('sso-text').textContent = s.auth_info;
+      let ssoTxt = s.auth_info || 'Comprobando...';
+      if (s.auth_status === 'ok' && typeof s.sso_expires_in_min === 'number' && !ssoTxt.includes('(')) {
+        const hrs = Math.floor(s.sso_expires_in_min / 60);
+        const mins = s.sso_expires_in_min % 60;
+        ssoTxt += hrs > 0 ? ` (${hrs}h ${mins}m)` : ` (${mins}m)`;
+      }
+      document.getElementById('sso-text').textContent = ssoTxt;
+
+      const mcpBadge = document.getElementById('nav-mcp-badge');
+      const mcpLen = (s.mcp_servers || []).filter(x => x.enabled).length;
+      if (mcpBadge) {
+        mcpBadge.style.display = mcpLen > 0 ? 'inline-flex' : 'none';
+        mcpBadge.textContent = String(mcpLen);
+      }
 
       document.getElementById('proxy-dot').className = 'dot ' + (s.proxy_running ? 'ok' : 'err');
       document.getElementById('proxy-text').textContent = s.proxy_running ? `Proxy :4001 (${s.proxy_model_count} · ${s.proxy_latency_ms}ms)` : 'Proxy :4001 detenido';
@@ -1677,7 +1924,446 @@
       if (aiSig !== lastAiSig) { lastAiSig = aiSig; renderAiAssistant(); }
       renderUpdates();
       renderDiagnostics();
+      if (currentView === 'router') {
+        renderRouter(false);
+        renderBenchmark();
+        renderTelemetry();
+      }
+      if (currentView === 'mcp') renderMcp(false);
       appendLogs(s.logs);
+    }
+
+    /* ================= VIEW 6: ROUTER, BENCHMARK & TELEMETRY ================= */
+    let routerDraft = null;
+    let routerDirty = false;
+    let lastRouterStaticSig = '';
+
+    function syncRouterDraft(force) {
+      if (!state?.router_config) return;
+      if (!routerDraft || force || !routerDirty) {
+        routerDraft = JSON.parse(JSON.stringify(state.router_config));
+      }
+    }
+
+    function renderRouter(force) {
+      if (!state) return;
+      syncRouterDraft(force);
+      const installed = !!state.router_plugin_installed;
+      const chip = document.getElementById('router-plugin-chip');
+      if (chip) {
+        chip.innerHTML = `<span class="dot ${installed ? 'ok' : 'warn'}"></span>${installed ? 'Plugin v6 activo' : 'Plugin pendiente'}`;
+      }
+      if (!routerDraft) return;
+      const swMap = {
+        'rsw-enabled': 'enabled',
+        'rsw-expose': 'expose_aliases_in_models',
+        'rsw-fallback': 'fallback_enabled',
+        'rsw-strip': 'strip_unsupported_reasoning',
+        'rsw-tel': 'telemetry_enabled',
+      };
+      for (const [elId, key] of Object.entries(swMap)) {
+        document.getElementById(elId)?.classList.toggle('on', !!routerDraft[key]);
+      }
+
+      const catalog = (state.models_catalog || []).filter(m => (m.mode || m.type) !== 'embedding' && m.family !== 'Hub Alias');
+      const sig = JSON.stringify([routerDraft.aliases, routerDraft.fallback_chain, catalog.map(m => m.id), force]);
+      if (sig === lastRouterStaticSig && !force) return;
+      lastRouterStaticSig = sig;
+
+      const optsHtml = (selected) => {
+        const list = ['@active', ...catalog.map(m => m.id)];
+        return list.map(id => `<option value="${esc(id)}" ${id === selected ? 'selected' : ''}>${id === '@active' ? '@active (modelo actual del Hub)' : esc(id)}</option>`).join('');
+      };
+
+      const aliasBox = document.getElementById('router-aliases-list');
+      const entries = Object.entries(routerDraft.aliases || {});
+      aliasBox.innerHTML = entries.map(([ak, av]) => `
+        <div class="kv-row">
+          <input class="txt-input" style="height:29px;font-family:var(--font-mono);" value="${esc(ak)}" onchange="renameRouterAlias('${esc(ak)}', this.value)" />
+          <select class="txt-input" style="height:29px;font-family:var(--font-mono);" onchange="updateRouterAlias('${esc(ak)}', this.value)">${optsHtml(av)}</select>
+          <button class="mini-btn" onclick="deleteRouterAlias('${esc(ak)}')">Quitar</button>
+        </div>`).join('') || '<div class="upd-note">Sin alias definidos.</div>';
+
+      const fbBox = document.getElementById('router-fallback-list');
+      const chain = routerDraft.fallback_chain || [];
+      fbBox.innerHTML = chain.map((mid, idx) => `
+        <div class="fb-row">
+          <span style="font-family:var(--font-mono);font-size:11.5px;">${idx + 1}. ${esc(mid)}</span>
+          <div style="display:flex;gap:4px;">
+            <button class="mini-btn" onclick="moveFallback(${idx}, -1)">↑</button>
+            <button class="mini-btn" onclick="moveFallback(${idx}, 1)">↓</button>
+            <button class="mini-btn" onclick="removeFallback(${idx})">Quitar</button>
+          </div>
+        </div>`).join('') || '<div class="upd-note">Sin cadena de fallback configurada.</div>';
+
+      const fbSel = document.getElementById('add-fallback-select');
+      if (fbSel) {
+        fbSel.innerHTML = catalog.map(m => `<option value="${esc(m.id)}">${esc(m.id)}</option>`).join('');
+      }
+    }
+
+    function toggleRouterFlag(key) {
+      syncRouterDraft(false);
+      routerDraft[key] = !routerDraft[key];
+      routerDirty = true;
+      renderRouter(true);
+    }
+    function updateRouterAlias(key, val) { syncRouterDraft(false); routerDraft.aliases[key] = val; routerDirty = true; }
+    function renameRouterAlias(oldKey, newKey) {
+      const k = newKey.trim();
+      if (!k || k === oldKey) return;
+      syncRouterDraft(false);
+      const val = routerDraft.aliases[oldKey];
+      delete routerDraft.aliases[oldKey];
+      routerDraft.aliases[k] = val;
+      routerDirty = true;
+      renderRouter(true);
+    }
+    function deleteRouterAlias(key) { syncRouterDraft(false); delete routerDraft.aliases[key]; routerDirty = true; renderRouter(true); }
+    function addRouterAlias() {
+      const inp = document.getElementById('new-alias-name');
+      const k = (inp.value || '').trim();
+      if (!k) return;
+      syncRouterDraft(false);
+      routerDraft.aliases[k] = state?.current_model || 'gpt-6-luna';
+      routerDirty = true;
+      inp.value = '';
+      renderRouter(true);
+    }
+    function addFallbackModel() {
+      const sel = document.getElementById('add-fallback-select');
+      const m = sel?.value;
+      if (!m) return;
+      syncRouterDraft(false);
+      if (!routerDraft.fallback_chain.includes(m)) routerDraft.fallback_chain.push(m);
+      routerDirty = true;
+      renderRouter(true);
+    }
+    function moveFallback(idx, delta) {
+      syncRouterDraft(false);
+      const arr = routerDraft.fallback_chain;
+      const ni = idx + delta;
+      if (ni < 0 || ni >= arr.length) return;
+      [arr[idx], arr[ni]] = [arr[ni], arr[idx]];
+      routerDirty = true;
+      renderRouter(true);
+    }
+    function removeFallback(idx) {
+      syncRouterDraft(false);
+      routerDraft.fallback_chain.splice(idx, 1);
+      routerDirty = true;
+      renderRouter(true);
+    }
+    async function saveRouterConfig() {
+      syncRouterDraft(false);
+      const res = await apiCall('save_router_config', 'Guardando configuración del enrutador...', routerDraft);
+      if (res?.ok) { routerDirty = false; renderRouter(true); }
+    }
+
+    let benchSelected = null;
+    let lastBenchSig = '';
+    function renderBenchmark() {
+      if (!state) return;
+      if (!benchSelected) {
+        const pins = (state.pinned_models || []).filter(m => !m.startsWith('codemie-'));
+        benchSelected = pins.slice(0, 3);
+      }
+      const catalog = (state.models_catalog || []).filter(m => (m.mode || m.type) !== 'embedding' && m.family !== 'Hub Alias');
+      const pool = [];
+      const seen = new Set();
+      for (const m of [...(state.pinned_models || []), ...catalog.slice(0, 12).map(x => x.id)]) {
+        if (m && !seen.has(m)) { seen.add(m); pool.push(m); }
+      }
+      const sig = JSON.stringify([benchSelected, state.benchmark_busy, state.benchmark_result, pool]);
+      if (sig === lastBenchSig) return;
+      lastBenchSig = sig;
+
+      const setSel = new Set(benchSelected);
+      document.getElementById('bench-chips').innerHTML = pool.slice(0, 14).map(m =>
+        `<button class="chk-chip ${setSel.has(m) ? 'active' : ''}" onclick="toggleBenchModel('${esc(m)}')">${esc(m)}</button>`
+      ).join('');
+
+      const btn = document.getElementById('btn-run-bench');
+      if (btn) {
+        btn.disabled = !!state.benchmark_busy;
+        btn.textContent = state.benchmark_busy ? 'Probando en paralelo...' : `Ejecutar Benchmark (${benchSelected.length})`;
+      }
+
+      const resBox = document.getElementById('bench-results');
+      const br = state.benchmark_result;
+      if (!br || !br.results || !br.results.length) {
+        resBox.innerHTML = '<div class="upd-note">Selecciona entre 2 y 6 modelos arriba para compararlos en paralelo.</div>';
+        return;
+      }
+      resBox.innerHTML = `
+        <table class="data-table">
+          <thead><tr><th>Modelo</th><th>Estado</th><th>Latencia</th><th>Tokens</th><th>Vel.</th><th>Vista previa</th><th></th></tr></thead>
+          <tbody>
+            ${br.results.map(r => `
+              <tr>
+                <td style="color:var(--text);font-weight:600;">${esc(r.model)}</td>
+                <td><span class="dot ${r.ok ? 'ok' : 'err'}"></span> ${r.ok ? 'OK' : 'Error'}</td>
+                <td>${r.latency_ms ? r.latency_ms + ' ms' : '—'}</td>
+                <td>${r.completion_tokens ? `${r.prompt_tokens}+${r.completion_tokens}` : '—'}</td>
+                <td>${r.tokens_per_sec ? r.tokens_per_sec + ' t/s' : '—'}</td>
+                <td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(r.ok ? r.preview : r.error)}</td>
+                <td>${r.ok ? `<button class="mini-btn" onclick="apiCall('set_global_model','Modelo Hub: ${esc(r.model)}','${esc(r.model)}')">Usar</button>` : ''}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`;
+    }
+    function toggleBenchModel(mid) {
+      if (!benchSelected) benchSelected = [];
+      const idx = benchSelected.indexOf(mid);
+      if (idx >= 0) benchSelected.splice(idx, 1);
+      else if (benchSelected.length < 6) benchSelected.push(mid);
+      else showToast('Máximo 6 modelos en paralelo');
+      lastBenchSig = '';
+      renderBenchmark();
+    }
+    function runBenchmark() {
+      if (!benchSelected || !benchSelected.length) { showToast('Elige al menos 1 modelo'); return; }
+      const p = document.getElementById('bench-prompt').value.trim();
+      apiCall('run_benchmark', `Comparando ${benchSelected.length} modelos...`, benchSelected, p || null);
+    }
+
+    let lastTelSig = '';
+    function renderTelemetry() {
+      const tel = state?.telemetry;
+      if (!tel) return;
+      const sig = JSON.stringify(tel);
+      if (sig === lastTelSig) return;
+      lastTelSig = sig;
+
+      document.getElementById('tel-metrics').innerHTML = `
+        <div class="metric-tile">
+          <div class="metric-k"><span>Peticiones</span><span>4001</span></div>
+          <div class="metric-v">${tel.total_requests}</div>
+          <div class="metric-sub">${tel.fallback_count} fallbacks · ${tel.error_count} errores</div>
+        </div>
+        <div class="metric-tile">
+          <div class="metric-k"><span>Latencia media</span><span>P95</span></div>
+          <div class="metric-v">${tel.avg_latency_ms} ms</div>
+          <div class="metric-sub">P95: ${tel.p95_latency_ms} ms</div>
+        </div>
+        <div class="metric-tile">
+          <div class="metric-k"><span>Tokens totales</span><span>Proxy</span></div>
+          <div class="metric-v">${(tel.total_tokens || 0).toLocaleString()}</div>
+          <div class="metric-sub">${tel.total_prompt_tokens || 0} in · ${tel.total_completion_tokens || 0} out</div>
+        </div>
+        <div class="metric-tile">
+          <div class="metric-k"><span>Tasa de error</span><span>Salud</span></div>
+          <div class="metric-v">${tel.error_rate}%</div>
+          <div class="metric-sub">${(tel.by_model || [])[0] ? 'Top: ' + esc(tel.by_model[0].model) : 'Sin tráfico aún'}</div>
+        </div>`;
+
+      const evs = tel.recent_events || [];
+      document.getElementById('tel-table-wrap').innerHTML = !evs.length
+        ? '<div class="upd-note">Aún no hay peticiones registradas en ~/.codemie/hub-telemetry.jsonl.</div>'
+        : `<table class="data-table">
+            <thead><tr><th>Hora</th><th>Modelo</th><th>Estado</th><th>Latencia</th><th>Tokens</th><th>Detalle</th></tr></thead>
+            <tbody>${evs.slice(0, 20).map(ev => `
+              <tr>
+                <td>${esc(ev.time)}</td>
+                <td style="color:var(--text);">${esc(ev.alias_used ? `${ev.alias_used} -> ${ev.resolved_model}` : ev.resolved_model)}</td>
+                <td><span class="dot ${ev.status < 400 ? 'ok' : 'err'}"></span> ${ev.status}</td>
+                <td>${ev.latency_ms} ms</td>
+                <td>${ev.tokens || '—'}</td>
+                <td style="max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(ev.fallback_used ? 'Fallback: ' + ev.fallback_used : (ev.error || ev.client))}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table>`;
+    }
+
+    /* ================= VIEW 7: UNIFIED MCP SERVERS ================= */
+    let mcpTargetChecks = null;
+    let lastMcpSig = '';
+
+    function renderMcp(force) {
+      if (!state) return;
+      const servers = state.mcp_servers || [];
+      const templates = state.mcp_templates || [];
+      const targets = state.mcp_targets || [];
+      if (!mcpTargetChecks && targets.length) {
+        mcpTargetChecks = targets.map(t => t.id);
+      }
+      const sig = JSON.stringify([servers, targets, mcpTargetChecks, force]);
+      if (sig === lastMcpSig && !force) return;
+      lastMcpSig = sig;
+
+      document.getElementById('mcp-count-tag').textContent = String(servers.length);
+      document.getElementById('mcp-targets-bar').innerHTML = targets.map(t =>
+        `<div class="mcp-target-pill"><span class="dot ${t.exists ? 'ok' : 'muted'}"></span><strong>${esc(t.name)}</strong><span>(${t.server_count})</span></div>`
+      ).join('');
+
+      document.getElementById('mcp-templates-row').innerHTML = templates.map((tp, idx) =>
+        `<button class="q-pill" onclick="applyMcpTemplate(${idx})" title="${esc(tp.desc)}">+ ${esc(tp.id)}</button>`
+      ).join('');
+
+      const listEl = document.getElementById('mcp-servers-list');
+      listEl.innerHTML = !servers.length
+        ? '<div class="upd-note">No hay servidores MCP guardados en el Hub todavía. Usa una plantilla o "Importar desde PC".</div>'
+        : servers.map((s, idx) => `
+          <div class="backup-row" style="flex-direction:column;align-items:stretch;gap:7px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <div>
+                <div style="font-weight:600;font-size:12.5px;">${esc(s.name)} <span class="upd-tag">${esc(s.id)}</span> <span class="upd-tag">${esc(s.transport)}</span></div>
+                <div class="upd-meta">${esc(s.transport === 'http' ? s.url : [s.command, ...(s.args || [])].join(' '))}</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <button class="mini-btn" onclick="editMcpServer(${idx})">Editar</button>
+                <button class="mini-btn" onclick="apiCall('delete_mcp_server','MCP eliminado','${esc(s.id)}')">Eliminar</button>
+                <button class="switch ${s.enabled ? 'on' : ''}" onclick="apiCall('toggle_mcp_server','MCP actualizado','${esc(s.id)}',${!s.enabled})"></button>
+              </div>
+            </div>
+            <div class="chip-row">${(s.targets || []).map(tid => `<span class="upd-tag">${esc(tid)}</span>`).join('')}</div>
+          </div>`).join('');
+
+      const selTargets = new Set(mcpTargetChecks || []);
+      document.getElementById('mcp-form-targets').innerHTML = targets.map(t =>
+        `<button class="chk-chip ${selTargets.has(t.id) ? 'active' : ''}" onclick="toggleMcpTarget('${esc(t.id)}')">${esc(t.name)}</button>`
+      ).join('');
+    }
+
+    function toggleMcpTransportFields() {
+      const tr = document.getElementById('mcp-transport').value;
+      document.getElementById('mcp-cmd-wrap').style.display = tr === 'stdio' ? '' : 'none';
+      document.getElementById('mcp-args-wrap').style.display = tr === 'stdio' ? '' : 'none';
+      document.getElementById('mcp-url-wrap').style.display = tr === 'http' ? '' : 'none';
+    }
+    function toggleMcpTarget(tid) {
+      if (!mcpTargetChecks) mcpTargetChecks = [];
+      const i = mcpTargetChecks.indexOf(tid);
+      if (i >= 0) mcpTargetChecks.splice(i, 1);
+      else mcpTargetChecks.push(tid);
+      lastMcpSig = '';
+      renderMcp(true);
+    }
+    function applyMcpTemplate(idx) {
+      const tp = (state?.mcp_templates || [])[idx];
+      if (!tp) return;
+      fillMcpForm({ ...tp, targets: (state?.mcp_targets || []).map(t => t.id) });
+      showToast(`Plantilla ${tp.id} cargada`);
+    }
+    function editMcpServer(idx) {
+      const s = (state?.mcp_servers || [])[idx];
+      if (!s) return;
+      fillMcpForm(s);
+    }
+    function fillMcpForm(s) {
+      document.getElementById('mcp-id').value = s.id || '';
+      document.getElementById('mcp-name').value = s.name || s.id || '';
+      document.getElementById('mcp-transport').value = s.transport === 'http' ? 'http' : 'stdio';
+      toggleMcpTransportFields();
+      document.getElementById('mcp-cmd').value = s.command || '';
+      document.getElementById('mcp-args').value = Array.isArray(s.args) ? s.args.join(' ') : (s.args || '');
+      document.getElementById('mcp-url').value = s.url || '';
+      const envObj = s.transport === 'http' ? (s.headers || {}) : (s.env || {});
+      document.getElementById('mcp-env').value = Object.keys(envObj).length ? JSON.stringify(envObj) : '';
+      mcpTargetChecks = Array.isArray(s.targets) && s.targets.length ? [...s.targets] : (state?.mcp_targets || []).map(t => t.id);
+      lastMcpSig = '';
+      renderMcp(true);
+    }
+    function resetMcpForm() {
+      ['mcp-id', 'mcp-name', 'mcp-cmd', 'mcp-args', 'mcp-url', 'mcp-env'].forEach(id => { document.getElementById(id).value = ''; });
+      document.getElementById('mcp-transport').value = 'stdio';
+      toggleMcpTransportFields();
+      mcpTargetChecks = (state?.mcp_targets || []).map(t => t.id);
+      lastMcpSig = '';
+      renderMcp(true);
+    }
+    async function saveMcpServer() {
+      const tr = document.getElementById('mcp-transport').value;
+      const envTxt = document.getElementById('mcp-env').value.trim();
+      let envObj = {};
+      if (envTxt) {
+        try { envObj = JSON.parse(envTxt); } catch { showToast('JSON inválido en variables/headers'); return; }
+      }
+      const payload = {
+        id: document.getElementById('mcp-id').value.trim(),
+        name: document.getElementById('mcp-name').value.trim(),
+        transport: tr,
+        command: document.getElementById('mcp-cmd').value.trim(),
+        args: document.getElementById('mcp-args').value.trim(),
+        url: document.getElementById('mcp-url').value.trim(),
+        env: tr === 'stdio' ? envObj : {},
+        headers: tr === 'http' ? envObj : {},
+        targets: mcpTargetChecks || [],
+        enabled: true,
+      };
+      const res = await apiCall('save_mcp_server', null, payload);
+      if (res?.ok) { showToast(`MCP '${res.server.name}' guardado`); resetMcpForm(); }
+      else if (res?.error) showToast(res.error);
+    }
+
+    /* ================= EXPORT / IMPORT ================= */
+    async function exportHubConfig() {
+      const res = await apiCall('export_hub_config', null, false);
+      if (res?.ok && res.path) showToast('Exportado a ' + res.path);
+      else if (res?.error) showToast('Error: ' + res.error);
+    }
+    async function importHubConfig() {
+      const res = await apiCall('import_hub_config', null, null);
+      if (res?.ok) showToast(res.summary || 'Configuración importada');
+      else if (res?.error) showToast('Error: ' + res.error);
+    }
+
+    /* ================= COMMAND PALETTE (Ctrl+K) ================= */
+    let cmdkItems = [];
+    let cmdkIdx = 0;
+    function openCmdPalette() {
+      if (!state) return;
+      document.getElementById('cmdk-input').value = '';
+      cmdkIdx = 0;
+      renderCmdPalette();
+      document.getElementById('cmdk-modal').classList.add('open');
+      setTimeout(() => document.getElementById('cmdk-input').focus(), 40);
+    }
+    function closeCmdPalette() { document.getElementById('cmdk-modal').classList.remove('open'); }
+    function buildAllCmdkEntries() {
+      const items = [
+        { kind: 'Acción', label: 'Sincronizar todas las aplicaciones activas', sub: state?.current_model || '', run: () => syncAll() },
+        { kind: 'Acción', label: 'Elegir modelo predeterminado del Hub...', sub: `${(state?.models_catalog || []).length} modelos`, run: () => openModelModal(null) },
+        { kind: 'Acción', label: 'Probar modelo actual en vivo', sub: state?.current_model || '', run: () => testCurrentModel() },
+        { kind: 'Acción', label: 'Abrir perfiles multi-modelo', sub: `${(state?.profiles || []).length} perfiles`, run: () => openProfilesModal() },
+        { kind: 'Acción', label: 'Sincronizar servidores MCP en tus IDEs/CLIs', sub: `${(state?.mcp_servers || []).length} MCPs`, run: () => apiCall('sync_mcps', 'Sincronizando MCPs...') },
+        { kind: 'Vista', label: 'Ir a Aplicaciones', sub: 'Panel principal', run: () => switchView('apps') },
+        { kind: 'Vista', label: 'Ir a Catálogo & Asistente IA', sub: '12+ apps', run: () => switchView('catalog') },
+        { kind: 'Vista', label: 'Ir a Enrutador, Telemetría & Benchmark', sub: 'Alias y Fallback', run: () => switchView('router') },
+        { kind: 'Vista', label: 'Ir a Servidores MCP', sub: 'Gestor unificado', run: () => switchView('mcp') },
+        { kind: 'Vista', label: 'Ir a Actualizaciones', sub: 'Feeds HTTPS', run: () => switchView('updates') },
+        { kind: 'Vista', label: 'Ir a Diagnóstico & Exportar/Importar', sub: 'Backups', run: () => switchView('diag') },
+      ];
+      for (const a of (state?.apps || [])) {
+        items.push({ kind: 'App', label: `Abrir ${a.name}`, sub: a.real_model || a.badge, run: () => apiCall('open_app', `Abriendo ${a.name}...`, a.id) });
+      }
+      for (const p of (state?.profiles || [])) {
+        items.push({ kind: 'Perfil', label: `Aplicar perfil: ${p.name}`, sub: p.default_model, run: () => apiCall('apply_profile', `Aplicando perfil ${p.name}...`, p.id) });
+      }
+      for (const m of (state?.models_catalog || [])) {
+        if ((m.mode || m.type) === 'embedding') continue;
+        items.push({ kind: 'Modelo', label: m.id, sub: m.family, run: () => apiCall('set_global_model', `Modelo Hub: ${m.id}`, m.id) });
+      }
+      return items;
+    }
+    function renderCmdPalette() {
+      const q = (document.getElementById('cmdk-input').value || '').toLowerCase().trim();
+      const all = buildAllCmdkEntries();
+      cmdkItems = all.filter(it => !q || it.label.toLowerCase().includes(q) || it.sub.toLowerCase().includes(q) || it.kind.toLowerCase().includes(q)).slice(0, 30);
+      if (cmdkIdx >= cmdkItems.length) cmdkIdx = 0;
+      document.getElementById('cmdk-list').innerHTML = cmdkItems.map((it, idx) => `
+        <div class="cmdk-row ${idx === cmdkIdx ? 'selected' : ''}" onclick="execCmdk(${idx})">
+          <div class="cmdk-left">
+            <span class="cmdk-kind">${esc(it.kind)}</span>
+            <span style="font-size:12.5px;color:var(--text);">${esc(it.label)}</span>
+          </div>
+          <span class="model-row-fam">${esc(it.sub)}</span>
+        </div>`).join('') || '<div class="upd-note" style="padding:12px;">Sin coincidencias.</div>';
+    }
+    function execCmdk(idx) {
+      const it = cmdkItems[idx];
+      closeCmdPalette();
+      if (it && it.run) it.run();
     }
 
     /* ================= MODALS ================= */
@@ -1797,10 +2483,27 @@
     async function deleteProfile(id) { await apiCall('delete_profile', 'Perfil eliminado', id); setTimeout(openProfilesModal, 250); }
 
     document.addEventListener('keydown', e => {
+      const cmdkOpen = document.getElementById('cmdk-modal').classList.contains('open');
       const modalOpen = document.getElementById('model-modal').classList.contains('open');
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openModelModal(null); }
-      else if (e.key === 'Escape') { closeModelModal(); closeProfilesModal(); }
-      else if (modalOpen && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && filteredModalModels.length) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        closeModelModal();
+        closeProfilesModal();
+        openCmdPalette();
+      } else if (e.key === 'Escape') {
+        closeCmdPalette();
+        closeModelModal();
+        closeProfilesModal();
+      } else if (cmdkOpen && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && cmdkItems.length) {
+        e.preventDefault();
+        const delta = e.key === 'ArrowDown' ? 1 : -1;
+        cmdkIdx = (cmdkIdx + delta + cmdkItems.length) % cmdkItems.length;
+        renderCmdPalette();
+        document.querySelector('#cmdk-list .cmdk-row.selected')?.scrollIntoView({ block: 'nearest' });
+      } else if (cmdkOpen && e.key === 'Enter' && cmdkItems.length) {
+        e.preventDefault();
+        execCmdk(cmdkIdx);
+      } else if (modalOpen && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && filteredModalModels.length) {
         e.preventDefault();
         const curIdx = filteredModalModels.findIndex(m => m.id === modalSelectedId);
         const delta = e.key === 'ArrowDown' ? 1 : -1;

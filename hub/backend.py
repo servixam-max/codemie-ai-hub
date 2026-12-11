@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Backend principal de CodeMie AI Hub v5.0.0 (pywebview API + pystray + Guardián 24/7)."""
+"""Backend principal de CodeMie AI Hub v6.0.0 (pywebview API + pystray + Enrutador/MCP + Guardián 24/7)."""
 
 import os
 import re
@@ -46,7 +46,15 @@ from hub.registry import (
 )
 from hub.sync_engine import list_backups, restore_backup, sync_app_now
 from hub.updaters import build_initial_update_items, check_all_updates
-from hub.ai_assistant import ask_integration_assistant, test_model_live
+from hub.ai_assistant import ask_integration_assistant, benchmark_models, test_model_live
+from hub.proxy_router import (
+    clear_telemetry as _clear_telemetry_log,
+    is_router_plugin_installed,
+    load_router_config,
+    read_telemetry_summary,
+    save_router_config as _save_router_config,
+)
+from hub.mcp_manager import MCP_TEMPLATES, McpManager
 
 
 class HubBackend:
@@ -79,6 +87,19 @@ class HubBackend:
         self._ai_messages = []
         self._ai_busy = False
         self._model_test_result = None
+
+        self._mcp = McpManager(BASE_DIR)
+        self._router_cfg = load_router_config()
+        self._router_plugin_installed = is_router_plugin_installed()
+        self._telemetry_cache = read_telemetry_summary(50)
+        self._last_telemetry_read = time.time()
+        self._benchmark_result = None
+        self._benchmark_busy = False
+
+        self._sso_expires_at = 0.0
+        self._sso_warned_exp_at = 0.0
+        self._sso_expired_notified = False
+        self._hub_update_notified_ver = ""
 
         self._auth_status = "checking"
         self._auth_info = "Comprobando SSO..."
@@ -286,6 +307,11 @@ class HubBackend:
     # --------------------------------------------------------------------------
     def get_state(self, since_log_seq=0):
         since = int(since_log_seq or 0)
+        now = time.time()
+        if now - self._last_telemetry_read > 4.0:
+            self._telemetry_cache = read_telemetry_summary(50)
+            self._last_telemetry_read = now
+        sso_mins = int((self._sso_expires_at - now) / 60) if self._sso_expires_at > now else None
         with self._lock:
             new_logs = [l for l in self._logs if l["seq"] > since]
             return {
@@ -306,6 +332,15 @@ class HubBackend:
                 "ai_messages": list(self._ai_messages),
                 "ai_busy": self._ai_busy,
                 "model_test_result": self._model_test_result,
+                "router_config": dict(self._router_cfg),
+                "router_plugin_installed": bool(self._router_plugin_installed),
+                "telemetry": dict(self._telemetry_cache),
+                "mcp_servers": self._mcp.get_servers(),
+                "mcp_templates": list(MCP_TEMPLATES),
+                "mcp_targets": self._mcp.get_targets_status(),
+                "benchmark_result": self._benchmark_result,
+                "benchmark_busy": self._benchmark_busy,
+                "sso_expires_in_min": sso_mins,
                 "auth_status": self._auth_status,
                 "auth_info": self._auth_info,
                 "proxy_running": self._proxy_running,
@@ -353,6 +388,7 @@ class HubBackend:
                     self._pinned_models.pop(0)
                 self._pinned_models.append(mid)
         self._save_prefs()
+        self._refresh_tray_menu()
         return True
 
     def set_global_model(self, model_id):
@@ -360,6 +396,7 @@ class HubBackend:
             self._persist_model(str(model_id))
             self._append_log(f"Modelo Hub cambiado a [{model_id}].", "cmd")
             self._update_tray_title()
+            self._refresh_tray_menu()
         return True
 
     # ---------------- CATÁLOGO, APPS PERSONALIZADAS Y ASISTENTE IA ----------------
@@ -511,12 +548,16 @@ class HubBackend:
                     models_map[st["id"]] = st["real_model"]
             prof = self._registry.save_profile(name, self._current_model, models_map)
             self._append_log(f"Perfil '{prof['name']}' guardado.", "success")
+            self._refresh_tray_menu()
             return {"ok": True, "profile": prof}
         except Exception as e:
             return {"ok": False, "error": str(e)}
 
     def delete_profile(self, profile_id):
-        return self._registry.delete_profile(profile_id)
+        ok = self._registry.delete_profile(profile_id)
+        if ok:
+            self._refresh_tray_menu()
+        return ok
 
     def _refresh_backups_sync(self):
         bks = list_backups()
@@ -528,6 +569,211 @@ class HubBackend:
         self._append_log(msg if ok else f"Error restaurando backup: {msg}", "success" if ok else "error")
         self._refresh_app_states_sync()
         return {"ok": ok, "message": msg}
+
+    # ---------------- ENRUTADOR PROXY, TELEMETRÍA Y BENCHMARK ----------------
+    def save_router_config(self, raw_cfg):
+        try:
+            cfg = _save_router_config(raw_cfg or {})
+            with self._lock:
+                self._router_cfg = cfg
+            self._append_log("Configuración de Enrutador/Fallback guardada en ~/.codemie/hub-router.json.", "success")
+            return {"ok": True, "router_config": cfg}
+        except Exception as e:
+            self._append_log(f"Error guardando enrutador: {e}", "error")
+            return {"ok": False, "error": str(e)}
+
+    def install_router_plugin(self):
+        cmd = "node patch_hub_router.mjs && codemie proxy stop & codemie proxy start --port 4001"
+        self._run_bg(
+            cmd,
+            "Instalando Plugin Enrutador v6 y reiniciando Proxy 4001",
+            on_done=lambda ok: (
+                setattr(self, "_router_plugin_installed", is_router_plugin_installed()),
+                self._check_proxy_sync(),
+                self.run_diagnostics(),
+            ),
+        )
+        return True
+
+    def refresh_telemetry(self):
+        summary = read_telemetry_summary(50)
+        with self._lock:
+            self._telemetry_cache = summary
+            self._last_telemetry_read = time.time()
+        return summary
+
+    def clear_telemetry(self):
+        ok = _clear_telemetry_log()
+        self.refresh_telemetry()
+        self._append_log("Registro de telemetría del proxy limpiado.", "muted")
+        return ok
+
+    def run_benchmark(self, model_ids, prompt=None):
+        if self._benchmark_busy:
+            return False
+        self._benchmark_busy = True
+
+        def _worker():
+            try:
+                res = benchmark_models(model_ids, prompt)
+                with self._lock:
+                    self._benchmark_result = res
+                if res.get("ok"):
+                    ok_cnt = sum(1 for r in res.get("results", []) if r.get("ok"))
+                    self._append_log(f"✓ Benchmark completado ({ok_cnt}/{len(res.get('results', []))} modelos OK).", "success")
+                else:
+                    self._append_log(f"✗ Benchmark: {res.get('error', 'sin resultados')}", "error")
+            finally:
+                self._benchmark_busy = False
+                self.refresh_telemetry()
+
+        threading.Thread(target=_worker, daemon=True).start()
+        return True
+
+    # ---------------- GESTOR UNIFICADO DE SERVIDORES MCP ----------------
+    def save_mcp_server(self, raw):
+        res = self._mcp.save_server(raw or {})
+        if res.get("ok"):
+            self._append_log(f"Servidor MCP guardado: {res['server']['name']} ({res['server']['id']}).", "success")
+        else:
+            self._append_log(f"Error en servidor MCP: {res.get('error')}", "error")
+        return res
+
+    def delete_mcp_server(self, server_id):
+        ok = self._mcp.delete_server(server_id)
+        if ok:
+            self._append_log(f"Servidor MCP eliminado del Hub: {server_id}.", "muted")
+        return ok
+
+    def toggle_mcp_server(self, server_id, enabled):
+        return self._mcp.toggle_server(server_id, bool(enabled))
+
+    def import_mcps_from_pc(self):
+        res = self._mcp.import_from_apps()
+        cnt = res.get("count", 0)
+        self._append_log(
+            f"✓ Importados {cnt} servidor(es) MCP desde configuraciones locales." if cnt else "No se encontraron servidores MCP nuevos en las apps locales.",
+            "success" if cnt else "muted",
+        )
+        return res
+
+    def sync_mcps(self, target_ids=None):
+        def _job():
+            res = self._mcp.sync_to_apps(target_ids=target_ids)
+            upd = ", ".join(res.get("updated", []))
+            if upd:
+                self._append_log(f"✓ MCPs sincronizados en: {upd}", "success")
+            for err in res.get("errors", []):
+                self._append_log(f"✗ Error MCP {err}", "error")
+            return res.get("ok", False)
+
+        self._run_fn_bg(
+            "Sincronizando servidores MCP",
+            _job,
+            on_done=lambda ok: self._refresh_backups_sync(),
+        )
+        return True
+
+    # ---------------- PORTABILIDAD: EXPORTAR / IMPORTAR ----------------
+    def build_export_payload(self, include_mcp_env=False):
+        reg_data = self._registry.export_state()
+        mcp_list = self._mcp.get_servers()
+        if not include_mcp_env:
+            for s in mcp_list:
+                s["env"] = {k: "" for k in (s.get("env") or {}).keys()}
+                s["headers"] = {k: "" for k in (s.get("headers") or {}).keys()}
+        return {
+            "schema": "codemie-ai-hub-config",
+            "version": HUB_VERSION,
+            "exported_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "prefs": {
+                "theme": self._theme,
+                "pinned_models": list(self._pinned_models),
+                "assistant_model": self._assistant_model,
+                "current_model": self._current_model,
+            },
+            "registry": reg_data,
+            "router_config": dict(self._router_cfg),
+            "mcp_servers": mcp_list,
+        }
+
+    def export_hub_config(self, include_mcp_env=False):
+        try:
+            payload = self.build_export_payload(include_mcp_env=bool(include_mcp_env))
+            json_text = json.dumps(payload, indent=2, ensure_ascii=False)
+            saved_path = ""
+            if self._window is not None:
+                save_dlg = getattr(getattr(webview, "FileDialog", None), "SAVE", getattr(webview, "SAVE_DIALOG", 30))
+                res = self._window.create_file_dialog(
+                    save_dlg,
+                    save_filename=f"codemie-hub-config-v{HUB_VERSION}.json",
+                    file_types=("JSON (*.json)", "Todos (*.*)"),
+                )
+                if res:
+                    saved_path = res[0] if isinstance(res, (list, tuple)) else str(res)
+                else:
+                    return {"ok": False, "cancelled": True}
+            if saved_path:
+                with open(saved_path, "w", encoding="utf-8") as f:
+                    f.write(json_text)
+                self._append_log(f"✓ Configuración exportada a: {saved_path}", "success")
+            return {"ok": True, "path": saved_path, "json_text": json_text}
+        except Exception as e:
+            self._append_log(f"Error exportando configuración: {e}", "error")
+            return {"ok": False, "error": str(e)}
+
+    def import_hub_config(self, raw_json=None):
+        try:
+            text = str(raw_json or "").strip()
+            src_path = ""
+            if not text:
+                if self._window is None:
+                    return {"ok": False, "error": "No se proporcionó JSON."}
+                open_dlg = getattr(getattr(webview, "FileDialog", None), "OPEN", getattr(webview, "OPEN_DIALOG", 10))
+                res = self._window.create_file_dialog(
+                    open_dlg,
+                    allow_multiple=False,
+                    file_types=("JSON (*.json)", "Todos (*.*)"),
+                )
+                if not res:
+                    return {"ok": False, "cancelled": True}
+                src_path = res[0] if isinstance(res, (list, tuple)) else str(res)
+                with open(src_path, "r", encoding="utf-8") as f:
+                    text = f.read()
+
+            data = json.loads(text)
+            if not isinstance(data, dict) or data.get("schema") != "codemie-ai-hub-config":
+                return {"ok": False, "error": "Archivo no reconocido (falta schema 'codemie-ai-hub-config')."}
+
+            prefs = data.get("prefs") or {}
+            if prefs.get("theme") in ("dark", "light"):
+                self._theme = prefs["theme"]
+            if isinstance(prefs.get("pinned_models"), list) and prefs["pinned_models"]:
+                self._pinned_models = [str(m).strip() for m in prefs["pinned_models"] if str(m).strip()][:8]
+            if prefs.get("assistant_model"):
+                self._assistant_model = str(prefs["assistant_model"]).strip()
+            self._save_prefs()
+            if prefs.get("current_model"):
+                self._persist_model(str(prefs["current_model"]).strip())
+
+            if isinstance(data.get("registry"), dict):
+                self._registry.import_state(data["registry"])
+            if isinstance(data.get("router_config"), dict):
+                self._router_cfg = _save_router_config(data["router_config"])
+            if isinstance(data.get("mcp_servers"), list):
+                self._mcp.replace_all_servers(data["mcp_servers"])
+
+            self._rebuild_update_items()
+            self._refresh_app_states_sync()
+            self._apply_native_window_chrome()
+            self._update_tray_title()
+            self._refresh_tray_menu()
+            msg = f"Configuración importada ({len(self._registry.get_active_apps())} apps, {len(self._mcp.get_servers())} MCPs)."
+            self._append_log(f"✓ {msg}", "success")
+            return {"ok": True, "path": src_path, "summary": msg}
+        except Exception as e:
+            self._append_log(f"Error importando configuración: {e}", "error")
+            return {"ok": False, "error": str(e)}
 
     # ---------------- SINCRONIZACIÓN Y LANZAMIENTO DE APPS ----------------
     def sync_all(self):
@@ -747,21 +993,26 @@ class HubBackend:
                 if hub_item:
                     self._hub_release_url = hub_item.get("release_url") or HUB_RELEASES_URL
                     self._hub_installer_url = hub_item.get("download_url") or self._hub_release_url
+                    if hub_item.get("status") == "update":
+                        new_v = str(hub_item.get("latest_ver") or "").strip()
+                        if new_v and new_v != self._hub_update_notified_ver:
+                            self._hub_update_notified_ver = new_v
+                            self._notify_user(
+                                "Nueva versión de CodeMie AI Hub",
+                                f"Disponible {new_v}. Ábrelo desde la bandeja y actualiza en 1 clic.",
+                            )
 
                 self._last_updates_check_str = time.strftime("%H:%M:%S")
                 self._refresh_app_states_sync()
 
                 with self._lock:
                     avail = sum(1 for x in self._update_items if x.get("status") == "update")
-                if avail > 0 and not self._update_notified and self._in_tray and HAS_TRAY and self._tray_icon:
+                if avail > 0 and not self._update_notified and self._in_tray:
                     self._update_notified = True
-                    try:
-                        self._tray_icon.notify(
-                            f"Hay {avail} actualización(es) lista(s) en CodeMie AI Hub.",
-                            "Actualizaciones disponibles",
-                        )
-                    except Exception:
-                        pass
+                    self._notify_user(
+                        "Actualizaciones disponibles",
+                        f"Hay {avail} actualización(es) lista(s) en CodeMie AI Hub.",
+                    )
             finally:
                 self._updates_checking = False
 
@@ -849,11 +1100,15 @@ class HubBackend:
         return True
 
     def repatch_cli(self):
-        cmd = "node patch_proxy_stability.mjs && node patch_claude_proxy.mjs && codemie proxy stop & codemie proxy start --port 4001"
+        cmd = "node patch_proxy_stability.mjs && node patch_claude_proxy.mjs && node patch_hub_router.mjs && codemie proxy stop & codemie proxy start --port 4001"
         self._run_bg(
             cmd,
-            "Reaplicando parches y reiniciando Proxy 4001",
-            on_done=lambda ok: (self._check_proxy_sync(), self.run_diagnostics()),
+            "Reaplicando parches v6 y reiniciando Proxy 4001",
+            on_done=lambda ok: (
+                setattr(self, "_router_plugin_installed", is_router_plugin_installed()),
+                self._check_proxy_sync(),
+                self.run_diagnostics(),
+            ),
         )
         return True
 
@@ -918,6 +1173,10 @@ class HubBackend:
                 with open(norm_js, "r", encoding="utf-8", errors="replace") as f:
                     ok_cl = "CodeMie Hub Dynamic Mapping" in f.read()
             checks.append({"ok": ok_cl, "title": "Parche Claude Dinámico", "detail": "Aplicado en normalizer" if ok_cl else "Falta (pulsa Reparar)"})
+
+            ok_rt = is_router_plugin_installed()
+            self._router_plugin_installed = ok_rt
+            checks.append({"ok": ok_rt, "title": "Enrutador Alias + Fallback v6", "detail": "Plugin registrado en proxy" if ok_rt else "No instalado (pulsa Instalar / Reparar)"})
 
             local_app = os.environ.get("LOCALAPPDATA", os.path.expanduser(r"~\AppData\Local"))
             hermes_auth = os.path.join(local_app, "hermes", "auth.json")
@@ -1099,7 +1358,7 @@ class HubBackend:
 
     def _monitor_loop(self):
         self._check_proxy_sync()
-        self._check_auth_sync(allow_cli=False)
+        self._check_auth_sync(allow_cli=True)
         self._refresh_app_states_sync()
 
         while not self._force_quit:
@@ -1107,12 +1366,49 @@ class HubBackend:
             time.sleep(interval)
             if self._force_quit:
                 break
+            prev_auth = self._auth_status
             if self._in_tray:
                 self._check_proxy_sync(lightweight=True)
             else:
                 self._check_proxy_sync(lightweight=False)
                 self._check_auth_sync(allow_cli=False)
                 self._refresh_app_states_sync()
+            self._check_proactive_alerts(prev_auth)
+
+    def _notify_user(self, title, msg):
+        if not HAS_TRAY or self._tray_icon is None:
+            return
+        try:
+            self._tray_icon.notify(str(msg)[:220], str(title)[:64])
+        except Exception:
+            pass
+
+    def _parse_sso_expiry_seconds(self, text):
+        s = str(text or "").lower()
+        total = 0.0
+        for val, unit in re.findall(r"(\d+)\s*([dhm])", s):
+            n = int(val)
+            if unit == "d":
+                total += n * 86400
+            elif unit == "h":
+                total += n * 3600
+            elif unit == "m":
+                total += n * 60
+        return total
+
+    def _check_proactive_alerts(self, prev_auth):
+        if self._auth_status == "ok":
+            self._sso_expired_notified = False
+            if self._sso_expires_at > 0:
+                mins_left = int((self._sso_expires_at - time.time()) / 60)
+                if 0 < mins_left <= 45 and self._sso_warned_exp_at != self._sso_expires_at:
+                    self._sso_warned_exp_at = self._sso_expires_at
+                    self._append_log(f"⚠ Aviso proactivo: sesión SSO caduca en ~{mins_left} min.", "cmd")
+                    self._notify_user("Sesión SSO próxima a caducar", f"Caduca en ~{mins_left} min. Pulsa SSO en el Hub para renovarla.")
+        elif prev_auth == "ok" and self._auth_status == "required" and not self._sso_expired_notified:
+            self._sso_expired_notified = True
+            self._append_log("⚠ Sesión SSO caducada detectada. Pulsa SSO para reautenticar.", "error")
+            self._notify_user("Sesión SSO caducada", "Abre CodeMie AI Hub o pulsa 'Renovar SSO' en la bandeja.")
 
     def _classify_model_family(self, model_id):
         ml = str(model_id or "").lower()
@@ -1139,9 +1435,15 @@ class HubBackend:
                 continue
             known = known_names.get(m_id)
             mode = str(item.get("mode", "")).strip().lower()
-            m_type = "router" if "router" in m_id.lower() else (mode or (known[2] if known else "chat"))
-            m_name = known[0] if known else m_id
-            fam = known[1] if known else self._classify_model_family(m_id)
+            owned = str(item.get("owned_by", "")).strip().lower()
+            if owned == "codemie-hub-alias":
+                m_type = "alias"
+                m_name = f"{m_id} -> {item.get('target_model', '')}"
+                fam = "Hub Alias"
+            else:
+                m_type = "router" if "router" in m_id.lower() else (mode or (known[2] if known else "chat"))
+                m_name = known[0] if known else m_id
+                fam = known[1] if known else self._classify_model_family(m_id)
             max_in = int(item.get("max_input_tokens") or 0)
             max_out = int(item.get("max_output_tokens") or 0)
             parsed.append({
@@ -1202,6 +1504,10 @@ class HubBackend:
                 if is_auth:
                     exp_m = re.search(r"expires in\s+([^)]+)", auth_status_line or out)
                     exp = f" ({exp_m.group(1)})" if exp_m else ""
+                    if exp_m:
+                        secs = self._parse_sso_expiry_seconds(exp_m.group(1))
+                        if secs > 0:
+                            self._sso_expires_at = time.time() + secs
                     self._auth_status = "ok"
                     self._auth_info = f"SSO Activo{exp}"
                 else:
@@ -1425,28 +1731,71 @@ class HubBackend:
         draw.ellipse((22, 22, 42, 42), fill=(250, 250, 250, 255))
         return img
 
+    def _build_tray_menu(self):
+        def _pick_model_fn(mid):
+            def _action(icon, item):
+                self.set_global_model(mid)
+                self.sync_all()
+            return _action
+
+        def _is_model_checked(mid):
+            return lambda item: self._current_model == mid
+
+        def _apply_prof_fn(pid):
+            return lambda icon, item: self.apply_profile(pid)
+
+        def _model_items():
+            seen = []
+            for mid in [self._current_model] + list(self._pinned_models):
+                if mid and mid not in seen:
+                    seen.append(mid)
+            return [
+                pystray.MenuItem(m, _pick_model_fn(m), checked=_is_model_checked(m))
+                for m in seen[:8]
+            ] or [pystray.MenuItem(self._current_model, _pick_model_fn(self._current_model), checked=lambda i: True)]
+
+        def _profile_items():
+            profs = self._registry.get_profiles()
+            return [
+                pystray.MenuItem(p["name"], _apply_prof_fn(p["id"]))
+                for p in profs
+            ]
+
+        return pystray.Menu(
+            pystray.MenuItem("Abrir CodeMie AI Hub", lambda icon, item: self._show_window(), default=True),
+            pystray.Menu.SEPARATOR,
+            pystray.MenuItem("Modelo rápido (+ Sincronizar)", pystray.Menu(_model_items)),
+            pystray.MenuItem("Perfiles", pystray.Menu(_profile_items)),
+            pystray.MenuItem("Sincronizar Apps Activas", lambda icon, item: self.sync_all()),
+            pystray.Menu.SEPARATOR,
+            pystray.MenuItem("Reiniciar Proxy (4001)", lambda icon, item: self.toggle_proxy()),
+            pystray.MenuItem("Renovar SSO", lambda icon, item: self.run_reauth()),
+            pystray.MenuItem(
+                "Guardián 24/7",
+                lambda icon, item: self.set_guardian(not self._auto_reconnect),
+                checked=lambda item: self._auto_reconnect,
+            ),
+            pystray.Menu.SEPARATOR,
+            pystray.MenuItem("Salir completamente", lambda icon, item: self._quit_completely()),
+        )
+
+    def _refresh_tray_menu(self):
+        if not HAS_TRAY or self._tray_icon is None:
+            return
+        try:
+            self._tray_icon.update_menu()
+        except Exception:
+            pass
+
     def _setup_tray(self):
         if not HAS_TRAY:
             return
         try:
-            menu = pystray.Menu(
-                pystray.MenuItem("Abrir CodeMie AI Hub", lambda icon, item: self._show_window(), default=True),
-                pystray.Menu.SEPARATOR,
-                pystray.MenuItem("Sincronizar Apps Activas", lambda icon, item: self.sync_all()),
-                pystray.MenuItem("Reiniciar Proxy (4001)", lambda icon, item: self.toggle_proxy()),
-                pystray.MenuItem(
-                    "Guardián 24/7",
-                    lambda icon, item: self.set_guardian(not self._auto_reconnect),
-                    checked=lambda item: self._auto_reconnect,
-                ),
-                pystray.Menu.SEPARATOR,
-                pystray.MenuItem("Salir completamente", lambda icon, item: self._quit_completely()),
-            )
             self._tray_icon = pystray.Icon(
                 "CodeMieAIHub",
                 self._load_tray_image(),
                 f"CodeMie AI Hub · {self._current_model}",
-                menu,
+                self._build_tray_menu(),
             )
             self._tray_icon.run_detached()
         except Exception:

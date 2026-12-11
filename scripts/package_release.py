@@ -47,6 +47,7 @@ RUNTIME_FILES = [
     "sync_aider_configs.mjs",
     "patch_claude_proxy.mjs",
     "patch_proxy_stability.mjs",
+    "patch_hub_router.mjs",
     "package.json",
     "package-lock.json",
     "requirements.txt",
