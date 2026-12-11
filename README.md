@@ -1,6 +1,6 @@
 # CodeMie AI Hub
 
-Suite de escritorio para Windows (WebView2 + bandeja del sistema + Guardián 24/7) que mantiene activo el proxy local de CodeMie (`http://127.0.0.1:4001`) y sincroniza modelos corporativos en las **5 aplicaciones** conectadas:
+Suite de escritorio para Windows (WebView2 + bandeja del sistema + Guardián 24/7 sin subprocesos en reposo) que mantiene activo el proxy local de CodeMie (`http://127.0.0.1:4001`) y sincroniza modelos corporativos en las **5 aplicaciones** conectadas:
 
 - **OpenCode Desktop** (`v2.5.x` + CLI)
 - **Hermes Desktop** (con parche Keep-Alive 120s y pool saneado en todos los perfiles)
@@ -42,7 +42,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m PyInstaller --noconfirm --clean CodeMie-AI-Hub.spec
 
 # 4. Empaquetar payload + ZIP portátil y compilar instalador autocontenido
-.\.venv\Scripts\python.exe scripts\package_release.py --version v4.1.0
+.\.venv\Scripts\python.exe scripts\package_release.py --version v4.2.0
 .\.venv\Scripts\python.exe -m PyInstaller --noconfirm --clean Instalador-CodeMie-AI-Hub.spec
 ```
 
@@ -62,6 +62,8 @@ El workflow [release.yml](./.github/workflows/release.yml) compila y adjunta aut
 git tag -a v4.1.1 -m "CodeMie AI Hub v4.1.1"
 git push origin v4.1.1
 ```
+
+- **Instancia única + Inicio silencioso (`v4.2.0`)**: Mutex Win32 de instancia única, monitor de procesos mediante Win32 Toolhelp32 API (sin `tasklist` ni consolas parpadeantes), catálogo dinámico con ventana de contexto desde `/v1/models`, modelos fijados en la barra superior y comprobación de nuevas versiones vía GitHub Releases.
 
 ## Estructura principal
 

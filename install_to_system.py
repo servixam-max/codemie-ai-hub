@@ -14,7 +14,7 @@ def install():
         "CodeMie AI Hub"
     )
 
-    print(f"Instalando CodeMie AI Hub v4.1 en: {target_dir}")
+    print(f"Instalando CodeMie AI Hub v4.2 en: {target_dir}")
     # Cerrar instancia en ejecución para evitar bloqueos al actualizar el ejecutable
     subprocess.run(
         ["taskkill", "/F", "/IM", "CodeMie-AI-Hub.exe"],
@@ -135,7 +135,7 @@ def install():
         key_path = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\CodeMieAIHub"
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key_path) as key:
             winreg.SetValueEx(key, "DisplayName", 0, winreg.REG_SZ, "CodeMie AI Hub")
-            winreg.SetValueEx(key, "DisplayVersion", 0, winreg.REG_SZ, "4.1.0")
+            winreg.SetValueEx(key, "DisplayVersion", 0, winreg.REG_SZ, "4.2.0")
             winreg.SetValueEx(key, "Publisher", 0, winreg.REG_SZ, "CodeMie")
             winreg.SetValueEx(key, "InstallLocation", 0, winreg.REG_SZ, target_dir)
             icon_file = os.path.join(target_dir, "app_icon.ico")
@@ -196,7 +196,7 @@ def install():
     for d_dir in desktop_dirs:
         if os.path.exists(d_dir):
             desk_lnk = os.path.join(d_dir, "CodeMie AI Hub.lnk")
-            create_shortcut(main_exe, desk_lnk, icon_file, "CodeMie AI Hub v4.1 — Suite Multi-App")
+            create_shortcut(main_exe, desk_lnk, icon_file, "CodeMie AI Hub v4.2 — Suite Multi-App")
             print(f"✓ Acceso directo creado en: {desk_lnk}")
 
     start_menu = os.path.join(
@@ -205,18 +205,21 @@ def install():
     )
     os.makedirs(start_menu, exist_ok=True)
     sm_lnk = os.path.join(start_menu, "CodeMie AI Hub.lnk")
-    create_shortcut(main_exe, sm_lnk, icon_file, "CodeMie AI Hub v4.1")
+    create_shortcut(main_exe, sm_lnk, icon_file, "CodeMie AI Hub v4.2")
     print(f"✓ Acceso directo creado en Menú Inicio: {sm_lnk}")
 
-    # Configurar Inicio con Windows (Startup con --startup)
+    # Limpiar acceso directo duplicado en Startup (se inicia solo vía HKCU Run)
     startup_dir = os.path.join(
         os.environ.get("APPDATA", ""),
         "Microsoft", "Windows", "Start Menu", "Programs", "Startup"
     )
-    os.makedirs(startup_dir, exist_ok=True)
     startup_lnk = os.path.join(startup_dir, "CodeMie AI Hub.lnk")
-    create_shortcut(main_exe, startup_lnk, icon_file, "CodeMie AI Hub (Inicio Automático & Renovación Diaria)", arguments="--startup")
-    print(f"✓ Acceso directo configurado en Inicio de Windows (Startup): {startup_lnk}")
+    if os.path.exists(startup_lnk):
+        try:
+            os.remove(startup_lnk)
+            print(f"✓ Acceso directo duplicado eliminado de Startup: {startup_lnk}")
+        except Exception:
+            pass
 
     # Registrar en HKCU Run
     try:
@@ -228,7 +231,7 @@ def install():
     except Exception as e:
         print(f"Aviso registro HKCU Run: {e}")
 
-    print("\n✨ ¡Instalación v4.1 (WebView2 Monochrome UI) completada con éxito!")
+    print("\n✨ ¡Instalación v4.2.0 (WebView2 Monochrome UI) completada con éxito!")
 
 if __name__ == "__main__":
     install()

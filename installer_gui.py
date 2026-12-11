@@ -41,7 +41,7 @@ if sys.platform == "win32":
         pass
 
 CREATE_NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
-APP_VERSION = "4.1.0"
+APP_VERSION = "4.2.0"
 
 if getattr(sys, "frozen", False):
     SOURCE_DIR = os.path.dirname(os.path.abspath(sys.executable))
@@ -56,7 +56,7 @@ DEFAULT_INSTALL_DIR = os.path.join(
     "CodeMie AI Hub",
 )
 
-# Paleta monocromática alineada con CodeMie AI Hub v4.1
+# Paleta monocromática alineada con CodeMie AI Hub v4.2
 COLORS = {
     "bg": "#09090b",
     "card_bg": "#121215",
@@ -410,7 +410,7 @@ class CodeMieInstallerApp:
 
             payload_zip = self._find_payload_zip()
             if payload_zip:
-                self.update_status("Extrayendo paquete completo v4.1.0...", 15)
+                self.update_status(f"Extrayendo paquete completo v{APP_VERSION}...", 15)
                 with zipfile.ZipFile(payload_zip, "r") as zf:
                     members = zf.infolist()
                     total = max(1, len(members))
@@ -513,13 +513,18 @@ class CodeMieInstallerApp:
                 create_windows_shortcut(main_exe, os.path.join(sm_dir, "CodeMie AI Hub.lnk"), icon_file, f"CodeMie AI Hub v{APP_VERSION}")
                 create_windows_shortcut(uninstaller_bat, os.path.join(sm_dir, "Desinstalar CodeMie AI Hub.lnk"), icon_file, "Desinstalar CodeMie AI Hub")
 
+            st_dir = os.path.join(
+                os.environ.get("APPDATA", ""),
+                "Microsoft", "Windows", "Start Menu", "Programs", "Startup",
+            )
+            startup_lnk = os.path.join(st_dir, "CodeMie AI Hub.lnk")
+            if os.path.exists(startup_lnk):
+                try:
+                    os.remove(startup_lnk)
+                except Exception:
+                    pass
+
             if self.chk_startup_var.get():
-                st_dir = os.path.join(
-                    os.environ.get("APPDATA", ""),
-                    "Microsoft", "Windows", "Start Menu", "Programs", "Startup",
-                )
-                os.makedirs(st_dir, exist_ok=True)
-                create_windows_shortcut(main_exe, os.path.join(st_dir, "CodeMie AI Hub.lnk"), icon_file, "CodeMie AI Hub (Inicio Automático)", arguments="--startup")
                 try:
                     import winreg
                     key_path = r"Software\Microsoft\Windows\CurrentVersion\Run"

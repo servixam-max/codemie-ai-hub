@@ -120,10 +120,8 @@ $sm.TargetPath = $exe; $sm.WorkingDirectory = $target
 if (Test-Path $ico) {{ $sm.IconLocation = "$ico,0" }}
 $sm.Save()
 $stDir = Join-Path $env:APPDATA 'Microsoft\\Windows\\Start Menu\\Programs\\Startup'
-$st = $ws.CreateShortcut((Join-Path $stDir 'CodeMie AI Hub.lnk'))
-$st.TargetPath = $exe; $st.Arguments = '--startup'; $st.WorkingDirectory = $target
-if (Test-Path $ico) {{ $st.IconLocation = "$ico,0" }}
-$st.Save()
+$stLnk = Join-Path $stDir 'CodeMie AI Hub.lnk'
+if (Test-Path $stLnk) {{ Remove-Item $stLnk -Force -ErrorAction SilentlyContinue }}
 $reg = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\CodeMieAIHub'
 New-Item -Path $reg -Force | Out-Null
 Set-ItemProperty -Path $reg -Name 'DisplayName' -Value 'CodeMie AI Hub'
@@ -140,7 +138,7 @@ Start-Process -FilePath $exe -WorkingDirectory $target
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Empaqueta payload.zip y el ZIP portátil de Release.")
-    parser.add_argument("--version", default="v4.1.0", help="Etiqueta de versión (ej. v4.1.0)")
+    parser.add_argument("--version", default="v4.2.0", help="Etiqueta de versión (ej. v4.2.0)")
     args = parser.parse_args()
 
     tag = args.version if args.version.startswith("v") else f"v{args.version}"

@@ -527,6 +527,11 @@
     }
     .view.active {
       display: flex;
+      animation: viewFadeIn 120ms var(--ease);
+    }
+    @keyframes viewFadeIn {
+      from { opacity: 0; transform: translateY(3px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
     /* View 1: Overview Metrics Strip + Apps Grid */
@@ -1106,6 +1111,68 @@
       font-size: 11px;
       color: var(--text-3);
     }
+    .model-row-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .ctx-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-2);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+    .pin-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      display: grid;
+      place-items: center;
+      color: var(--text-3);
+      border: 1px solid transparent;
+    }
+    .pin-btn:hover {
+      background: var(--surface-3);
+      color: var(--text);
+    }
+    .pin-btn.pinned {
+      color: var(--text);
+      border-color: var(--border-strong);
+      background: var(--surface-2);
+    }
+    .console-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .c-pill {
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-2);
+      border: 1px solid var(--border);
+    }
+    .c-pill:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+    .c-pill.active {
+      background: var(--pill-active-bg);
+      color: var(--pill-active-fg);
+      border-color: var(--pill-active-bg);
+    }
+    .console-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-3);
+      margin-right: 4px;
+    }
     .modal-ftr {
       padding: 12px 16px;
       border-top: 1px solid var(--border);
@@ -1154,7 +1221,7 @@
           </div>
           <div>
             <span class="brand-title">CodeMie Hub</span>
-            <span class="brand-ver">4.1</span>
+            <span class="brand-ver">4.2</span>
           </div>
         </div>
         <button id="btn-theme" class="icon-btn" title="Cambiar tema claro/oscuro" onclick="toggleTheme()"></button>
@@ -1296,7 +1363,7 @@
             </div>
             <div style="display:flex;gap:8px;align-items:center;">
               <button class="btn-primary" id="btn-upd-all" style="display:none;height:30px;padding:0 12px;" onclick="updateAll()">Actualizar todo</button>
-              <button class="btn-secondary" id="btn-check-upd" onclick="apiCall('check_updates', 'Comprobando versiones...')">
+              <button class="btn-secondary" id="btn-check-upd" onclick="apiCall('check_updates', 'Comprobando npm, git, winget y GitHub...', true)">
                 <svg id="upd-check-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="23 4 23 10 17 10"></polyline>
                   <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
@@ -1316,6 +1383,7 @@
               <div class="section-sub">Auditoría en vivo de Node.js, CodeMie CLI, Proxy 4001, parches Keep-Alive y perfiles.</div>
             </div>
             <div style="display:flex;gap:8px;">
+              <button class="btn-secondary" onclick="copyDiagnostics()">Copiar informe</button>
               <button class="btn-secondary" onclick="apiCall('repair_proxy', 'Reparando parches y reiniciando proxy...')">Reparar Proxy y Parches</button>
               <button class="btn-primary" onclick="apiCall('run_diagnostics', 'Diagnóstico ejecutado')">Re-evaluar</button>
             </div>
@@ -1330,7 +1398,13 @@
               <div class="section-title">Consola de operaciones</div>
               <div class="section-sub">Registro en tiempo real de sincronizaciones, parches y recuperación automática.</div>
             </div>
-            <div style="display:flex;gap:8px;">
+            <div style="display:flex;gap:8px;align-items:center;">
+              <div class="console-toolbar" id="console-filters">
+                <span class="console-count" id="console-count">0</span>
+                <button class="c-pill active" data-filter="all" onclick="setConsoleFilter('all')">Todos</button>
+                <button class="c-pill" data-filter="cmd" onclick="setConsoleFilter('cmd')">Comandos</button>
+                <button class="c-pill" data-filter="err" onclick="setConsoleFilter('err')">Errores</button>
+              </div>
               <button class="btn-secondary" onclick="copyLogs()">Copiar</button>
               <button class="btn-secondary" onclick="clearLogs()">Limpiar</button>
               <button class="btn-secondary" onclick="apiCall('open_web_panel', 'Abriendo panel web...')">Panel Web</button>
@@ -1493,13 +1567,27 @@
     }
 
     let lastQuickSig = '';
+    function formatModelLabel(id) {
+      const hit = QUICK_MODELS.find(m => m.id === id);
+      if (hit) return hit.label;
+      const item = (state?.models_catalog || []).find(m => m.id === id);
+      if (item && item.name && item.name !== id) {
+        return item.name.replace(/\s*\([^)]*\)/g, '').slice(0, 16);
+      }
+      return id.replace(/-\d{8}$/, '').slice(0, 16);
+    }
+
     function renderQuickPills() {
       const cur = state?.current_model || 'gpt-6-luna';
-      if (cur === lastQuickSig) return;
-      lastQuickSig = cur;
+      const pins = (state?.pinned_models && state.pinned_models.length)
+        ? state.pinned_models
+        : QUICK_MODELS.map(m => m.id);
+      const sig = JSON.stringify([cur, pins]);
+      if (sig === lastQuickSig) return;
+      lastQuickSig = sig;
       const wrap = document.getElementById('quick-pills');
-      wrap.innerHTML = QUICK_MODELS.map(m =>
-        `<button class="q-pill ${cur === m.id ? 'active' : ''}" onclick="apiCall('set_global_model','Modelo Hub: ${esc(m.id)}','${esc(m.id)}')">${esc(m.label)}</button>`
+      wrap.innerHTML = pins.map(id =>
+        `<button class="q-pill ${cur === id ? 'active' : ''}" title="${esc(id)}" onclick="apiCall('set_global_model','Modelo Hub: ${esc(id)}','${esc(id)}')">${esc(formatModelLabel(id))}</button>`
       ).join('');
     }
 
@@ -1573,6 +1661,9 @@
                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
              </button>`
           : '';
+        const folderBtn = `<button class="icon-btn" title="Abrir carpeta de configuración" onclick="apiCall('open_app_config','Abriendo configuración de ${esc(app.name)}...','${esc(app.id)}')">
+             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+           </button>`;
         return `
           <div class="app-card ${isWide}">
             <div>
@@ -1602,7 +1693,10 @@
                 <button class="btn-primary" style="height:29px;padding:0 12px;" onclick="apiCall('open_app','Abriendo ${esc(app.name)}...','${esc(app.id)}')">Abrir</button>
                 <button class="btn-secondary" style="height:29px;padding:0 11px;" onclick="apiCall('sync_app','Sincronizando ${esc(app.name)}...','${esc(app.id)}',null)">Sincronizar</button>
               </div>
-              ${restartBtn}
+              <div style="display:flex;align-items:center;gap:4px;">
+                ${folderBtn}
+                ${restartBtn}
+              </div>
             </div>
           </div>`;
       }).join('');
@@ -1631,10 +1725,10 @@
       const subEl = document.getElementById('upd-sub');
       if (subEl) {
         subEl.textContent = checking
-          ? 'Consultando npm, git y winget en paralelo...'
+          ? 'Consultando npm, git, winget y GitHub Releases en paralelo...'
           : (lastUpdStr
-              ? `CodeMie CLI & Proxy y 5 apps · Última comprobación: ${lastUpdStr}`
-              : 'CodeMie CLI & Proxy (@codemieai/code) y las 5 aplicaciones conectadas.');
+              ? `Modo silencioso (git y winget bajo demanda) · Última comprobación: ${lastUpdStr}`
+              : 'Modo silencioso: git y winget solo se consultan al pulsar Comprobar ahora.');
       }
 
       const list = document.getElementById('updates-list');
@@ -1643,13 +1737,15 @@
         return;
       }
 
+      const hubItem = items.find(x => x.id === 'codemie_hub');
       const cliItem = items.find(x => x.id === 'codemie_cli');
-      const appItems = items.filter(x => x.id !== 'codemie_cli');
+      const appItems = items.filter(x => x.id !== 'codemie_cli' && x.id !== 'codemie_hub');
 
       const statusInfo = (it) => {
         if (it.status === 'checking') return { dot: 'pulse', label: 'Comprobando...' };
         if (it.status === 'update') return { dot: 'warn', label: 'Actualización disponible' };
         if (it.status === 'ok') return { dot: 'ok', label: 'Al día' };
+        if (it.status === 'idle') return { dot: 'muted', label: 'Bajo demanda' };
         return { dot: 'muted', label: 'Local' };
       };
 
@@ -1689,6 +1785,35 @@
               <span class="state-chip"><span class="dot ${st.dot}"></span>${st.label}</span>
               <button class="btn-secondary" style="height:30px;padding:0 11px;" onclick="repatchCli()">Reaplicar Parches</button>
               <button class="${cliItem.status === 'update' ? 'btn-primary' : 'btn-secondary'}" style="height:30px;padding:0 12px;" onclick="runUpdate('${esc(cliItem.id)}','${esc(cliItem.name)}')">${cliItem.status === 'update' ? 'Actualizar CLI' : 'Reinstalar CLI'}</button>
+            </div>
+          </div>`;
+      }
+
+      if (hubItem) {
+        const hst = statusInfo(hubItem);
+        const dlLabel = hubItem.status === 'update' ? `Descargar v${hubItem.latest_ver}` : 'Ver Releases';
+        html += `
+          <div class="upd-card">
+            <div class="upd-card-left">
+              <div class="app-tile">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                  <polyline points="2 17 12 22 22 17"></polyline>
+                  <polyline points="2 12 12 17 22 12"></polyline>
+                </svg>
+              </div>
+              <div>
+                <div class="upd-title-row">
+                  <span>${esc(hubItem.name)}</span>
+                  <span class="upd-tag">${esc(hubItem.source || 'GitHub Releases')}</span>
+                </div>
+                <div class="upd-meta">Instalada: <strong>v${esc(hubItem.local_ver)}</strong>  <span class="ver-arrow">→</span>  Última: <strong>${esc(hubItem.latest_ver)}</strong></div>
+                <div class="upd-note">${esc(hubItem.note)}</div>
+              </div>
+            </div>
+            <div class="upd-right">
+              <span class="state-chip"><span class="dot ${hst.dot}"></span>${hst.label}</span>
+              <button class="${hubItem.status === 'update' ? 'btn-primary' : 'btn-secondary'}" style="height:30px;padding:0 12px;" onclick="openHubRelease()">${esc(dlLabel)}</button>
             </div>
           </div>`;
       }
@@ -1738,6 +1863,44 @@
       apiCall('repatch_cli', 'Reaplicando parches y reiniciando Proxy 4001...');
     }
 
+    function openHubRelease() {
+      apiCall('open_hub_release', 'Abriendo GitHub Releases...');
+    }
+
+    function copyDiagnostics() {
+      const checks = state?.diag_checks || [];
+      if (!checks.length) {
+        showToast('Ejecuta Diagnóstico primero');
+        return;
+      }
+      const txt = checks.map(c => `[${c.ok ? 'OK' : 'WARN'}] ${c.title}: ${c.detail}`).join('\n');
+      navigator.clipboard?.writeText(txt);
+      showToast('Informe de diagnóstico copiado');
+    }
+
+    let consoleFilter = 'all';
+    function setConsoleFilter(filter) {
+      consoleFilter = filter;
+      document.querySelectorAll('.c-pill').forEach(b => b.classList.toggle('active', b.dataset.filter === filter));
+      applyConsoleFilter();
+    }
+
+    function applyConsoleFilter() {
+      const box = document.getElementById('console-box');
+      if (!box) return;
+      let visible = 0;
+      for (const el of box.children) {
+        const tag = el.dataset.tag || 'info';
+        const show = consoleFilter === 'all'
+          || (consoleFilter === 'cmd' && (tag === 'cmd' || tag === 'success'))
+          || (consoleFilter === 'err' && tag === 'error');
+        el.style.display = show ? '' : 'none';
+        if (show) visible++;
+      }
+      const cnt = document.getElementById('console-count');
+      if (cnt) cnt.textContent = `${visible} líneas`;
+    }
+
     let lastDiagSig = '';
     function renderDiagnostics() {
       const checks = state?.diag_checks || [];
@@ -1767,7 +1930,9 @@
       const frag = document.createDocumentFragment();
       for (const l of logs) {
         const div = document.createElement('div');
-        div.className = 'log-line ' + (l.tag || 'info');
+        const tag = l.tag || 'info';
+        div.className = 'log-line ' + tag;
+        div.dataset.tag = tag;
         div.textContent = l.text;
         frag.appendChild(div);
         if (l.seq > lastLogSeq) lastLogSeq = l.seq;
@@ -1776,11 +1941,13 @@
       while (box.childElementCount > 650) {
         box.removeChild(box.firstElementChild);
       }
+      applyConsoleFilter();
       if (atBottom) box.scrollTop = box.scrollHeight;
     }
 
     async function clearLogs() {
       document.getElementById('console-box').innerHTML = '';
+      applyConsoleFilter();
       await apiCall('clear_logs', 'Consola limpia');
     }
 
@@ -1872,11 +2039,38 @@
     }
 
     /* ================= MODAL COMMAND PALETTE ================= */
+    let modalShowAllModes = false;
+    function toggleModalModeFilter() {
+      modalShowAllModes = !modalShowAllModes;
+      const btn = document.getElementById('fam-mode-btn');
+      if (btn) btn.classList.toggle('active', modalShowAllModes);
+      renderModelList();
+    }
+
+    function formatTokensBadge(m) {
+      const mode = (m.mode || m.type || '').toLowerCase();
+      if (mode === 'embedding') return 'embed';
+      if (mode === 'router') return 'router';
+      const kIn = m.max_input_tokens ? (m.max_input_tokens >= 1000000 ? `${Math.round(m.max_input_tokens / 100000) / 10}M` : `${Math.round(m.max_input_tokens / 1000)}K`) : '';
+      const kOut = m.max_output_tokens ? `${Math.round(m.max_output_tokens / 1000)}K` : '';
+      if (kIn && kOut) return `${kIn} · ${kOut}`;
+      return kIn || '';
+    }
+
+    async function togglePinModel(id, ev) {
+      if (ev) ev.stopPropagation();
+      if (!window.pywebview?.api) return;
+      await window.pywebview.api.toggle_pin_model(id);
+      await pollState();
+      renderModelList();
+    }
+
     function openModelModal(appId) {
       if (!state) return;
       modalTargetApp = appId ? (state.apps || []).find(a => a.id === appId) : null;
       modalSelectedId = (modalTargetApp && modalTargetApp.real_model) ? modalTargetApp.real_model : state.current_model;
       modalFamily = 'Todos';
+      modalShowAllModes = false;
       document.getElementById('model-search').value = '';
 
       document.getElementById('modal-title').textContent = modalTargetApp
@@ -1884,11 +2078,11 @@
         : `Modelo predeterminado del Hub (${(state.models_catalog || []).length})`;
       document.getElementById('modal-sub').textContent = modalTargetApp
         ? `Actual: ${modalTargetApp.real_model || 'sin configurar'}. Se aplicará solo a esta aplicación.`
-        : `Actual del Hub: ${state.current_model}. Puedes aplicarlo globalmente a las 5 aplicaciones.`;
+        : `Actual del Hub: ${state.current_model}. Usa el pin para fijar favoritos en la barra superior.`;
 
       document.getElementById('fam-tabs').innerHTML = FAMILIES.map(f =>
         `<button class="fam-tab ${f === modalFamily ? 'active' : ''}" onclick="setModalFamily('${esc(f)}')">${esc(f)}</button>`
-      ).join('');
+      ).join('') + `<button id="fam-mode-btn" class="fam-tab" title="Mostrar también embeddings" onclick="toggleModalModeFilter()">+ Embeddings</button>`;
 
       const actions = document.getElementById('modal-actions');
       if (modalTargetApp) {
@@ -1910,7 +2104,7 @@
 
     function setModalFamily(fam) {
       modalFamily = fam;
-      document.querySelectorAll('.fam-tab').forEach(b => b.classList.toggle('active', b.textContent === fam));
+      document.querySelectorAll('#fam-tabs .fam-tab:not(#fam-mode-btn)').forEach(b => b.classList.toggle('active', b.textContent === fam));
       renderModelList();
     }
 
@@ -1918,25 +2112,36 @@
     function renderModelList() {
       const q = document.getElementById('model-search').value.toLowerCase().trim();
       const catalog = state?.models_catalog || [];
+      const pinnedSet = new Set(state?.pinned_models || []);
       filteredModalModels = catalog.filter(m => {
+        if (!modalShowAllModes && !q && (m.mode || m.type) === 'embedding') return false;
         if (modalFamily !== 'Todos' && m.family !== modalFamily) return false;
         if (q && !m.id.toLowerCase().includes(q) && !m.name.toLowerCase().includes(q) && !m.family.toLowerCase().includes(q)) return false;
         return true;
       });
 
       document.getElementById('modal-selected-lbl').textContent = `Seleccionado: ${modalSelectedId}`;
-      document.getElementById('model-list').innerHTML = filteredModalModels.map(m => `
-        <div class="model-row ${m.id === modalSelectedId ? 'selected' : ''}"
-             data-model-id="${esc(m.id)}"
-             onclick="selectModalModel('${esc(m.id)}')"
-             ondblclick="selectModalModel('${esc(m.id)}'); confirmModelModal(true)">
-          <div>
-            <span class="model-row-id">${esc(m.id)}</span>
-            <span class="model-row-name">${esc(m.name)}</span>
-          </div>
-          <span class="model-row-fam">${esc(m.family)}</span>
-        </div>
-      `).join('');
+      document.getElementById('model-list').innerHTML = filteredModalModels.map(m => {
+        const ctx = formatTokensBadge(m);
+        const isPinned = pinnedSet.has(m.id);
+        return `
+          <div class="model-row ${m.id === modalSelectedId ? 'selected' : ''}"
+               data-model-id="${esc(m.id)}"
+               onclick="selectModalModel('${esc(m.id)}')"
+               ondblclick="selectModalModel('${esc(m.id)}'); confirmModelModal(true)">
+            <div>
+              <span class="model-row-id">${esc(m.id)}</span>
+              <span class="model-row-name">${esc(m.name)}</span>
+            </div>
+            <div class="model-row-right">
+              ${ctx ? `<span class="ctx-badge">${esc(ctx)}</span>` : ''}
+              <span class="model-row-fam">${esc(m.family)}</span>
+              <button class="pin-btn ${isPinned ? 'pinned' : ''}" title="${isPinned ? 'Quitar de barra rápida' : 'Fijar en barra rápida'}" onclick="togglePinModel('${esc(m.id)}', event)">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="${isPinned ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+              </button>
+            </div>
+          </div>`;
+      }).join('');
     }
 
     function selectModalModel(id) {
@@ -1982,21 +2187,26 @@
       }
     });
 
-    async function pollState() {
+    async function pollState(force = false) {
       if (!window.pywebview?.api) return;
+      if (document.hidden && !force) return;
       try {
         const s = await window.pywebview.api.get_state(lastLogSeq);
         if (s) applyState(s);
       } catch {}
     }
 
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) pollState(true);
+    });
+
     let booted = false;
     function boot() {
       if (booted || !window.pywebview?.api) return;
       booted = true;
       updateThemeIcon(document.documentElement.getAttribute('data-theme') || 'dark');
-      pollState();
-      setInterval(pollState, 1200);
+      pollState(true);
+      setInterval(() => pollState(false), 1200);
     }
 
     window.addEventListener('pywebviewready', boot);
