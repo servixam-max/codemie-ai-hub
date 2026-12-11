@@ -322,3 +322,85 @@ def ensure_single_instance(window_title="CodeMie AI Hub"):
     except Exception:
         pass
     return True
+
+
+class GlobalHotkeyListener:
+    """Escucha un atajo global de Windows vía Win32 RegisterHotKey (0% CPU, 0 subprocesos)."""
+
+    HOTKEY_PRESETS = {
+        "ctrl+alt+m": (0x0002 | 0x0001, 0x4D),   # Ctrl+Alt+M
+        "ctrl+alt+h": (0x0002 | 0x0001, 0x48),   # Ctrl+Alt+H
+        "ctrl+shift+m": (0x0002 | 0x0004, 0x4D), # Ctrl+Shift+M
+        "ctrl+alt+c": (0x0002 | 0x0001, 0x43),   # Ctrl+Alt+C
+    }
+
+    def __init__(self, hotkey_str, callback):
+        self.hotkey_str = str(hotkey_str or "").strip().lower()
+        self.callback = callback
+        self._thread = None
+        self._thread_id = 0
+        self._active = False
+        self._stop_requested = False
+
+    def start(self):
+        if sys.platform != "win32" or self.hotkey_str not in self.HOTKEY_PRESETS:
+            self._active = False
+            return False
+
+        import ctypes
+        import threading
+        from ctypes import wintypes
+
+        mods, vk = self.HOTKEY_PRESETS[self.hotkey_str]
+        ready_evt = threading.Event()
+        reg_ok = {"val": False}
+
+        def _loop():
+            user32 = ctypes.windll.user32
+            kernel32 = ctypes.windll.kernel32
+            self._thread_id = kernel32.GetCurrentThreadId()
+            HOTKEY_ID = 0x5A01
+            MOD_NOREPEAT = 0x4000
+            WM_HOTKEY = 0x0312
+
+            ok = bool(user32.RegisterHotKey(None, HOTKEY_ID, mods | MOD_NOREPEAT, vk))
+            reg_ok["val"] = ok
+            self._active = ok
+            ready_evt.set()
+            if not ok:
+                return
+
+            msg = wintypes.MSG()
+            try:
+                while not self._stop_requested:
+                    ret = user32.GetMessageW(ctypes.byref(msg), None, 0, 0)
+                    if ret <= 0:
+                        break
+                    if msg.message == WM_HOTKEY and msg.wParam == HOTKEY_ID:
+                        try:
+                            self.callback()
+                        except Exception:
+                            pass
+            finally:
+                try:
+                    user32.UnregisterHotKey(None, HOTKEY_ID)
+                except Exception:
+                    pass
+                self._active = False
+
+        self._thread = threading.Thread(target=_loop, daemon=True)
+        self._thread.start()
+        ready_evt.wait(timeout=1.5)
+        return reg_ok["val"]
+
+    def stop(self):
+        self._stop_requested = True
+        if sys.platform == "win32" and self._thread_id:
+            try:
+                import ctypes
+                ctypes.windll.user32.PostThreadMessageW(self._thread_id, 0x0012, 0, 0)
+            except Exception:
+                pass
+        if self._thread and self._thread.is_alive():
+            self._thread.join(timeout=1.0)
+        self._active = False

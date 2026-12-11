@@ -1,12 +1,14 @@
-# CodeMie AI Hub v6.1
+# CodeMie AI Hub v6.2
 
-Suite modular de escritorio para Windows (Edge WebView2 + bandeja del sistema + Guardián 24/7 con **0 subprocesos en reposo**) que mantiene activo el proxy local de CodeMie (`http://127.0.0.1:4001`) y gestiona modelos, enrutamiento, MCPs y configuraciones en cualquier herramienta compatible.
+Suite modular de escritorio para Windows (Edge WebView2 + bandeja del sistema + Guardián 24/7 con **0 subprocesos en reposo**) que mantiene activo el proxy local de CodeMie (`http://127.0.0.1:4001`) y gestiona modelos, enrutamiento, MCPs, reglas, skills y configuraciones en cualquier herramienta compatible.
 
-### Novedades de la versión 6.1
-- **Guía interactiva de primer inicio + Bot de Ayuda IA flotante**: recorrido paso a paso con bocadillos explicativos en todas las pestañas (replayable desde **? Guía**) y asistente lateral conectado a tu modelo CodeMie elegido para resolver dudas sobre el Hub al instante.
-- **Interfaz más limpia por subpestañas**: vistas **Enrutador & Test** y **Servidores MCP** organizadas por subpestañas enfocadas y barra lateral agrupada (*Principal*, *Avanzado*, *Sistema*).
-- **Soporte dual Grok Build CLI / Cursor**: configuración TOML real (`[models]` / `[model.codemie]`) en `~/.grok/config.toml` junto con compatibilidad clásica.
-- **Enrutador Proxy v6 (Alias dinámicos + Fallback automático)**, **Monitor de tráfico/tokens**, **Benchmark paralelo**, **Gestor unificado MCP**, **Paleta `Ctrl+K`**, **Menú rápido en bandeja**, **Exportar/Importar JSON**, **Auto-actualización 1 clic vía GitHub Releases** y **Avisos proactivos SSO**.
+### Novedades de la versión 6.2
+- **Instalador con Pre-Flight automático + Onboarding 1-clic**: al compartir `Instalador-CodeMie-AI-Hub-vX.Y.Z.exe` con alguien nuevo, el instalador comprueba WebView2, Node.js, `@codemieai/code`, SSO y aplica los parches automáticamente; si falta algo, el Hub abre un asistente guiado de 5 pasos.
+- **Gestor unificado de Instrucciones Globales (`CLAUDE.md` / `AGENTS.md` / `GROK.md`)**: redacta tus reglas una sola vez (con bloques gestionados seguros y backups automáticos) y sincronízalas entre Claude Code, OpenCode, Codex, Hermes y Grok Build.
+- **Sincronizador de Skills multi-agente (`SKILL.md`)**: descubre tus skills en `.agents`, `.claude`, `.config/opencode`, `.codex` y `hermes`, créalas con formulario rápido y cópialas entre agentes con 1 clic.
+- **Gráficas SVG de tráfico + exportación CSV/JSON**: barras de peticiones por modelo, evolución de latencia y filtros por errores/fallbacks en **Enrutador & Test**.
+- **Atajo global de Windows (`Ctrl+Alt+M`)**: trae CodeMie AI Hub al frente desde cualquier aplicación aunque esté minimizado en bandeja.
+- **Todo lo de v6.1**: Guía interactiva `? Guía`, Bot de Ayuda IA, Enrutador/Fallback, Benchmark paralelo, Servidores MCP, `Ctrl+K` y Auto-actualización 1 clic.
 
 ---
 
@@ -42,7 +44,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m PyInstaller --noconfirm --clean CodeMie-AI-Hub.spec
 
 # 4. Empaquetar payload + ZIP portátil y compilar instalador autocontenido
-.\.venv\Scripts\python.exe scripts\package_release.py --version v6.1.0
+.\.venv\Scripts\python.exe scripts\package_release.py --version v6.2.0
 .\.venv\Scripts\python.exe -m PyInstaller --noconfirm --clean Instalador-CodeMie-AI-Hub.spec
 ```
 
@@ -59,8 +61,8 @@ Para instalar directamente en el sistema desde el código local:
 El workflow [release.yml](./.github/workflows/release.yml) compila y adjunta automáticamente `Instalador-CodeMie-AI-Hub-<tag>.exe` y `CodeMie-AI-Hub-<tag>-Windows.zip` al crear una etiqueta `v*`:
 
 ```powershell
-git tag -a v6.1.1 -m "CodeMie AI Hub v6.1.1"
-git push origin v6.1.1
+git tag -a v6.2.1 -m "CodeMie AI Hub v6.2.1"
+git push origin v6.2.1
 ```
 
 ## Estructura modular
@@ -75,6 +77,7 @@ git push origin v6.1.1
 │   ├── ai_assistant.py           # Asistente IA CodeMie + prueba y benchmark paralelo
 │   ├── proxy_router.py           # Alias dinámicos, cadena fallback y telemetría
 │   ├── mcp_manager.py            # Gestor unificado multi-app de servidores MCP
+│   ├── agents_sync.py            # Sincronizador de Instrucciones Globales y Skills
 │   └── backend.py                # HubBackend (pywebview API), bandeja pystray y Guardián
 ├── ui/index.html                 # Interfaz WebView2 monocromática (oscuro / claro + Ctrl+K)
 ├── launcher_gui.py / .pyw        # Puntos de entrada ligeros

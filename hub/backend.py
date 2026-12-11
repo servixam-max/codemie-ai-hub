@@ -30,6 +30,7 @@ from hub.win32_utils import (
     ensure_single_instance,
     format_uptime,
     get_running_processes,
+    GlobalHotkeyListener,
     http_get_json,
     NO_PROXY_OPENER,
     refresh_windows_path,
@@ -49,12 +50,14 @@ from hub.updaters import build_initial_update_items, check_all_updates
 from hub.ai_assistant import ask_help_bot, ask_integration_assistant, benchmark_models, test_model_live
 from hub.proxy_router import (
     clear_telemetry as _clear_telemetry_log,
+    export_telemetry_csv,
     is_router_plugin_installed,
     load_router_config,
     read_telemetry_summary,
     save_router_config as _save_router_config,
 )
 from hub.mcp_manager import MCP_TEMPLATES, McpManager
+from hub.agents_sync import InstructionsManager, SkillsManager
 
 
 class HubBackend:
@@ -70,6 +73,7 @@ class HubBackend:
         self._pinned_models = prefs["pinned_models"]
         self._assistant_model = prefs["assistant_model"]
         self._tour_completed = prefs["tour_completed"]
+        self._global_hotkey = prefs["global_hotkey"]
 
         self._registry = UserRegistry(BASE_DIR)
         self._current_model = self._load_saved_model()
@@ -92,12 +96,21 @@ class HubBackend:
         self._model_test_result = None
 
         self._mcp = McpManager(BASE_DIR)
+        self._instructions = InstructionsManager(BASE_DIR)
+        self._skills = SkillsManager()
+        self._skills_cache = self._skills.scan_skills()
         self._router_cfg = load_router_config()
         self._router_plugin_installed = is_router_plugin_installed()
-        self._telemetry_cache = read_telemetry_summary(50)
+        self._telemetry_cache = read_telemetry_summary(80)
         self._last_telemetry_read = time.time()
         self._benchmark_result = None
         self._benchmark_busy = False
+        self._onboarding_steps = []
+        self._onboarding_needs_attention = False
+        self._onboarding_force_open = ("--onboarding" in sys.argv)
+        self._hotkey_listener = None
+        self._hotkey_active = False
+        self._hotkey_started = False
 
         self._sso_expires_at = 0.0
         self._sso_warned_exp_at = 0.0
@@ -135,6 +148,7 @@ class HubBackend:
         self._check_proxy_sync()
         self._check_auth_sync(allow_cli=False)
         self._refresh_app_states_sync()
+        self._compute_onboarding_sync()
 
     # --------------------------------------------------------------------------
     # PREFERENCIAS Y ESTADO PERSISTENTE
@@ -149,6 +163,7 @@ class HubBackend:
             "pinned_models": list(default_pins),
             "assistant_model": "gpt-6-luna",
             "tour_completed": False,
+            "global_hotkey": "ctrl+alt+m",
         }
         try:
             p = self._prefs_file()
@@ -167,6 +182,8 @@ class HubBackend:
                     prefs["assistant_model"] = am
                 if "tour_completed" in raw:
                     prefs["tour_completed"] = bool(raw["tour_completed"])
+                if "global_hotkey" in raw:
+                    prefs["global_hotkey"] = str(raw.get("global_hotkey") or "off").strip().lower()
         except Exception:
             pass
         return prefs
@@ -180,6 +197,7 @@ class HubBackend:
                         "pinned_models": self._pinned_models,
                         "assistant_model": self._assistant_model,
                         "tour_completed": bool(self._tour_completed),
+                        "global_hotkey": self._global_hotkey,
                     },
                     f,
                     indent=2,
@@ -328,6 +346,8 @@ class HubBackend:
                 "bg_subproc_mode": "0 subprocesos en reposo",
                 "theme": self._theme,
                 "tour_completed": bool(self._tour_completed),
+                "global_hotkey": self._global_hotkey,
+                "hotkey_active": bool(self._hotkey_active),
                 "pinned_models": list(self._pinned_models),
                 "assistant_model": self._assistant_model,
                 "current_model": self._current_model,
@@ -348,6 +368,11 @@ class HubBackend:
                 "mcp_servers": self._mcp.get_servers(),
                 "mcp_templates": list(MCP_TEMPLATES),
                 "mcp_targets": self._mcp.get_targets_status(),
+                "instructions_state": self._instructions.get_state(),
+                "skills_state": dict(self._skills_cache),
+                "onboarding_steps": list(self._onboarding_steps),
+                "onboarding_needs_attention": bool(self._onboarding_needs_attention),
+                "onboarding_force_open": bool(self._onboarding_force_open),
                 "benchmark_result": self._benchmark_result,
                 "benchmark_busy": self._benchmark_busy,
                 "sso_expires_in_min": sso_mins,
@@ -751,6 +776,275 @@ class HubBackend:
             on_done=lambda ok: self._refresh_backups_sync(),
         )
         return True
+
+    # ---------------- ONBOARDING 1-CLIC PARA NUEVOS USUARIOS ----------------
+    def _compute_onboarding_sync(self):
+        roaming = os.environ.get("APPDATA", os.path.expanduser(r"~\AppData\Roaming"))
+        home = os.path.expanduser("~")
+        node_exe = shutil.which("node")
+
+        cli_pkg = os.path.join(roaming, "npm", "node_modules", "@codemieai", "code", "package.json")
+        cli_exe = shutil.which("codemie")
+        cli_ok = bool(cli_exe or os.path.exists(cli_pkg))
+        cli_v = self._local_versions.get("codemie_cli", "")
+        if not cli_v and os.path.exists(cli_pkg):
+            try:
+                with open(cli_pkg, "r", encoding="utf-8") as f:
+                    cli_v = str(json.load(f).get("version", "")).strip()
+            except Exception:
+                pass
+
+        cred_dir = os.path.join(home, ".codemie", "credentials")
+        has_sso_files = False
+        if os.path.isdir(cred_dir):
+            try:
+                has_sso_files = any(fn.startswith("sso-") and fn.endswith(".enc") for fn in os.listdir(cred_dir))
+            except Exception:
+                pass
+        sso_ok = (self._auth_status == "ok") or (self._proxy_running and has_sso_files)
+
+        proxy_dir = os.path.join(roaming, "npm", "node_modules", "@codemieai", "code", "dist", "providers", "plugins", "sso", "proxy")
+        sso_proxy_js = os.path.join(proxy_dir, "sso.proxy.js")
+        norm_js = os.path.join(proxy_dir, "plugins", "claude-request-normalizer.plugin.js")
+        ok_ka = False
+        ok_cl = False
+        if os.path.exists(sso_proxy_js):
+            try:
+                with open(sso_proxy_js, "r", encoding="utf-8", errors="replace") as f:
+                    ok_ka = "CodeMie Hub Keep-Alive Stability Patch" in f.read()
+            except Exception:
+                pass
+        if os.path.exists(norm_js):
+            try:
+                with open(norm_js, "r", encoding="utf-8", errors="replace") as f:
+                    ok_cl = "CodeMie Hub Dynamic Mapping" in f.read()
+            except Exception:
+                pass
+        ok_rt = is_router_plugin_installed()
+        self._router_plugin_installed = ok_rt
+        patches_and_proxy_ok = bool(self._proxy_running and ok_ka and ok_cl and ok_rt)
+
+        all_apps = self._registry.get_all_apps()
+        detected = [a for a in all_apps if is_app_installed(a)]
+        active_apps = self._registry.get_active_apps()
+        synced_cnt = sum(1 for a in active_apps if read_app_configured_model(a, BASE_DIR))
+        apps_ok = len(active_apps) > 0 and synced_cnt == len(active_apps)
+
+        steps = [
+            {
+                "id": "node",
+                "title": "1. Instalar Node.js LTS",
+                "ok": bool(node_exe),
+                "detail": node_exe or "Necesario para ejecutar el proxy CodeMie y scripts de configuración.",
+                "action_label": "Instalar Node.js" if shutil.which("winget") else "Descargar Node.js",
+                "action": "onboarding_install_node",
+            },
+            {
+                "id": "codemie_cli",
+                "title": "2. Instalar CodeMie CLI (@codemieai/code)",
+                "ok": cli_ok,
+                "detail": f"Instalado (v{cli_v or '?'})" if cli_ok else "Instala el cliente y servidor proxy local de CodeMie vía npm.",
+                "action_label": "Instalar CLI",
+                "action": "onboarding_install_cli",
+            },
+            {
+                "id": "sso",
+                "title": "3. Iniciar sesión corporativa (SSO)",
+                "ok": sso_ok,
+                "detail": self._auth_info if sso_ok else "Autentícate una vez con tu cuenta CodeMie ('codemie setup').",
+                "action_label": "Iniciar sesión SSO",
+                "action": "run_reauth",
+            },
+            {
+                "id": "proxy_patches",
+                "title": "4. Parches e inicio del Proxy :4001",
+                "ok": patches_and_proxy_ok,
+                "detail": f"Activo y parcheado ({self._proxy_model_count} modelos)" if patches_and_proxy_ok else "Aplica Keep-Alive 120s, mapeo Claude, Enrutador v6 y arranca el proxy.",
+                "action_label": "Aplicar parches y Proxy",
+                "action": "onboarding_apply_patches_and_proxy",
+            },
+            {
+                "id": "apps_sync",
+                "title": "5. Detectar y sincronizar tus aplicaciones",
+                "ok": apps_ok,
+                "detail": f"{len(detected)} apps detectadas en el PC · {synced_cnt}/{len(active_apps)} sincronizadas.",
+                "action_label": "Activar y Sincronizar",
+                "action": "onboarding_activate_detected_and_sync",
+            },
+        ]
+        needs_attn = any(not s["ok"] for s in steps[:4])
+        with self._lock:
+            self._onboarding_steps = steps
+            self._onboarding_needs_attention = needs_attn
+        return steps
+
+    def refresh_onboarding(self):
+        refresh_windows_path(force=True)
+        self._local_versions = detect_local_versions()
+        self._check_proxy_sync()
+        self._check_auth_sync(allow_cli=False)
+        self._refresh_app_states_sync()
+        return self._compute_onboarding_sync()
+
+    def dismiss_onboarding(self):
+        self._onboarding_force_open = False
+        return True
+
+    def onboarding_install_node(self):
+        if shutil.which("winget"):
+            self._run_bg(
+                "winget install -e --id OpenJS.NodeJS.LTS --accept-source-agreements --accept-package-agreements",
+                "Instalando Node.js LTS (winget)",
+                on_done=lambda ok: self.refresh_onboarding(),
+            )
+            return True
+        webbrowser.open("https://nodejs.org/en/download")
+        self._append_log("Abriendo descarga oficial de Node.js LTS...", "info")
+        return True
+
+    def onboarding_install_cli(self):
+        self._run_bg(
+            "npm install -g @codemieai/code@latest",
+            "Instalando @codemieai/code",
+            on_done=lambda ok: (self.refresh_onboarding(), self._rebuild_update_items()),
+        )
+        return True
+
+    def onboarding_apply_patches_and_proxy(self):
+        cmd = "node patch_proxy_stability.mjs && node patch_claude_proxy.mjs && node patch_hub_router.mjs && codemie proxy start --port 4001"
+        self._run_bg(
+            cmd,
+            "Aplicando parches e iniciando Proxy 4001",
+            on_done=lambda ok: (self.refresh_onboarding(), self.run_diagnostics()),
+        )
+        return True
+
+    def onboarding_activate_detected_and_sync(self):
+        all_apps = self._registry.get_all_apps()
+        activated = 0
+        for app in all_apps:
+            if is_app_installed(app) and app["id"] not in self._registry.get_active_ids():
+                if self._registry.set_app_active(app["id"], True):
+                    activated += 1
+        if activated:
+            self._append_log(f"✓ Activadas {activated} aplicaciones detectadas en tu equipo.", "success")
+            self._rebuild_update_items()
+        self.sync_all()
+        threading.Timer(2.0, self.refresh_onboarding).start()
+        return True
+
+    # ---------------- INSTRUCCIONES GLOBALES, SKILLS Y EXPORTACIÓN ----------------
+    def save_global_instructions(self, text):
+        try:
+            self._instructions.save_text(text)
+            self._append_log("Instrucciones globales guardadas en global_instructions.md.", "success")
+            return {"ok": True, "instructions_state": self._instructions.get_state()}
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
+    def import_global_instructions(self, target_id):
+        res = self._instructions.import_from_target(target_id)
+        if res.get("ok"):
+            self._append_log(f"✓ Instrucciones importadas desde {res.get('source')}.", "success")
+        else:
+            self._append_log(f"No se pudieron importar instrucciones: {res.get('error')}", "error")
+        res["instructions_state"] = self._instructions.get_state()
+        return res
+
+    def sync_global_instructions(self, target_ids=None, text=None):
+        res = self._instructions.sync_to_targets(target_ids=target_ids, text=text)
+        upd = ", ".join(res.get("updated", []))
+        if upd:
+            self._append_log(f"✓ Instrucciones globales sincronizadas en: {upd}", "success")
+        for err in res.get("errors", []):
+            self._append_log(f"✗ Error en reglas {err}", "error")
+        self._refresh_backups_sync()
+        res["instructions_state"] = self._instructions.get_state()
+        return res
+
+    def refresh_skills(self):
+        data = self._skills.scan_skills()
+        with self._lock:
+            self._skills_cache = data
+        return data
+
+    def sync_skill(self, skill_id, target_ids):
+        res = self._skills.sync_skill(skill_id, target_ids)
+        if res.get("copied"):
+            self._append_log(f"✓ Skill '{skill_id}' copiada a: {', '.join(res['copied'])}", "success")
+        for err in res.get("errors", []):
+            self._append_log(f"✗ Error copiando skill: {err}", "error")
+        self.refresh_skills()
+        res["skills_state"] = dict(self._skills_cache)
+        return res
+
+    def sync_all_skills(self, target_ids):
+        res = self._skills.sync_all_skills(target_ids)
+        self._append_log(f"✓ Sincronización masiva de skills completada ({res.get('count', 0)} copias).", "success")
+        self.refresh_skills()
+        res["skills_state"] = dict(self._skills_cache)
+        return res
+
+    def create_quick_skill(self, raw):
+        d = raw or {}
+        res = self._skills.create_quick_skill(
+            d.get("skill_id", ""),
+            d.get("name", ""),
+            d.get("description", ""),
+            d.get("instructions", ""),
+            d.get("targets", []),
+        )
+        if res.get("ok"):
+            self._append_log(f"✓ Skill '{res['skill_id']}' creada en: {', '.join(res.get('created', []))}", "success")
+        else:
+            self._append_log("✗ Error creando skill.", "error")
+        self.refresh_skills()
+        res["skills_state"] = dict(self._skills_cache)
+        return res
+
+    def export_telemetry(self, fmt="csv"):
+        try:
+            use_json = str(fmt or "").lower() == "json"
+            if use_json:
+                content = json.dumps(read_telemetry_summary(400), indent=2, ensure_ascii=False)
+                default_name = "codemie-telemetry.json"
+                ftypes = ("JSON (*.json)", "Todos (*.*)")
+            else:
+                content = export_telemetry_csv()
+                default_name = "codemie-telemetry.csv"
+                ftypes = ("CSV (*.csv)", "Todos (*.*)")
+
+            saved_path = ""
+            if self._window is not None:
+                save_dlg = getattr(getattr(webview, "FileDialog", None), "SAVE", getattr(webview, "SAVE_DIALOG", 30))
+                res = self._window.create_file_dialog(save_dlg, save_filename=default_name, file_types=ftypes)
+                if res:
+                    saved_path = res[0] if isinstance(res, (list, tuple)) else str(res)
+                else:
+                    return {"ok": False, "cancelled": True}
+            if saved_path:
+                with open(saved_path, "w", encoding="utf-8") as f:
+                    f.write(content)
+                self._append_log(f"✓ Telemetría exportada a: {saved_path}", "success")
+            return {"ok": True, "path": saved_path, "content": content}
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
+    def set_global_hotkey(self, hotkey_str):
+        val = str(hotkey_str or "off").strip().lower()
+        if val not in ("ctrl+alt+m", "ctrl+alt+h", "ctrl+shift+m", "ctrl+alt+c", "off", ""):
+            val = "off"
+        self._global_hotkey = val or "off"
+        self._save_prefs()
+        self._stop_global_hotkey()
+        ok = self._setup_global_hotkey()
+        if self._global_hotkey == "off":
+            self._append_log("Atajo global de Windows desactivado.", "muted")
+        elif ok:
+            self._append_log(f"✓ Atajo global registrado: {self._global_hotkey.upper()}", "success")
+        else:
+            self._append_log(f"⚠ No se pudo registrar {self._global_hotkey.upper()} (quizá lo usa otra app).", "error")
+        return {"ok": True, "global_hotkey": self._global_hotkey, "hotkey_active": self._hotkey_active}
 
     # ---------------- PORTABILIDAD: EXPORTAR / IMPORTAR ----------------
     def build_export_payload(self, include_mcp_env=False):
@@ -1418,6 +1712,9 @@ class HubBackend:
     def _on_app_start(self):
         self._apply_native_window_chrome()
         self._start_monitors()
+        if not self._hotkey_started:
+            self._hotkey_started = True
+            self._setup_global_hotkey()
         if any(arg in sys.argv for arg in ["--auto-auth", "--reauth"]):
             threading.Timer(1.5, self.run_reauth).start()
         elif "--startup" in sys.argv:
@@ -1425,6 +1722,7 @@ class HubBackend:
                 self._check_proxy_sync()
                 self._check_auth_sync(allow_cli=False)
                 self._refresh_app_states_sync()
+                self._compute_onboarding_sync()
                 if self._auth_status == "ok" and self._proxy_running:
                     self._in_tray = True
                     self._append_log("Inicio silencioso en bandeja: SSO y Proxy 4001 saludables.", "muted")
@@ -1451,6 +1749,7 @@ class HubBackend:
                 self._check_proxy_sync(lightweight=False)
                 self._check_auth_sync(allow_cli=False)
                 self._refresh_app_states_sync()
+                self._compute_onboarding_sync()
             self._check_proactive_alerts(prev_auth)
 
     def _notify_user(self, title, msg):
@@ -1910,6 +2209,25 @@ class HubBackend:
             except Exception:
                 pass
 
+    def _setup_global_hotkey(self):
+        if self._global_hotkey in ("", "off", "none"):
+            self._hotkey_active = False
+            return False
+        listener = GlobalHotkeyListener(self._global_hotkey, self._show_window)
+        ok = listener.start()
+        self._hotkey_listener = listener if ok else None
+        self._hotkey_active = bool(ok)
+        return ok
+
+    def _stop_global_hotkey(self):
+        if self._hotkey_listener is not None:
+            try:
+                self._hotkey_listener.stop()
+            except Exception:
+                pass
+            self._hotkey_listener = None
+        self._hotkey_active = False
+
     def _show_window(self):
         if not self._window:
             return
@@ -1918,11 +2236,16 @@ class HubBackend:
             self._window.show()
             self._window.restore()
             self._apply_native_window_chrome()
+            hwnd = self._find_window_hwnd()
+            if hwnd and sys.platform == "win32":
+                import ctypes
+                ctypes.windll.user32.SetForegroundWindow(hwnd)
         except Exception:
             pass
 
     def _quit_completely(self):
         self._force_quit = True
+        self._stop_global_hotkey()
         if self._tray_icon is not None:
             try:
                 self._tray_icon.stop()

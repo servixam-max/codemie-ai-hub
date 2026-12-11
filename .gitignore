@@ -30,6 +30,7 @@ ui_prefs.json
 hub_prefs.json
 user_apps.json
 mcp_servers.json
+global_instructions.md
 *.swp
 *.swo
 coverage/

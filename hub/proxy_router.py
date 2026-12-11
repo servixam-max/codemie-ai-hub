@@ -130,7 +130,7 @@ def _format_event_time(ts_iso):
     return s[:19]
 
 
-def read_telemetry_summary(limit=60):
+def read_telemetry_summary(limit=80):
     empty = {
         "total_requests": 0,
         "error_count": 0,
@@ -142,6 +142,8 @@ def read_telemetry_summary(limit=60):
         "total_completion_tokens": 0,
         "total_tokens": 0,
         "by_model": [],
+        "by_client": [],
+        "latency_series": [],
         "recent_events": [],
     }
     if not os.path.exists(TELEMETRY_LOG_PATH):
@@ -174,6 +176,7 @@ def read_telemetry_summary(limit=60):
     sum_comp = 0
     sum_total = 0
     by_model_map = {}
+    by_client_map = {}
 
     for ev in events:
         status = int(ev.get("status") or 200)
@@ -183,6 +186,8 @@ def read_telemetry_summary(limit=60):
         tt = max(0, int(ev.get("totalTokens") or (pt + ct)))
         fb = str(ev.get("fallbackUsed") or "").strip()
         model = str(ev.get("resolvedModel") or ev.get("requestedModel") or "desconocido").strip()
+        client_raw = str(ev.get("client") or "unknown").strip()
+        client_key = client_raw.split("/")[0].split(" ")[0][:28] or "unknown"
 
         latencies.append(lat)
         if status >= 400:
@@ -200,6 +205,13 @@ def read_telemetry_summary(limit=60):
         bucket["lat_sum"] += lat
         bucket["tokens"] += tt
 
+        cb = by_client_map.setdefault(client_key, {"client": client_key, "count": 0, "errors": 0, "lat_sum": 0, "tokens": 0})
+        cb["count"] += 1
+        if status >= 400:
+            cb["errors"] += 1
+        cb["lat_sum"] += lat
+        cb["tokens"] += tt
+
     lat_sorted = sorted(latencies)
     avg_lat = int(round(sum(latencies) / len(latencies)))
     p95_idx = min(len(lat_sorted) - 1, int(len(lat_sorted) * 0.95))
@@ -215,6 +227,26 @@ def read_telemetry_summary(limit=60):
             "tokens": b["tokens"],
         })
     by_model.sort(key=lambda x: x["count"], reverse=True)
+
+    by_client = []
+    for c, b in by_client_map.items():
+        by_client.append({
+            "client": c,
+            "count": b["count"],
+            "errors": b["errors"],
+            "avg_latency_ms": int(round(b["lat_sum"] / max(1, b["count"]))),
+            "tokens": b["tokens"],
+        })
+    by_client.sort(key=lambda x: x["count"], reverse=True)
+
+    latency_series = []
+    for ev in events[-24:]:
+        latency_series.append({
+            "latency_ms": max(0, int(ev.get("latencyMs") or 0)),
+            "ok": int(ev.get("status") or 200) < 400,
+            "fallback": bool(str(ev.get("fallbackUsed") or "").strip()),
+            "model": str(ev.get("resolvedModel") or ev.get("requestedModel") or ""),
+        })
 
     recent = []
     for ev in reversed(events[-limit:]):
@@ -246,8 +278,34 @@ def read_telemetry_summary(limit=60):
         "total_completion_tokens": sum_comp,
         "total_tokens": sum_total,
         "by_model": by_model[:10],
+        "by_client": by_client[:8],
+        "latency_series": latency_series,
         "recent_events": recent,
     }
+
+
+def export_telemetry_csv():
+    """Genera un CSV limpio en UTF-8 con el historial reciente del proxy."""
+    import csv
+    import io
+    summary = read_telemetry_summary(400)
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["hora", "cliente", "modelo_solicitado", "modelo_resuelto", "alias", "fallback", "estado", "latencia_ms", "tokens", "error"])
+    for ev in summary.get("recent_events", []):
+        writer.writerow([
+            ev.get("time", ""),
+            ev.get("client", ""),
+            ev.get("requested_model", ""),
+            ev.get("resolved_model", ""),
+            ev.get("alias_used") or "",
+            ev.get("fallback_used") or "",
+            ev.get("status", ""),
+            ev.get("latency_ms", 0),
+            ev.get("tokens", 0),
+            ev.get("error", ""),
+        ])
+    return buf.getvalue()
 
 
 def clear_telemetry():

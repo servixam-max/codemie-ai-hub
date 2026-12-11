@@ -591,6 +591,21 @@
     .tour-title { font-size: 14px; font-weight: 600; color: var(--text); letter-spacing: -0.01em; }
     .tour-body { font-size: 12.5px; color: var(--text-2); line-height: 1.5; }
     .tour-ftr { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 6px; border-top: 1px solid var(--border); }
+
+    /* ================= CHARTS, RULES, SKILLS & ONBOARDING ================= */
+    .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .chart-box { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px 12px; }
+    .chart-title { font-size: 11px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; display: flex; justify-content: space-between; }
+    .rules-editor {
+      width: 100%; min-height: 205px; resize: vertical; padding: 10px 12px;
+      border-radius: var(--radius-md); background: var(--bg); border: 1px solid var(--border);
+      color: var(--text); font-family: var(--font-mono); font-size: 12px; line-height: 1.55; outline: none;
+    }
+    .rules-editor:focus { border-color: var(--border-strong); }
+    .onb-step {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 11px 13px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--bg);
+    }
   </style>
 </head>
 <body>
@@ -608,7 +623,7 @@
           </div>
           <div>
             <span class="brand-title">CodeMie Hub</span>
-            <span class="brand-ver">6.1</span>
+            <span class="brand-ver">6.2</span>
           </div>
         </div>
         <button id="btn-theme" class="icon-btn" title="Cambiar tema claro/oscuro" onclick="toggleTheme()"></button>
@@ -662,7 +677,7 @@
               <line x1="6" y1="6.5" x2="6.01" y2="6.5"></line>
               <line x1="6" y1="17.5" x2="6.01" y2="17.5"></line>
             </svg>
-            Servidores MCP
+            MCP, Reglas &amp; Skills
           </span>
           <span class="nav-badge" id="nav-mcp-badge" style="display:none"></span>
         </button>
@@ -944,6 +959,7 @@
               <div class="section-sub">Auditoría en vivo, exportación limpia de perfiles/MCPs y restauración de configuraciones.</div>
             </div>
             <div style="display:flex;gap:8px;">
+              <button class="btn-secondary" onclick="openOnboardingModal()">Asistente inicial</button>
               <button class="btn-secondary" onclick="copyDiagnostics()">Copiar informe</button>
               <button class="btn-secondary" onclick="apiCall('repair_proxy', 'Reparando parches y reiniciando proxy...')">Reparar Proxy y Parches</button>
               <button class="btn-primary" onclick="apiCall('run_diagnostics', 'Diagnóstico ejecutado')">Re-evaluar</button>
@@ -951,6 +967,24 @@
           </div>
           <div class="diag-scroll">
             <div class="diag-grid" id="diag-grid"></div>
+            <div class="v6-card">
+              <div class="v6-card-hdr">
+                <div>
+                  <div class="panel-title">Atajo global de Windows</div>
+                  <div class="upd-note">Trae CodeMie AI Hub al frente desde cualquier aplicación aunque esté en bandeja.</div>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;">
+                  <span class="state-chip" id="hotkey-status-lbl"><span class="dot muted"></span>Inactivo</span>
+                  <select class="select-mono" id="hotkey-select" onchange="onHotkeyChange(this.value)">
+                    <option value="ctrl+alt+m">Ctrl + Alt + M</option>
+                    <option value="ctrl+alt+h">Ctrl + Alt + H</option>
+                    <option value="ctrl+shift+m">Ctrl + Shift + M</option>
+                    <option value="ctrl+alt+c">Ctrl + Alt + C</option>
+                    <option value="off">Desactivado</option>
+                  </select>
+                </div>
+              </div>
+            </div>
             <div class="v6-card">
               <div class="v6-card-hdr">
                 <div>
@@ -1044,32 +1078,51 @@
               <div class="v6-card">
                 <div class="v6-card-hdr">
                   <div class="panel-title">Monitor de tráfico, latencia y tokens</div>
-                  <div style="display:flex;gap:6px;">
+                  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                    <div class="console-toolbar" id="tel-filters">
+                      <button class="c-pill active" data-tfilter="all" onclick="setTelFilter('all')">Todos</button>
+                      <button class="c-pill" data-tfilter="err" onclick="setTelFilter('err')">Solo errores</button>
+                      <button class="c-pill" data-tfilter="fb" onclick="setTelFilter('fb')">Solo fallbacks</button>
+                    </div>
+                    <button class="mini-btn" onclick="exportTelemetry('csv')">Exportar CSV</button>
+                    <button class="mini-btn" onclick="exportTelemetry('json')">Exportar JSON</button>
                     <button class="mini-btn" onclick="apiCall('refresh_telemetry', 'Telemetría actualizada')">Actualizar</button>
                     <button class="mini-btn" onclick="apiCall('clear_telemetry', 'Telemetría limpia')">Limpiar</button>
                   </div>
                 </div>
-                <div class="metrics-strip" id="tel-metrics" style="margin-bottom:4px;"></div>
+                <div class="metrics-strip" id="tel-metrics" style="margin-bottom:2px;"></div>
+                <div class="charts-grid" id="tel-charts-grid">
+                  <div class="chart-box">
+                    <div class="chart-title"><span>Uso por modelo / cliente</span><span>Peticiones</span></div>
+                    <div id="tel-chart-models"></div>
+                  </div>
+                  <div class="chart-box">
+                    <div class="chart-title"><span>Latencia últimas peticiones</span><span>ms</span></div>
+                    <div id="tel-chart-latency"></div>
+                  </div>
+                </div>
                 <div id="tel-table-wrap"></div>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- VIEW 7: UNIFIED MCP SERVERS -->
+        <!-- VIEW 7: UNIFIED MCP, GLOBAL RULES & SKILLS -->
         <section class="view" id="view-mcp">
           <div class="section-hdr">
             <div>
-              <div class="section-title">Servidores MCP Unificados</div>
-              <div class="section-sub">Define servidores una vez y sincronízalos sin sobrescribir configuraciones previas en tus IDEs/CLIs.</div>
+              <div class="section-title">Servidores MCP, Reglas Globales y Skills</div>
+              <div class="section-sub">Centraliza MCPs, instrucciones (CLAUDE.md / AGENTS.md) y skills (SKILL.md) entre todos tus agentes.</div>
             </div>
-            <div style="display:flex;gap:8px;align-items:center;">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
               <div class="subtabs">
-                <button class="subtab active" id="msub-btn-list" onclick="switchMcpSub('list')">Mis servidores</button>
-                <button class="subtab" id="msub-btn-form" onclick="switchMcpSub('form')">Añadir / Plantillas</button>
+                <button class="subtab active" id="msub-btn-list" onclick="switchMcpSub('list')">Mis MCPs</button>
+                <button class="subtab" id="msub-btn-form" onclick="switchMcpSub('form')">Añadir MCP</button>
+                <button class="subtab" id="msub-btn-rules" onclick="switchMcpSub('rules')">Instrucciones</button>
+                <button class="subtab" id="msub-btn-skills" onclick="switchMcpSub('skills')">Skills</button>
               </div>
-              <button class="btn-secondary" onclick="apiCall('import_mcps_from_pc', 'Buscando servidores MCP locales...')">Importar PC</button>
-              <button class="btn-primary" onclick="apiCall('sync_mcps', 'Sincronizando servidores MCP...')">Sincronizar MCPs</button>
+              <button class="btn-secondary" id="btn-mcp-import" onclick="apiCall('import_mcps_from_pc', 'Buscando servidores MCP locales...')">Importar PC</button>
+              <button class="btn-primary" id="btn-mcp-sync" onclick="apiCall('sync_mcps', 'Sincronizando servidores MCP...')">Sincronizar MCPs</button>
             </div>
           </div>
           <div class="v6-scroll">
@@ -1126,6 +1179,59 @@
                   <button class="btn-secondary" onclick="switchMcpSub('list')">Ver lista</button>
                   <button class="btn-primary" onclick="saveMcpServer()">Guardar Servidor MCP</button>
                 </div>
+              </div>
+            </div>
+            <!-- MCP Subpane 3: Global Instructions (CLAUDE.md / AGENTS.md / GROK.md) -->
+            <div id="mcp-pane-rules" style="display:none;flex-direction:column;gap:10px;">
+              <div class="v6-card">
+                <div class="v6-card-hdr">
+                  <div>
+                    <div class="panel-title">Instrucciones Globales (bloques seguros + backup previo)</div>
+                    <div class="upd-note">Solo actualiza la sección gestionada por CodeMie Hub entre marcadores sin borrar tus reglas previas.</div>
+                  </div>
+                  <div style="display:flex;gap:6px;align-items:center;">
+                    <select class="select-mono" id="rules-import-select" onchange="if(this.value){importRulesFrom(this.value);this.value='';}">
+                      <option value="">Importar desde...</option>
+                    </select>
+                    <button class="btn-primary" onclick="saveAndSyncRules()">Guardar y Sincronizar</button>
+                  </div>
+                </div>
+                <div class="chip-row" id="rules-presets-row"></div>
+                <div class="chip-row" id="rules-targets-row"></div>
+                <textarea class="rules-editor" id="rules-editor" placeholder="# Escribe tus reglas globales (idioma, estilo de código, tests, seguridad)..." oninput="rulesDirty = true"></textarea>
+              </div>
+            </div>
+            <!-- MCP Subpane 4: Multi-Agent Skills Synchronizer -->
+            <div id="mcp-pane-skills" style="display:none;flex-direction:column;gap:10px;">
+              <div class="v6-card">
+                <div class="v6-card-hdr">
+                  <div>
+                    <div class="panel-title">Sincronizador de Skills (SKILL.md)</div>
+                    <div class="upd-note">Copia tus skills entre .agents, Claude Code, OpenCode, Codex y Hermes sin duplicar manualmente.</div>
+                  </div>
+                  <div style="display:flex;gap:6px;">
+                    <button class="mini-btn" onclick="toggleQuickSkillForm()">+ Nueva Skill</button>
+                    <button class="mini-btn" onclick="apiCall('refresh_skills', 'Escaneando skills...')">Refrescar</button>
+                    <button class="btn-primary" onclick="syncAllSkills()">Sincronizar todas</button>
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Carpetas destino seleccionadas</label>
+                  <div class="chip-row" id="skills-roots-row"></div>
+                </div>
+                <div id="quick-skill-box" style="display:none;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--bg);">
+                  <div class="form-grid-2">
+                    <div class="field"><label>ID / Carpeta *</label><input class="txt-input" id="qsk-id" placeholder="ej. revision-pr" /></div>
+                    <div class="field"><label>Título *</label><input class="txt-input" id="qsk-name" placeholder="Revisión rápida de PRs" /></div>
+                  </div>
+                  <div class="field"><label>Descripción</label><input class="txt-input" id="qsk-desc" placeholder="Cuándo debe activarse esta skill..." /></div>
+                  <div class="field"><label>Instrucciones (Markdown)</label><input class="txt-input" id="qsk-body" placeholder="Analiza diff, bugs y tests faltantes..." /></div>
+                  <div style="display:flex;justify-content:flex-end;gap:6px;">
+                    <button class="mini-btn" onclick="toggleQuickSkillForm(false)">Cancelar</button>
+                    <button class="btn-primary" style="height:28px;" onclick="submitQuickSkill()">Crear Skill</button>
+                  </div>
+                </div>
+                <div id="skills-list" style="display:flex;flex-direction:column;gap:8px;"></div>
               </div>
             </div>
           </div>
@@ -1243,6 +1349,34 @@
         </div>
       </div>
       <div class="model-list" id="cmdk-list" style="max-height:54vh;"></div>
+    </div>
+  </div>
+
+  <!-- ONBOARDING 1-CLICK WIZARD MODAL -->
+  <div class="modal-backdrop" id="onboarding-modal" onclick="if(event.target===this) closeOnboardingModal()">
+    <div class="modal" style="width:660px;">
+      <div class="modal-hdr">
+        <div>
+          <div class="modal-title">Configuración inicial · CodeMie AI Hub</div>
+          <div class="modal-sub" id="onb-sub">Prepara este equipo en 5 pasos rápidos sin tocar terminal.</div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button class="mini-btn" onclick="apiCall('refresh_onboarding', 'Comprobando equipo...')">Re-comprobar</button>
+          <button class="icon-btn" onclick="closeOnboardingModal()" title="Cerrar (Esc)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="model-list" id="onb-steps-list" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px;"></div>
+      <div class="modal-ftr">
+        <button class="footer-link" onclick="closeOnboardingModal(); switchView('console')">Ver consola en vivo</button>
+        <div style="display:flex;gap:8px;">
+          <button class="btn-secondary" onclick="closeOnboardingModal()">Omitir por ahora</button>
+          <button class="btn-primary" onclick="finishOnboardingModal()">Listo · Empezar</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1865,6 +1999,15 @@
     function renderDiagnostics() {
       const checks = state?.diag_checks || [];
       const backups = state?.backups || [];
+      const hk = state?.global_hotkey || 'ctrl+alt+m';
+      const hkOk = !!state?.hotkey_active;
+      const hkSel = document.getElementById('hotkey-select');
+      const hkLbl = document.getElementById('hotkey-status-lbl');
+      if (hkSel && hkSel.value !== hk) hkSel.value = hk;
+      if (hkLbl) {
+        hkLbl.innerHTML = `<span class="dot ${hk === 'off' ? 'muted' : (hkOk ? 'ok' : 'warn')}"></span>${hk === 'off' ? 'Desactivado' : (hkOk ? 'Activo' : 'Ocupado')}`;
+      }
+
       const sig = JSON.stringify([checks, backups]);
       if (sig === lastDiagSig) return;
       lastDiagSig = sig;
@@ -2044,13 +2187,29 @@
         renderBenchmark();
         renderTelemetry();
       }
-      if (currentView === 'mcp') renderMcp(false);
+      if (currentView === 'mcp') {
+        renderMcp(false);
+        renderRules(false);
+        renderSkills(false);
+      }
+      if (document.getElementById('onboarding-modal')?.classList.contains('open')) {
+        renderOnboardingModal();
+      }
       const helpSig = JSON.stringify([s.assistant_model, s.help_busy, s.help_messages, (s.models_catalog || []).length]);
       if (helpSig !== lastHelpSig) { lastHelpSig = helpSig; renderHelpBot(); }
+      if (!onbAutoChecked) {
+        onbAutoChecked = true;
+        if (s.onboarding_force_open || s.onboarding_needs_attention) {
+          openOnboardingModal();
+        }
+      }
       if (!tourAutoChecked) {
-        tourAutoChecked = true;
-        if (s.tour_completed === false) {
-          setTimeout(() => startTour(false), 850);
+        const onbOpen = document.getElementById('onboarding-modal')?.classList.contains('open');
+        if (!onbOpen) {
+          tourAutoChecked = true;
+          if (s.tour_completed === false) {
+            setTimeout(() => startTour(false), 850);
+          }
         }
       }
       appendLogs(s.logs);
@@ -2073,11 +2232,17 @@
     let mcpSub = 'list';
     function switchMcpSub(sub) {
       mcpSub = sub;
-      ['list', 'form'].forEach(k => {
+      ['list', 'form', 'rules', 'skills'].forEach(k => {
         document.getElementById('msub-btn-' + k)?.classList.toggle('active', k === sub);
         const pane = document.getElementById('mcp-pane-' + k);
         if (pane) pane.style.display = k === sub ? 'flex' : 'none';
       });
+      const showMcpHdrBtns = (sub === 'list' || sub === 'form');
+      document.getElementById('btn-mcp-import').style.display = showMcpHdrBtns ? '' : 'none';
+      document.getElementById('btn-mcp-sync').style.display = showMcpHdrBtns ? '' : 'none';
+      document.getElementById('mcp-targets-bar').style.display = showMcpHdrBtns ? 'flex' : 'none';
+      if (sub === 'rules') renderRules(true);
+      if (sub === 'skills') renderSkills(true);
     }
 
     /* ================= VIEW 6: ROUTER, BENCHMARK & TELEMETRY ================= */
@@ -2275,10 +2440,64 @@
     }
 
     let lastTelSig = '';
+    let telFilter = 'all';
+    function setTelFilter(f) {
+      telFilter = f;
+      document.querySelectorAll('#tel-filters .c-pill').forEach(b => b.classList.toggle('active', b.dataset.tfilter === f));
+      lastTelSig = '';
+      renderTelemetry();
+    }
+    async function exportTelemetry(fmt) {
+      const res = await apiCall('export_telemetry', null, fmt);
+      if (res?.ok && res.path) showToast('Exportado: ' + res.path);
+      else if (res?.error) showToast('Error: ' + res.error);
+    }
+    function renderTelemetryCharts(tel) {
+      const mBox = document.getElementById('tel-chart-models');
+      const lBox = document.getElementById('tel-chart-latency');
+      if (!mBox || !lBox) return;
+
+      const models = (tel.by_model || []).slice(0, 5);
+      if (!models.length) {
+        mBox.innerHTML = '<div class="upd-note">Sin datos suficientes todavía.</div>';
+      } else {
+        const maxCnt = Math.max(1, ...models.map(x => x.count));
+        const rowH = 22;
+        const h = models.length * rowH + 6;
+        const bars = models.map((x, idx) => {
+          const y = idx * rowH + 4;
+          const barW = Math.max(6, Math.round((x.count / maxCnt) * 140));
+          const lbl = esc((x.model || '').slice(0, 18));
+          return `
+            <text x="2" y="${y + 12}" fill="currentColor" opacity="0.72" font-size="10" font-family="monospace">${lbl}</text>
+            <rect x="135" y="${y + 3}" width="${barW}" height="10" rx="2" fill="currentColor" opacity="0.82"></rect>
+            <text x="${140 + barW}" y="${y + 12}" fill="currentColor" opacity="0.65" font-size="10" font-family="monospace">${x.count}</text>`;
+        }).join('');
+        mBox.innerHTML = `<svg width="100%" height="${h}" viewBox="0 0 320 ${h}" style="color:var(--text);display:block;">${bars}</svg>`;
+      }
+
+      const series = (tel.latency_series || []).slice(-24);
+      if (!series.length) {
+        lBox.innerHTML = '<div class="upd-note">Sin datos de latencia todavía.</div>';
+      } else {
+        const maxLat = Math.max(100, ...series.map(x => x.latency_ms || 0));
+        const w = 320, h = 92;
+        const step = w / Math.max(1, series.length);
+        const bw = Math.max(4, Math.floor(step - 2));
+        const rects = series.map((pt, idx) => {
+          const bh = Math.max(4, Math.round(((pt.latency_ms || 0) / maxLat) * (h - 18)));
+          const x = Math.round(idx * step + 1);
+          const y = h - 14 - bh;
+          const op = pt.ok ? (pt.fallback ? '0.55' : '0.85') : '0.3';
+          return `<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="1.5" fill="currentColor" opacity="${op}"><title>${esc(pt.model)}: ${pt.latency_ms}ms</title></rect>`;
+        }).join('');
+        lBox.innerHTML = `<svg width="100%" height="${h}" viewBox="0 0 ${w} ${h}" style="color:var(--text);display:block;">${rects}<line x1="0" y1="${h - 13}" x2="${w}" y2="${h - 13}" stroke="currentColor" opacity="0.2" stroke-width="1"/><text x="2" y="${h - 2}" fill="currentColor" opacity="0.55" font-size="9.5" font-family="monospace">Max ${maxLat}ms · Últimas ${series.length}</text></svg>`;
+      }
+    }
     function renderTelemetry() {
       const tel = state?.telemetry;
       if (!tel) return;
-      const sig = JSON.stringify(tel);
+      const sig = JSON.stringify([telFilter, tel]);
       if (sig === lastTelSig) return;
       lastTelSig = sig;
 
@@ -2301,15 +2520,20 @@
         <div class="metric-tile">
           <div class="metric-k"><span>Tasa de error</span><span>Salud</span></div>
           <div class="metric-v">${tel.error_rate}%</div>
-          <div class="metric-sub">${(tel.by_model || [])[0] ? 'Top: ' + esc(tel.by_model[0].model) : 'Sin tráfico aún'}</div>
+          <div class="metric-sub">${(tel.by_client || [])[0] ? 'Cliente: ' + esc(tel.by_client[0].client) : ((tel.by_model || [])[0] ? 'Top: ' + esc(tel.by_model[0].model) : 'Sin tráfico aún')}</div>
         </div>`;
 
-      const evs = tel.recent_events || [];
+      renderTelemetryCharts(tel);
+
+      let evs = tel.recent_events || [];
+      if (telFilter === 'err') evs = evs.filter(e => (e.status || 200) >= 400);
+      else if (telFilter === 'fb') evs = evs.filter(e => !!e.fallback_used);
+
       document.getElementById('tel-table-wrap').innerHTML = !evs.length
-        ? '<div class="upd-note">Aún no hay peticiones registradas en ~/.codemie/hub-telemetry.jsonl.</div>'
+        ? '<div class="upd-note">Sin eventos para el filtro actual.</div>'
         : `<table class="data-table">
             <thead><tr><th>Hora</th><th>Modelo</th><th>Estado</th><th>Latencia</th><th>Tokens</th><th>Detalle</th></tr></thead>
-            <tbody>${evs.slice(0, 20).map(ev => `
+            <tbody>${evs.slice(0, 25).map(ev => `
               <tr>
                 <td>${esc(ev.time)}</td>
                 <td style="color:var(--text);">${esc(ev.alias_used ? `${ev.alias_used} -> ${ev.resolved_model}` : ev.resolved_model)}</td>
@@ -2445,6 +2669,191 @@
       else if (res?.error) showToast(res.error);
     }
 
+    /* ================= GLOBAL INSTRUCTIONS & SKILLS & HOTKEY & ONBOARDING ================= */
+    let rulesSelectedTargets = null;
+    let rulesDirty = false;
+    let lastRulesSig = '';
+    function renderRules(force) {
+      const rs = state?.instructions_state;
+      if (!rs) return;
+      const targets = rs.targets || [];
+      const presets = rs.presets || [];
+      if (!rulesSelectedTargets && targets.length) rulesSelectedTargets = targets.map(t => t.id);
+
+      const ed = document.getElementById('rules-editor');
+      if (ed && (!rulesDirty || force)) {
+        if (ed.value !== (rs.text || '') && !rulesDirty) ed.value = rs.text || '';
+      }
+
+      const sig = JSON.stringify([targets, presets, rulesSelectedTargets, force]);
+      if (sig === lastRulesSig && !force) return;
+      lastRulesSig = sig;
+
+      document.getElementById('rules-presets-row').innerHTML = presets.map((p, idx) =>
+        `<button class="q-pill" onclick="applyRulePreset(${idx})">+ Plantilla: ${esc(p.name)}</button>`
+      ).join('');
+      const selSet = new Set(rulesSelectedTargets || []);
+      document.getElementById('rules-targets-row').innerHTML = targets.map(t =>
+        `<button class="chk-chip ${selSet.has(t.id) ? 'active' : ''}" onclick="toggleRuleTarget('${esc(t.id)}')" title="${esc(t.path)}">${esc(t.name)}${t.has_hub_block ? ' · OK' : ''}</button>`
+      ).join('');
+      const impSel = document.getElementById('rules-import-select');
+      if (impSel) {
+        const curOpts = targets.filter(t => t.exists).map(t => `<option value="${esc(t.id)}">${esc(t.name)} (${t.size_kb} KB)</option>`).join('');
+        impSel.innerHTML = `<option value="">Importar desde...</option>${curOpts}`;
+      }
+    }
+    function toggleRuleTarget(tid) {
+      if (!rulesSelectedTargets) rulesSelectedTargets = [];
+      const i = rulesSelectedTargets.indexOf(tid);
+      if (i >= 0) rulesSelectedTargets.splice(i, 1);
+      else rulesSelectedTargets.push(tid);
+      lastRulesSig = '';
+      renderRules(true);
+    }
+    function applyRulePreset(idx) {
+      const p = (state?.instructions_state?.presets || [])[idx];
+      if (!p) return;
+      const ed = document.getElementById('rules-editor');
+      ed.value = ed.value.trim() ? `${ed.value.trim()}\n\n${p.text}` : p.text;
+      rulesDirty = true;
+      showToast(`Plantilla '${p.name}' añadida`);
+    }
+    async function importRulesFrom(tid) {
+      const res = await apiCall('import_global_instructions', 'Importando instrucciones...', tid);
+      if (res?.ok) {
+        document.getElementById('rules-editor').value = res.text || '';
+        rulesDirty = false;
+        showToast(`Importado desde ${res.source}`);
+      } else if (res?.error) showToast(res.error);
+    }
+    async function saveAndSyncRules() {
+      const txt = document.getElementById('rules-editor')?.value || '';
+      if (!txt.trim()) { showToast('Escribe o importa reglas primero'); return; }
+      const res = await apiCall('sync_global_instructions', 'Sincronizando reglas globales...', rulesSelectedTargets || [], txt);
+      if (res?.ok) {
+        rulesDirty = false;
+        showToast(`Reglas sincronizadas en: ${(res.updated || []).join(', ')}`);
+      } else if (res?.errors?.length) showToast(res.errors[0]);
+    }
+
+    let skillsSelectedRoots = null;
+    let lastSkillsSig = '';
+    function renderSkills(force) {
+      const ss = state?.skills_state;
+      if (!ss) return;
+      const roots = ss.roots || [];
+      const skills = ss.skills || [];
+      if (!skillsSelectedRoots && roots.length) skillsSelectedRoots = roots.map(r => r.id);
+
+      const sig = JSON.stringify([roots, skills, skillsSelectedRoots, force]);
+      if (sig === lastSkillsSig && !force) return;
+      lastSkillsSig = sig;
+
+      const selSet = new Set(skillsSelectedRoots || []);
+      document.getElementById('skills-roots-row').innerHTML = roots.map(r =>
+        `<button class="chk-chip ${selSet.has(r.id) ? 'active' : ''}" onclick="toggleSkillRoot('${esc(r.id)}')" title="${esc(r.path)}">${esc(r.name)} (${r.count})</button>`
+      ).join('');
+
+      const listEl = document.getElementById('skills-list');
+      listEl.innerHTML = !skills.length
+        ? '<div class="upd-note">No se detectaron carpetas con SKILL.md en este equipo todavía.</div>'
+        : skills.map(sk => `
+          <div class="backup-row">
+            <div style="min-width:0;">
+              <div style="font-weight:600;font-size:12.5px;">${esc(sk.name)} <span class="upd-tag">${esc(sk.id)}</span></div>
+              <div class="upd-meta">${esc(sk.description || sk.source_dir)}</div>
+              <div class="chip-row" style="margin-top:5px;">${(sk.present_in || []).map(pid => `<span class="upd-tag">${esc(pid)}</span>`).join('')}</div>
+            </div>
+            <button class="mini-btn" style="flex-shrink:0;" onclick="syncSingleSkill('${esc(sk.id)}')">Sincronizar</button>
+          </div>`).join('');
+    }
+    function toggleSkillRoot(rid) {
+      if (!skillsSelectedRoots) skillsSelectedRoots = [];
+      const i = skillsSelectedRoots.indexOf(rid);
+      if (i >= 0) skillsSelectedRoots.splice(i, 1);
+      else skillsSelectedRoots.push(rid);
+      lastSkillsSig = '';
+      renderSkills(true);
+    }
+    async function syncSingleSkill(sid) {
+      const res = await apiCall('sync_skill', `Copiando skill '${sid}'...`, sid, skillsSelectedRoots || []);
+      if (res?.ok) showToast((res.copied || []).length ? `Copiada en: ${res.copied.join(', ')}` : 'Ya estaba en los destinos elegidos');
+    }
+    async function syncAllSkills() {
+      const res = await apiCall('sync_all_skills', 'Sincronizando todas las skills...', skillsSelectedRoots || []);
+      if (res?.ok) showToast(`Sincronización completa (${res.count || 0} copias)`);
+    }
+    function toggleQuickSkillForm(forceState) {
+      const box = document.getElementById('quick-skill-box');
+      if (!box) return;
+      const show = forceState !== undefined ? forceState : (box.style.display === 'none');
+      box.style.display = show ? 'flex' : 'none';
+    }
+    async function submitQuickSkill() {
+      const id = document.getElementById('qsk-id').value.trim();
+      const name = document.getElementById('qsk-name').value.trim();
+      if (!id && !name) { showToast('Indica al menos ID o Título'); return; }
+      const res = await apiCall('create_quick_skill', 'Creando skill...', {
+        skill_id: id || name,
+        name: name || id,
+        description: document.getElementById('qsk-desc').value.trim(),
+        instructions: document.getElementById('qsk-body').value.trim(),
+        targets: skillsSelectedRoots || [],
+      });
+      if (res?.ok) {
+        ['qsk-id', 'qsk-name', 'qsk-desc', 'qsk-body'].forEach(x => { document.getElementById(x).value = ''; });
+        toggleQuickSkillForm(false);
+        showToast(`Skill '${res.skill_id}' creada`);
+      }
+    }
+
+    async function onHotkeyChange(val) {
+      const res = await apiCall('set_global_hotkey', null, val);
+      if (res?.global_hotkey === 'off') showToast('Atajo global desactivado');
+      else if (res?.hotkey_active) showToast(`Atajo global activo: ${res.global_hotkey.toUpperCase()}`);
+      else showToast('Atajo ocupado por otra app');
+    }
+
+    let onbAutoChecked = false;
+    function openOnboardingModal() {
+      renderOnboardingModal();
+      document.getElementById('onboarding-modal')?.classList.add('open');
+    }
+    function closeOnboardingModal() {
+      document.getElementById('onboarding-modal')?.classList.remove('open');
+      if (window.pywebview?.api) window.pywebview.api.dismiss_onboarding();
+    }
+    function finishOnboardingModal() {
+      closeOnboardingModal();
+      if (state && state.tour_completed === false) {
+        tourAutoChecked = true;
+        setTimeout(() => startTour(false), 350);
+      }
+    }
+    function renderOnboardingModal() {
+      const steps = state?.onboarding_steps || [];
+      const okCnt = steps.filter(s => s.ok).length;
+      const sub = document.getElementById('onb-sub');
+      if (sub) sub.textContent = `${okCnt} de ${steps.length} requisitos listos en este equipo.`;
+      const list = document.getElementById('onb-steps-list');
+      if (!list) return;
+      list.innerHTML = steps.map(st => `
+        <div class="onb-step">
+          <div style="min-width:0;">
+            <div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--text);">
+              <span class="dot ${st.ok ? 'ok' : 'warn'}"></span>
+              <span>${esc(st.title)}</span>
+            </div>
+            <div class="upd-meta" style="margin-top:3px;">${esc(st.detail)}</div>
+          </div>
+          <button class="${st.ok ? 'mini-btn' : 'btn-primary'}" style="${st.ok ? '' : 'height:29px;'}" onclick="runOnbStepAction('${esc(st.action)}')">${st.ok ? 'Re-aplicar' : esc(st.action_label)}</button>
+        </div>`).join('');
+    }
+    async function runOnbStepAction(method) {
+      if (!method) return;
+      await apiCall(method, 'Ejecutando paso de configuración...');
+    }
+
     /* ================= EXPORT / IMPORT ================= */
     async function exportHubConfig() {
       const res = await apiCall('export_hub_config', null, false);
@@ -2476,10 +2885,11 @@
         { kind: 'Acción', label: 'Probar modelo actual en vivo', sub: state?.current_model || '', run: () => testCurrentModel() },
         { kind: 'Acción', label: 'Abrir perfiles multi-modelo', sub: `${(state?.profiles || []).length} perfiles`, run: () => openProfilesModal() },
         { kind: 'Acción', label: 'Sincronizar servidores MCP en tus IDEs/CLIs', sub: `${(state?.mcp_servers || []).length} MCPs`, run: () => apiCall('sync_mcps', 'Sincronizando MCPs...') },
+        { kind: 'Acción', label: 'Abrir Asistente de Configuración Inicial', sub: 'Onboarding 1-clic', run: () => openOnboardingModal() },
         { kind: 'Vista', label: 'Ir a Aplicaciones', sub: 'Panel principal', run: () => switchView('apps') },
         { kind: 'Vista', label: 'Ir a Catálogo & Asistente IA', sub: '12+ apps', run: () => switchView('catalog') },
         { kind: 'Vista', label: 'Ir a Enrutador, Telemetría & Benchmark', sub: 'Alias y Fallback', run: () => switchView('router') },
-        { kind: 'Vista', label: 'Ir a Servidores MCP', sub: 'Gestor unificado', run: () => switchView('mcp') },
+        { kind: 'Vista', label: 'Ir a MCP, Instrucciones Globales & Skills', sub: 'CLAUDE.md · SKILL.md', run: () => switchView('mcp') },
         { kind: 'Vista', label: 'Ir a Actualizaciones', sub: 'Feeds HTTPS', run: () => switchView('updates') },
         { kind: 'Vista', label: 'Ir a Diagnóstico & Exportar/Importar', sub: 'Backups', run: () => switchView('diag') },
       ];
@@ -2722,8 +3132,8 @@
       {
         view: 'mcp',
         sel: '[data-view="mcp"]',
-        title: 'Servidores MCP unificados',
-        body: 'Define tus servidores MCP una sola vez (o impórtalos desde tu PC) y sincronízalos entre VS Code, Grok Build/Cursor, Claude Code y OpenCode.',
+        title: 'MCP, Instrucciones Globales y Skills',
+        body: 'Centraliza servidores MCP, tus reglas (CLAUDE.md / AGENTS.md) y tus Skills (SKILL.md) entre VS Code, Grok Build/Cursor, Claude Code, OpenCode, Codex y Hermes.',
       },
       {
         view: 'updates',
@@ -2823,6 +3233,7 @@
         openCmdPalette();
       } else if (e.key === 'Escape') {
         if (tourOpen) endTour(true);
+        closeOnboardingModal();
         closeCmdPalette();
         closeModelModal();
         closeProfilesModal();
