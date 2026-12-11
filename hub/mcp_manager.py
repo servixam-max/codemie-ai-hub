@@ -25,7 +25,7 @@ def _default_mcp_targets():
         },
         {
             "id": "cursor",
-            "name": "Cursor IDE",
+            "name": "Grok Build (ex-Cursor)",
             "path": os.path.join(home, ".cursor", "mcp.json"),
             "root_key": "mcpServers",
             "schema": "standard",

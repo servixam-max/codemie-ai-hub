@@ -45,6 +45,7 @@ def _app_primary_config_files(app, base_dir):
         "cursor": [
             os.path.join(roaming, "Cursor", "User", "settings.json"),
             os.path.join(home, ".cursor", ".env"),
+            os.path.join(home, ".grok", "config.toml"),
         ],
         "claudecode": [os.path.join(home, ".claude", ".env")],
         "codex": [os.path.join(home, ".codex", "config.toml")],

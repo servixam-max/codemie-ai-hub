@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Instalador de CodeMie AI Hub v6.0 para Windows
+Instalador de CodeMie AI Hub v6.1 para Windows
 ==============================================================================
 Asistente nativo autocontenido:
-- Extrae el paquete compilado v6.0 (CodeMie-AI-Hub.exe, WebView2 UI y scripts)
+- Extrae el paquete compilado v6.1 (CodeMie-AI-Hub.exe, WebView2 UI y scripts)
   desde payload.zip embebido o desde la carpeta local de distribución.
 - Configura accesos directos en Escritorio, Menú Inicio e Inicio con Windows.
-- Registra la entrada oficial de desinstalación en Windows (DisplayVersion 6.0.0).
+- Registra la entrada oficial de desinstalación en Windows (DisplayVersion 6.1.0).
 ==============================================================================
 """
 
@@ -41,7 +41,7 @@ if sys.platform == "win32":
         pass
 
 CREATE_NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
-APP_VERSION = "6.0.0"
+APP_VERSION = "6.1.0"
 
 if getattr(sys, "frozen", False):
     SOURCE_DIR = os.path.dirname(os.path.abspath(sys.executable))

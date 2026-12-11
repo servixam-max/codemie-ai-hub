@@ -128,7 +128,12 @@
     }
     .icon-btn:hover { background: var(--surface-2); border-color: var(--border); color: var(--text); }
 
-    .nav-list { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+    .nav-list { display: flex; flex-direction: column; gap: 2px; flex: 1; overflow-y: auto; }
+    .nav-group-lbl {
+      font-size: 9.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--text-3); padding: 9px 10px 3px;
+    }
+    .nav-group-lbl:first-child { padding-top: 2px; }
     .nav-item {
       display: flex; align-items: center; justify-content: space-between;
       padding: 8px 10px; border-radius: var(--radius-md);
@@ -556,6 +561,36 @@
       transition: opacity 180ms var(--ease), transform 180ms var(--ease); z-index: 80;
     }
     .toast.show { opacity: 1; transform: translateY(0); }
+
+    /* ================= FLOATING HELP BOT DRAWER ================= */
+    .help-drawer {
+      position: fixed; top: 14px; right: 14px; bottom: 42px; width: 390px; max-width: calc(100vw - 28px);
+      background: var(--surface); border: 1px solid var(--border-strong); border-radius: 14px;
+      box-shadow: var(--shadow); z-index: 65; display: none; flex-direction: column; overflow: hidden;
+    }
+    .help-drawer.open { display: flex; animation: viewFadeIn 150ms var(--ease); }
+
+    /* ================= INTERACTIVE SPOTLIGHT TOUR ================= */
+    .tour-overlay {
+      position: fixed; inset: 0; z-index: 90; pointer-events: auto; display: none;
+    }
+    .tour-overlay.open { display: block; }
+    .tour-highlight {
+      position: fixed; border-radius: 10px; border: 2px solid var(--text);
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.70);
+      pointer-events: none; transition: all 220ms var(--ease);
+    }
+    .tour-bubble {
+      position: fixed; width: 345px; max-width: calc(100vw - 32px);
+      background: var(--surface); border: 1px solid var(--border-strong); border-radius: 12px;
+      box-shadow: var(--shadow); padding: 14px 16px;
+      display: flex; flex-direction: column; gap: 9px; z-index: 92;
+      transition: top 200ms var(--ease), left 200ms var(--ease);
+    }
+    .tour-step-tag { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.05em; }
+    .tour-title { font-size: 14px; font-weight: 600; color: var(--text); letter-spacing: -0.01em; }
+    .tour-body { font-size: 12.5px; color: var(--text-2); line-height: 1.5; }
+    .tour-ftr { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 6px; border-top: 1px solid var(--border); }
   </style>
 </head>
 <body>
@@ -573,13 +608,14 @@
           </div>
           <div>
             <span class="brand-title">CodeMie Hub</span>
-            <span class="brand-ver">6.0</span>
+            <span class="brand-ver">6.1</span>
           </div>
         </div>
         <button id="btn-theme" class="icon-btn" title="Cambiar tema claro/oscuro" onclick="toggleTheme()"></button>
       </div>
 
       <nav class="nav-list">
+        <div class="nav-group-lbl">Principal</div>
         <button class="nav-item active" data-view="apps" onclick="switchView('apps')">
           <span class="nav-item-left">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
@@ -605,6 +641,7 @@
           <span class="nav-badge" id="nav-cat-badge" style="display:none"></span>
         </button>
 
+        <div class="nav-group-lbl">Avanzado</div>
         <button class="nav-item" data-view="router" onclick="switchView('router')">
           <span class="nav-item-left">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
@@ -630,6 +667,7 @@
           <span class="nav-badge" id="nav-mcp-badge" style="display:none"></span>
         </button>
 
+        <div class="nav-group-lbl">Sistema</div>
         <button class="nav-item" data-view="updates" onclick="switchView('updates')">
           <span class="nav-item-left">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
@@ -724,6 +762,8 @@
         </div>
 
         <div class="cmd-right">
+          <button class="btn-secondary" id="btn-tour" title="Iniciar tutorial paso a paso" onclick="startTour(true)">? Guía</button>
+          <button class="btn-secondary" id="btn-help-bot" title="Preguntar dudas al Bot IA usando tu modelo CodeMie" onclick="toggleHelpDrawer()">Ayuda IA</button>
           <button class="btn-secondary" id="btn-test-model" title="Enviar petición real de prueba al modelo activo" onclick="testCurrentModel()">Probar</button>
           <button class="btn-secondary" title="Copiar URL, API Key y modelo del proxy local" onclick="copyProxyInfo()">Proxy</button>
           <button class="btn-secondary" onclick="openProfilesModal()">Perfiles</button>
@@ -769,7 +809,7 @@
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
                   <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                 </svg>
-                <input class="search-input" id="cat-search" placeholder="Buscar app (Cursor, Codex, Continue...)" oninput="renderCatalog()" />
+                <input class="search-input" id="cat-search" placeholder="Buscar app (Grok Build, Codex, Continue...)" oninput="renderCatalog()" />
               </div>
             </div>
             <div class="cat-grid" id="cat-grid"></div>
@@ -932,19 +972,29 @@
         <section class="view" id="view-router">
           <div class="section-hdr">
             <div>
-              <div class="section-title">Enrutador Proxy, Telemetría y Benchmark</div>
-              <div class="section-sub">Alias instantáneos, cadena de fallback automático en 4001, consumo de tokens y comparativa real.</div>
+              <div class="section-title">Enrutador Proxy, Benchmark y Tráfico</div>
+              <div class="section-sub">Gestiona alias, fallback automático, comparativas y métricas sin saturar la pantalla.</div>
             </div>
             <div style="display:flex;gap:8px;align-items:center;">
+              <div class="subtabs">
+                <button class="subtab active" id="rsub-btn-cfg" onclick="switchRouterSub('cfg')">Alias y Fallback</button>
+                <button class="subtab" id="rsub-btn-bench" onclick="switchRouterSub('bench')">Benchmark</button>
+                <button class="subtab" id="rsub-btn-tel" onclick="switchRouterSub('tel')">Tráfico y Tokens</button>
+              </div>
               <span class="state-chip" id="router-plugin-chip"><span class="dot muted"></span>Plugin v6</span>
-              <button class="btn-secondary" id="btn-install-router" onclick="apiCall('install_router_plugin', 'Instalando plugin enrutador en Proxy 4001...')">Instalar / Reactivar Plugin</button>
-              <button class="btn-primary" onclick="saveRouterConfig()">Guardar Enrutador</button>
             </div>
           </div>
           <div class="v6-scroll">
-            <div class="v6-card">
-              <div class="v6-card-hdr">
-                <div class="panel-title">Comportamiento del Proxy 4001</div>
+            <!-- Subpane 1: Aliases & Fallback -->
+            <div id="router-pane-cfg" style="display:flex;flex-direction:column;gap:12px;">
+              <div class="v6-card">
+                <div class="v6-card-hdr">
+                  <div class="panel-title">Comportamiento del Proxy 4001</div>
+                  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                    <button class="btn-secondary" id="btn-install-router" onclick="apiCall('install_router_plugin', 'Instalando plugin enrutador en Proxy 4001...')">Instalar / Reactivar Plugin</button>
+                    <button class="btn-primary" onclick="saveRouterConfig()">Guardar Enrutador</button>
+                  </div>
+                </div>
                 <div class="v6-toggles">
                   <label class="v6-toggle-item"><button class="switch" id="rsw-enabled" onclick="toggleRouterFlag('enabled')"></button><span>Enrutador activo</span></label>
                   <label class="v6-toggle-item"><button class="switch" id="rsw-expose" onclick="toggleRouterFlag('expose_aliases_in_models')"></button><span>Listar alias en /v1/models</span></label>
@@ -952,50 +1002,56 @@
                   <label class="v6-toggle-item"><button class="switch" id="rsw-strip" onclick="toggleRouterFlag('strip_unsupported_reasoning')"></button><span>Quitar reasoning si falla</span></label>
                   <label class="v6-toggle-item"><button class="switch" id="rsw-tel" onclick="toggleRouterFlag('telemetry_enabled')"></button><span>Telemetría local</span></label>
                 </div>
-              </div>
-              <div class="v6-grid-2">
-                <div style="display:flex;flex-direction:column;gap:8px;">
-                  <div class="upd-section-label">Alias dinámicos (cambia el modelo real sin editar tus apps)</div>
-                  <div id="router-aliases-list" style="display:flex;flex-direction:column;gap:6px;"></div>
-                  <div style="display:flex;gap:6px;">
-                    <input class="txt-input" id="new-alias-name" placeholder="Nuevo alias (ej. codemie-plan)" style="height:29px;" />
-                    <button class="btn-secondary" style="height:29px;" onclick="addRouterAlias()">+ Alias</button>
+                <div class="v6-grid-2" style="padding-top:6px;">
+                  <div style="display:flex;flex-direction:column;gap:8px;">
+                    <div class="upd-section-label">Alias dinámicos (cambia el modelo real sin editar tus apps)</div>
+                    <div id="router-aliases-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+                    <div style="display:flex;gap:6px;">
+                      <input class="txt-input" id="new-alias-name" placeholder="Nuevo alias (ej. codemie-plan)" style="height:29px;" />
+                      <button class="btn-secondary" style="height:29px;" onclick="addRouterAlias()">+ Alias</button>
+                    </div>
                   </div>
-                </div>
-                <div style="display:flex;flex-direction:column;gap:8px;">
-                  <div class="upd-section-label">Cadena de Fallback (orden ante errores 429 / 5xx / proveedor)</div>
-                  <div id="router-fallback-list" style="display:flex;flex-direction:column;gap:6px;"></div>
-                  <div style="display:flex;gap:6px;">
-                    <select class="txt-input" id="add-fallback-select" style="height:29px;"></select>
-                    <button class="btn-secondary" style="height:29px;" onclick="addFallbackModel()">+ Añadir</button>
+                  <div style="display:flex;flex-direction:column;gap:8px;">
+                    <div class="upd-section-label">Cadena de Fallback (orden ante errores 429 / 5xx / proveedor)</div>
+                    <div id="router-fallback-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+                    <div style="display:flex;gap:6px;">
+                      <select class="txt-input" id="add-fallback-select" style="height:29px;"></select>
+                      <button class="btn-secondary" style="height:29px;" onclick="addFallbackModel()">+ Añadir</button>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div class="v6-card">
-              <div class="v6-card-hdr">
-                <div>
-                  <div class="panel-title">Comparador paralelo de modelos CodeMie</div>
-                  <div class="upd-note">Lanza la misma petición simultánea para medir latencia real y tokens/s.</div>
+            <!-- Subpane 2: Benchmark -->
+            <div id="router-pane-bench" style="display:none;flex-direction:column;gap:12px;">
+              <div class="v6-card">
+                <div class="v6-card-hdr">
+                  <div>
+                    <div class="panel-title">Comparador paralelo de modelos CodeMie</div>
+                    <div class="upd-note">Lanza la misma petición simultánea para medir latencia real y tokens/s.</div>
+                  </div>
+                  <button class="btn-primary" id="btn-run-bench" onclick="runBenchmark()">Ejecutar Benchmark</button>
                 </div>
-                <button class="btn-primary" id="btn-run-bench" onclick="runBenchmark()">Ejecutar Benchmark</button>
+                <div class="chip-row" id="bench-chips"></div>
+                <input class="txt-input" id="bench-prompt" placeholder="Prompt de prueba (opcional, por defecto verificación corta en español)..." />
+                <div id="bench-results"></div>
               </div>
-              <div class="chip-row" id="bench-chips"></div>
-              <input class="txt-input" id="bench-prompt" placeholder="Prompt de prueba (opcional, por defecto verificación corta en español)..." />
-              <div id="bench-results"></div>
             </div>
 
-            <div class="v6-card">
-              <div class="v6-card-hdr">
-                <div class="panel-title">Monitor de tráfico, latencia y tokens</div>
-                <div style="display:flex;gap:6px;">
-                  <button class="mini-btn" onclick="apiCall('refresh_telemetry', 'Telemetría actualizada')">Actualizar</button>
-                  <button class="mini-btn" onclick="apiCall('clear_telemetry', 'Telemetría limpia')">Limpiar</button>
+            <!-- Subpane 3: Telemetry -->
+            <div id="router-pane-tel" style="display:none;flex-direction:column;gap:12px;">
+              <div class="v6-card">
+                <div class="v6-card-hdr">
+                  <div class="panel-title">Monitor de tráfico, latencia y tokens</div>
+                  <div style="display:flex;gap:6px;">
+                    <button class="mini-btn" onclick="apiCall('refresh_telemetry', 'Telemetría actualizada')">Actualizar</button>
+                    <button class="mini-btn" onclick="apiCall('clear_telemetry', 'Telemetría limpia')">Limpiar</button>
+                  </div>
                 </div>
+                <div class="metrics-strip" id="tel-metrics" style="margin-bottom:4px;"></div>
+                <div id="tel-table-wrap"></div>
               </div>
-              <div class="metrics-strip" id="tel-metrics" style="margin-bottom:4px;"></div>
-              <div id="tel-table-wrap"></div>
             </div>
           </div>
         </section>
@@ -1007,27 +1063,38 @@
               <div class="section-title">Servidores MCP Unificados</div>
               <div class="section-sub">Define servidores una vez y sincronízalos sin sobrescribir configuraciones previas en tus IDEs/CLIs.</div>
             </div>
-            <div style="display:flex;gap:8px;">
-              <button class="btn-secondary" onclick="apiCall('import_mcps_from_pc', 'Buscando servidores MCP locales...')">Importar desde PC</button>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <div class="subtabs">
+                <button class="subtab active" id="msub-btn-list" onclick="switchMcpSub('list')">Mis servidores</button>
+                <button class="subtab" id="msub-btn-form" onclick="switchMcpSub('form')">Añadir / Plantillas</button>
+              </div>
+              <button class="btn-secondary" onclick="apiCall('import_mcps_from_pc', 'Buscando servidores MCP locales...')">Importar PC</button>
               <button class="btn-primary" onclick="apiCall('sync_mcps', 'Sincronizando servidores MCP...')">Sincronizar MCPs</button>
             </div>
           </div>
           <div class="v6-scroll">
             <div class="mcp-targets-bar" id="mcp-targets-bar"></div>
-            <div class="v6-card">
-              <div class="v6-card-hdr">
-                <div class="panel-title">Plantillas rápidas (1 clic)</div>
-                <span class="upd-note">Pre-rellena el formulario inferior</span>
-              </div>
-              <div class="chip-row" id="mcp-templates-row"></div>
-            </div>
-            <div class="v6-grid-2" style="align-items:start;">
+            <!-- MCP Subpane 1: List -->
+            <div id="mcp-pane-list" style="display:flex;flex-direction:column;gap:10px;">
               <div class="v6-card">
                 <div class="v6-card-hdr">
                   <div class="panel-title">Servidores configurados en el Hub</div>
-                  <span class="upd-tag" id="mcp-count-tag">0</span>
+                  <div style="display:flex;gap:8px;align-items:center;">
+                    <span class="upd-tag" id="mcp-count-tag">0</span>
+                    <button class="mini-btn" onclick="resetMcpForm(); switchMcpSub('form')">+ Nuevo servidor</button>
+                  </div>
                 </div>
                 <div id="mcp-servers-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+              </div>
+            </div>
+            <!-- MCP Subpane 2: Form + Templates -->
+            <div id="mcp-pane-form" style="display:none;flex-direction:column;gap:10px;">
+              <div class="v6-card">
+                <div class="v6-card-hdr">
+                  <div class="panel-title">Plantillas rápidas (1 clic)</div>
+                  <span class="upd-note">Pre-rellena el formulario inferior</span>
+                </div>
+                <div class="chip-row" id="mcp-templates-row"></div>
               </div>
               <div class="v6-card">
                 <div class="v6-card-hdr">
@@ -1056,6 +1123,7 @@
                   <div class="chip-row" id="mcp-form-targets"></div>
                 </div>
                 <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:4px;">
+                  <button class="btn-secondary" onclick="switchMcpSub('list')">Ver lista</button>
                   <button class="btn-primary" onclick="saveMcpServer()">Guardar Servidor MCP</button>
                 </div>
               </div>
@@ -1175,6 +1243,53 @@
         </div>
       </div>
       <div class="model-list" id="cmdk-list" style="max-height:54vh;"></div>
+    </div>
+  </div>
+
+  <!-- FLOATING HELP BOT DRAWER -->
+  <aside class="help-drawer" id="help-drawer">
+    <div class="panel-hdr">
+      <div>
+        <div class="panel-title">Ayuda CodeMie Hub</div>
+        <div class="upd-note" style="margin:0;">Pregunta cualquier duda sobre el Hub</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:5px;">
+        <select id="help-model-select" class="select-mono" style="max-width:145px;" title="Modelo CodeMie para el Bot de Ayuda" onchange="onAssistantModelChange(this.value)"></select>
+        <button class="mini-btn" onclick="apiCall('clear_help_chat', 'Chat de ayuda limpiado')">Limpiar</button>
+        <button class="icon-btn" onclick="closeHelpDrawer()" title="Cerrar (Esc)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="chat-prompts">
+      <button class="q-pill" onclick="sendQuickHelp('¿Cómo funcionan las actualizaciones cuando comparto el instalador .exe?')">Auto-updates</button>
+      <button class="q-pill" onclick="sendQuickHelp('¿Para qué sirve el Enrutador y los alias como codemie-default?')">Enrutador</button>
+      <button class="q-pill" onclick="sendQuickHelp('¿Cómo sincronizo servidores MCP en mis IDEs sin perder los actuales?')">MCP</button>
+      <button class="q-pill" onclick="sendQuickHelp('¿Cómo conecto Grok Build CLI o Cursor Desktop al proxy local?')">Grok / Cursor</button>
+    </div>
+    <div class="chat-log" id="help-chat-log"></div>
+    <div class="chat-input-bar">
+      <input class="txt-input" id="help-prompt-input" placeholder="Escribe tu duda sobre la aplicación..." onkeydown="if(event.key==='Enter'){sendHelpPrompt()}" />
+      <button class="btn-primary" id="btn-help-send" onclick="sendHelpPrompt()">Enviar</button>
+    </div>
+  </aside>
+
+  <!-- INTERACTIVE SPOTLIGHT TOUR -->
+  <div class="tour-overlay" id="tour-overlay">
+    <div class="tour-highlight" id="tour-highlight"></div>
+    <div class="tour-bubble" id="tour-bubble">
+      <div class="tour-step-tag" id="tour-step-tag">Paso 1 de 8</div>
+      <div class="tour-title" id="tour-title">Bienvenido a CodeMie AI Hub</div>
+      <div class="tour-body" id="tour-body"></div>
+      <div class="tour-ftr">
+        <button class="mini-btn" onclick="endTour(true)">Saltar guía</button>
+        <div style="display:flex;gap:6px;">
+          <button class="btn-secondary" id="tour-prev-btn" style="height:28px;" onclick="prevTourStep()">Anterior</button>
+          <button class="btn-primary" id="tour-next-btn" style="height:28px;" onclick="nextTourStep()">Siguiente</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1930,7 +2045,39 @@
         renderTelemetry();
       }
       if (currentView === 'mcp') renderMcp(false);
+      const helpSig = JSON.stringify([s.assistant_model, s.help_busy, s.help_messages, (s.models_catalog || []).length]);
+      if (helpSig !== lastHelpSig) { lastHelpSig = helpSig; renderHelpBot(); }
+      if (!tourAutoChecked) {
+        tourAutoChecked = true;
+        if (s.tour_completed === false) {
+          setTimeout(() => startTour(false), 850);
+        }
+      }
       appendLogs(s.logs);
+    }
+
+    /* ================= ROUTER & MCP SUBTABS ================= */
+    let routerSub = 'cfg';
+    function switchRouterSub(sub) {
+      routerSub = sub;
+      ['cfg', 'bench', 'tel'].forEach(k => {
+        document.getElementById('rsub-btn-' + k)?.classList.toggle('active', k === sub);
+        const pane = document.getElementById('router-pane-' + k);
+        if (pane) pane.style.display = k === sub ? 'flex' : 'none';
+      });
+      if (sub === 'tel' && window.pywebview?.api) window.pywebview.api.refresh_telemetry();
+      if (sub === 'bench') renderBenchmark();
+      if (sub === 'tel') renderTelemetry();
+    }
+
+    let mcpSub = 'list';
+    function switchMcpSub(sub) {
+      mcpSub = sub;
+      ['list', 'form'].forEach(k => {
+        document.getElementById('msub-btn-' + k)?.classList.toggle('active', k === sub);
+        const pane = document.getElementById('mcp-pane-' + k);
+        if (pane) pane.style.display = k === sub ? 'flex' : 'none';
+      });
     }
 
     /* ================= VIEW 6: ROUTER, BENCHMARK & TELEMETRY ================= */
@@ -2243,12 +2390,14 @@
       const tp = (state?.mcp_templates || [])[idx];
       if (!tp) return;
       fillMcpForm({ ...tp, targets: (state?.mcp_targets || []).map(t => t.id) });
+      switchMcpSub('form');
       showToast(`Plantilla ${tp.id} cargada`);
     }
     function editMcpServer(idx) {
       const s = (state?.mcp_servers || [])[idx];
       if (!s) return;
       fillMcpForm(s);
+      switchMcpSub('form');
     }
     function fillMcpForm(s) {
       document.getElementById('mcp-id').value = s.id || '';
@@ -2292,7 +2441,7 @@
         enabled: true,
       };
       const res = await apiCall('save_mcp_server', null, payload);
-      if (res?.ok) { showToast(`MCP '${res.server.name}' guardado`); resetMcpForm(); }
+      if (res?.ok) { showToast(`MCP '${res.server.name}' guardado`); resetMcpForm(); switchMcpSub('list'); }
       else if (res?.error) showToast(res.error);
     }
 
@@ -2482,18 +2631,202 @@
     }
     async function deleteProfile(id) { await apiCall('delete_profile', 'Perfil eliminado', id); setTimeout(openProfilesModal, 250); }
 
+    /* ================= FLOATING HELP BOT DRAWER ================= */
+    let lastHelpSig = '';
+    let lastHelpModelSig = '';
+    function toggleHelpDrawer() {
+      const el = document.getElementById('help-drawer');
+      if (!el) return;
+      const opening = !el.classList.contains('open');
+      el.classList.toggle('open', opening);
+      if (opening) {
+        renderHelpBot();
+        setTimeout(() => document.getElementById('help-prompt-input')?.focus(), 60);
+      }
+    }
+    function closeHelpDrawer() {
+      document.getElementById('help-drawer')?.classList.remove('open');
+    }
+    function renderHelpBot() {
+      const sel = document.getElementById('help-model-select');
+      const catalog = (state?.models_catalog || []).filter(m => (m.mode || m.type) !== 'embedding' && m.family !== 'Hub Alias');
+      const curModel = state?.assistant_model || state?.current_model || 'gpt-6-luna';
+      const msig = JSON.stringify([curModel, catalog.map(m => m.id)]);
+      if (sel && msig !== lastHelpModelSig) {
+        lastHelpModelSig = msig;
+        sel.innerHTML = catalog.map(m => `<option value="${esc(m.id)}" ${m.id === curModel ? 'selected' : ''}>${esc(m.id)}</option>`).join('');
+        sel.value = curModel;
+      }
+
+      const log = document.getElementById('help-chat-log');
+      if (!log) return;
+      const msgs = state?.help_messages || [];
+      const busy = !!state?.help_busy;
+      if (!msgs.length && !busy) {
+        log.innerHTML = `<div class="chat-msg"><div class="chat-msg-meta"><span>Ayuda CodeMie Hub (${esc(curModel)})</span><span>Listo</span></div><div class="chat-msg-body">Pregúntame cómo funciona cualquier pestaña, cómo usar alias/MCP, qué pasa al compartir el instalador o cómo resolver un error.</div></div>`;
+        return;
+      }
+      log.innerHTML = msgs.map(m => `
+        <div class="chat-msg ${m.role === 'user' ? 'user' : ''}">
+          <div class="chat-msg-meta">
+            <span>${m.role === 'user' ? 'Tú' : `Ayuda · ${esc(m.model || curModel)}`}</span>
+            <span>${m.latency_ms ? `${m.latency_ms}ms · ` : ''}${esc(m.ts || '')}</span>
+          </div>
+          <div class="chat-msg-body">${esc(m.text)}</div>
+        </div>`).join('') + (busy ? `<div class="chat-msg"><div class="chat-msg-meta"><span>Ayuda · ${esc(curModel)}</span><span class="dot pulse"></span></div><div class="chat-msg-body">Consultando a tu modelo CodeMie...</div></div>` : '');
+      const btn = document.getElementById('btn-help-send');
+      if (btn) btn.disabled = busy;
+      log.scrollTop = log.scrollHeight;
+    }
+    function sendQuickHelp(txt) {
+      document.getElementById('help-prompt-input').value = txt;
+      sendHelpPrompt();
+    }
+    async function sendHelpPrompt() {
+      const inp = document.getElementById('help-prompt-input');
+      const txt = (inp.value || '').trim();
+      if (!txt) return;
+      const model = document.getElementById('help-model-select')?.value || state?.assistant_model || 'gpt-6-luna';
+      inp.value = '';
+      await apiCall('ask_help_bot', null, txt, model);
+    }
+
+    /* ================= INTERACTIVE SPOTLIGHT TOUR ================= */
+    let tourAutoChecked = false;
+    let tourIdx = 0;
+    const TOUR_STEPS = [
+      {
+        view: 'apps',
+        sel: '.command-bar',
+        title: 'Barra de control rápido',
+        body: 'Elige tu modelo global predeterminado, cambia favoritos, lanza una prueba real en vivo (Probar), copia los datos del proxy o aplica Perfiles completos.',
+      },
+      {
+        view: 'apps',
+        sel: '#view-apps',
+        title: 'Aplicaciones activas',
+        body: 'Controla qué apps están abiertas, qué modelo tiene configurado cada una y pulsa Abrir o Sincronizar de forma individual o conjunta.',
+      },
+      {
+        view: 'catalog',
+        sel: '[data-view="catalog"]',
+        title: 'Catálogo e Integración con IA',
+        body: 'Activa con un interruptor cualquiera de las 12+ apps detectadas en tu equipo, o usa el Asistente IA para integrar en 1 clic herramientas nuevas.',
+      },
+      {
+        view: 'router',
+        sel: '[data-view="router"]',
+        title: 'Enrutador, Fallback, Benchmark y Tráfico',
+        body: 'Crea alias dinámicos (ej. codemie-default), configura modelos de respaldo automático si uno falla, compara velocidades en paralelo y revisa tokens.',
+      },
+      {
+        view: 'mcp',
+        sel: '[data-view="mcp"]',
+        title: 'Servidores MCP unificados',
+        body: 'Define tus servidores MCP una sola vez (o impórtalos desde tu PC) y sincronízalos entre VS Code, Grok Build/Cursor, Claude Code y OpenCode.',
+      },
+      {
+        view: 'updates',
+        sel: '[data-view="updates"]',
+        title: 'Actualizaciones automáticas (HTTPS)',
+        body: 'Quien instale tu .exe recibirá avisos cuando publiques una nueva versión en GitHub Releases y podrá auto-actualizar el Hub y el CLI en 1 clic.',
+      },
+      {
+        view: 'diag',
+        sel: '[data-view="diag"]',
+        title: 'Diagnóstico, Exportar y Backups',
+        body: 'Repara parches del proxy, exporta o importa tu configuración en JSON limpio (sin tokens) o restaura copias previas antes de cada sincronización.',
+      },
+      {
+        view: 'apps',
+        sel: '#btn-help-bot',
+        title: 'Bot de Ayuda IA y botón ? Guía',
+        body: 'Siempre que tengas dudas puedes abrir Ayuda IA para preguntar directamente al modelo CodeMie que elijas, o pulsar ? Guía arriba para repetir este recorrido.',
+      },
+    ];
+
+    function startTour(manual) {
+      if (!document.getElementById('tour-overlay')) return;
+      tourIdx = 0;
+      document.getElementById('tour-overlay').classList.add('open');
+      renderTourStep();
+    }
+    function renderTourStep() {
+      const step = TOUR_STEPS[tourIdx];
+      if (!step) return endTour(true);
+      if (step.view && currentView !== step.view) switchView(step.view);
+      setTimeout(() => {
+        const target = document.querySelector(step.sel);
+        const hl = document.getElementById('tour-highlight');
+        const bubble = document.getElementById('tour-bubble');
+        if (!target || !hl || !bubble) return;
+        const r = target.getBoundingClientRect();
+        const pad = 6;
+        const left = Math.max(8, r.left - pad);
+        const top = Math.max(8, r.top - pad);
+        const width = Math.min(window.innerWidth - left - 8, r.width + pad * 2);
+        const height = Math.min(window.innerHeight - top - 8, r.height + pad * 2);
+        hl.style.left = left + 'px';
+        hl.style.top = top + 'px';
+        hl.style.width = width + 'px';
+        hl.style.height = height + 'px';
+
+        document.getElementById('tour-step-tag').textContent = `Guía rápida · Paso ${tourIdx + 1} de ${TOUR_STEPS.length}`;
+        document.getElementById('tour-title').textContent = step.title;
+        document.getElementById('tour-body').textContent = step.body;
+        document.getElementById('tour-prev-btn').disabled = tourIdx === 0;
+        document.getElementById('tour-next-btn').textContent = tourIdx === TOUR_STEPS.length - 1 ? 'Finalizar' : 'Siguiente';
+
+        const bw = 345, bh = 190;
+        let bTop = r.bottom + 14;
+        let bLeft = r.left;
+        if (bTop + bh > window.innerHeight - 16) {
+          bTop = Math.max(16, r.top - bh - 14);
+        }
+        if (bTop < 16 || r.height > window.innerHeight * 0.55) {
+          bTop = Math.min(window.innerHeight - bh - 24, Math.max(76, r.top + 28));
+          bLeft = r.right + 16;
+          if (bLeft + bw > window.innerWidth - 16) bLeft = Math.max(16, window.innerWidth - bw - 28);
+        } else {
+          bLeft = Math.min(Math.max(16, bLeft), window.innerWidth - bw - 16);
+        }
+        bubble.style.top = Math.round(bTop) + 'px';
+        bubble.style.left = Math.round(bLeft) + 'px';
+      }, 60);
+    }
+    function nextTourStep() {
+      if (tourIdx >= TOUR_STEPS.length - 1) endTour(true);
+      else { tourIdx++; renderTourStep(); }
+    }
+    function prevTourStep() {
+      if (tourIdx > 0) { tourIdx--; renderTourStep(); }
+    }
+    function endTour(saveFlag) {
+      document.getElementById('tour-overlay')?.classList.remove('open');
+      if (saveFlag && window.pywebview?.api) {
+        window.pywebview.api.set_tour_completed(true);
+      }
+    }
+    window.addEventListener('resize', () => {
+      if (document.getElementById('tour-overlay')?.classList.contains('open')) renderTourStep();
+    });
+
     document.addEventListener('keydown', e => {
       const cmdkOpen = document.getElementById('cmdk-modal').classList.contains('open');
       const modalOpen = document.getElementById('model-modal').classList.contains('open');
+      const tourOpen = document.getElementById('tour-overlay').classList.contains('open');
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         closeModelModal();
         closeProfilesModal();
+        closeHelpDrawer();
         openCmdPalette();
       } else if (e.key === 'Escape') {
+        if (tourOpen) endTour(true);
         closeCmdPalette();
         closeModelModal();
         closeProfilesModal();
+        closeHelpDrawer();
       } else if (cmdkOpen && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && cmdkItems.length) {
         e.preventDefault();
         const delta = e.key === 'ArrowDown' ? 1 : -1;

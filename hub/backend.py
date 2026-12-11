@@ -46,7 +46,7 @@ from hub.registry import (
 )
 from hub.sync_engine import list_backups, restore_backup, sync_app_now
 from hub.updaters import build_initial_update_items, check_all_updates
-from hub.ai_assistant import ask_integration_assistant, benchmark_models, test_model_live
+from hub.ai_assistant import ask_help_bot, ask_integration_assistant, benchmark_models, test_model_live
 from hub.proxy_router import (
     clear_telemetry as _clear_telemetry_log,
     is_router_plugin_installed,
@@ -69,6 +69,7 @@ class HubBackend:
         self._theme = prefs["theme"]
         self._pinned_models = prefs["pinned_models"]
         self._assistant_model = prefs["assistant_model"]
+        self._tour_completed = prefs["tour_completed"]
 
         self._registry = UserRegistry(BASE_DIR)
         self._current_model = self._load_saved_model()
@@ -86,6 +87,8 @@ class HubBackend:
         self._backups_cache = list_backups()
         self._ai_messages = []
         self._ai_busy = False
+        self._help_messages = []
+        self._help_busy = False
         self._model_test_result = None
 
         self._mcp = McpManager(BASE_DIR)
@@ -145,6 +148,7 @@ class HubBackend:
             "theme": "dark",
             "pinned_models": list(default_pins),
             "assistant_model": "gpt-6-luna",
+            "tour_completed": False,
         }
         try:
             p = self._prefs_file()
@@ -161,6 +165,8 @@ class HubBackend:
                 am = str(raw.get("assistant_model", "")).strip()
                 if am:
                     prefs["assistant_model"] = am
+                if "tour_completed" in raw:
+                    prefs["tour_completed"] = bool(raw["tour_completed"])
         except Exception:
             pass
         return prefs
@@ -173,6 +179,7 @@ class HubBackend:
                         "theme": self._theme,
                         "pinned_models": self._pinned_models,
                         "assistant_model": self._assistant_model,
+                        "tour_completed": bool(self._tour_completed),
                     },
                     f,
                     indent=2,
@@ -320,6 +327,7 @@ class HubBackend:
                 "hub_installer_url": self._hub_installer_url,
                 "bg_subproc_mode": "0 subprocesos en reposo",
                 "theme": self._theme,
+                "tour_completed": bool(self._tour_completed),
                 "pinned_models": list(self._pinned_models),
                 "assistant_model": self._assistant_model,
                 "current_model": self._current_model,
@@ -331,6 +339,8 @@ class HubBackend:
                 "backups": list(self._backups_cache),
                 "ai_messages": list(self._ai_messages),
                 "ai_busy": self._ai_busy,
+                "help_messages": list(self._help_messages),
+                "help_busy": self._help_busy,
                 "model_test_result": self._model_test_result,
                 "router_config": dict(self._router_cfg),
                 "router_plugin_installed": bool(self._router_plugin_installed),
@@ -490,6 +500,74 @@ class HubBackend:
     def clear_ai_chat(self):
         with self._lock:
             self._ai_messages = []
+        return True
+
+    def set_tour_completed(self, done=True):
+        self._tour_completed = bool(done)
+        self._save_prefs()
+        return True
+
+    def ask_help_bot(self, prompt, model_id=None):
+        text = str(prompt or "").strip()
+        if not text or self._help_busy:
+            return False
+        chosen_model = str(model_id or self._assistant_model or self._current_model or "gpt-6-luna").strip()
+        if chosen_model != self._assistant_model:
+            self._assistant_model = chosen_model
+            self._save_prefs()
+
+        with self._lock:
+            self._help_busy = True
+            self._help_messages.append({
+                "role": "user",
+                "text": text,
+                "ts": time.strftime("%H:%M:%S"),
+            })
+            hist_snapshot = list(self._help_messages[:-1])
+            rt_ctx = {
+                "hub_version": HUB_VERSION,
+                "proxy_running": self._proxy_running,
+                "proxy_latency_ms": self._proxy_latency_ms,
+                "proxy_model_count": self._proxy_model_count,
+                "auth_info": self._auth_info,
+                "current_model": self._current_model,
+                "router_plugin_installed": self._router_plugin_installed,
+                "active_apps": [a.get("name", "") for a in self._registry.get_active_apps()],
+                "mcp_count": len(self._mcp.get_servers()),
+                "telemetry_errors": self._telemetry_cache.get("error_count", 0),
+            }
+
+        def _worker():
+            try:
+                res = ask_help_bot(hist_snapshot, text, chosen_model, rt_ctx)
+                with self._lock:
+                    if res["ok"]:
+                        self._help_messages.append({
+                            "role": "assistant",
+                            "text": res["reply"],
+                            "model": res["model"],
+                            "latency_ms": res["latency_ms"],
+                            "ts": time.strftime("%H:%M:%S"),
+                        })
+                    else:
+                        self._help_messages.append({
+                            "role": "assistant",
+                            "text": f"No se pudo consultar al modelo {chosen_model}: {res['error']}",
+                            "model": chosen_model,
+                            "error": True,
+                            "ts": time.strftime("%H:%M:%S"),
+                        })
+                    if len(self._help_messages) > 40:
+                        self._help_messages = self._help_messages[-30:]
+            finally:
+                self._help_busy = False
+
+        threading.Thread(target=_worker, daemon=True).start()
+        return True
+
+    def clear_help_chat(self):
+        with self._lock:
+            self._help_messages = []
         return True
 
     def test_model(self, model_id=None):

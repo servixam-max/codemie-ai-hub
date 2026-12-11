@@ -176,16 +176,23 @@ BUILTIN_APP_CATALOG = [
     },
     {
         "id": "cursor",
-        "name": "Cursor IDE",
+        "name": "Grok Build (ex-Cursor)",
         "badge": "IDE",
         "category": "IDE",
         "protocol": "openai",
-        "desc": "Editor AI con endpoint OpenAI personalizado en settings.json y ~/.cursor/.env.",
+        "desc": "Grok Build CLI conecta directo a :4001 (.grok/config.toml). En Cursor Desktop usa Continue.dev o Cline (su chat nativo pasa por nube).",
         "sync_mode": "script",
         "sync_script": "sync_cursor_configs.mjs",
-        "desktop_exe": os.path.expandvars(r"%LOCALAPPDATA%\Programs\cursor\Cursor.exe"),
-        "cli_cmd": "cursor",
-        "process_names": ["cursor.exe"],
+        "desktop_exe": next(
+            (p for p in [
+                os.path.expandvars(r"%LOCALAPPDATA%\Programs\Grok Build\Grok Build.exe"),
+                os.path.expandvars(r"%LOCALAPPDATA%\Programs\grok-build\Grok Build.exe"),
+                os.path.expandvars(r"%LOCALAPPDATA%\Programs\cursor\Cursor.exe"),
+            ] if os.path.exists(p)),
+            os.path.expandvars(r"%LOCALAPPDATA%\Programs\cursor\Cursor.exe"),
+        ),
+        "cli_cmd": "grok" if shutil.which("grok") else "cursor",
+        "process_names": ["grok build.exe", "grok-build.exe", "grok.exe", "cursor.exe"],
         "can_restart": True,
     },
     {
@@ -528,6 +535,18 @@ def is_app_installed(app):
             return True
     if "desktop_uri" in app:
         return True
+    if aid == "cursor":
+        for p in (
+            os.path.join(home, ".grok", "bin", "grok.exe"),
+            os.path.join(home, ".grok", "config.toml"),
+            os.path.expandvars(r"%LOCALAPPDATA%\Programs\Grok Build\Grok Build.exe"),
+            os.path.expandvars(r"%LOCALAPPDATA%\Programs\grok-build\Grok Build.exe"),
+            os.path.expandvars(r"%LOCALAPPDATA%\Programs\cursor\Cursor.exe"),
+        ):
+            if os.path.exists(p):
+                return True
+        if shutil.which("grok") or shutil.which("cursor"):
+            return True
     if aid == "continue_dev" and os.path.exists(os.path.join(home, ".continue")):
         return True
     if aid == "cline_roo":
@@ -559,7 +578,11 @@ def resolve_app_config_dir(app):
         "deepseek_harness": [os.path.join(home, ".dsh", "profiles", "desktop"), os.path.join(home, ".dsh")],
         "claude": [os.path.join(home, ".claude")],
         "vscode": [os.path.join(home, ".codemie")],
-        "cursor": [os.path.join(roaming, "Cursor", "User"), os.path.join(home, ".cursor")],
+        "cursor": [
+            os.path.join(roaming, "Cursor", "User"),
+            os.path.join(home, ".grok"),
+            os.path.join(home, ".cursor"),
+        ],
         "claudecode": [os.path.join(home, ".claude")],
         "codex": [os.path.join(home, ".codex")],
         "aider": [os.path.join(home, ".aider"), home],
@@ -640,10 +663,22 @@ def read_app_configured_model(app_or_id, base_dir=""):
                 return str(cfg.get("profiles", {}).get(prof, {}).get("model", "")).strip() or None
 
         elif aid == "cursor":
+            grok_toml = os.path.join(home, ".grok", "config.toml")
+            if os.path.exists(grok_toml):
+                with open(grok_toml, "r", encoding="utf-8") as f:
+                    raw_toml = f.read()
+                sec_m = re.search(r"(?ims)^\[model\.codemie\]\s*(.*?)(?=^\[|\Z)", raw_toml)
+                search_src = sec_m.group(1) if sec_m else raw_toml
+                gm = re.search(r'^model\s*=\s*["\']([^"\']+)["\']', search_src, re.MULTILINE)
+                if gm:
+                    return gm.group(1).strip()
             p = os.path.join(roaming, "Cursor", "User", "settings.json")
             if os.path.exists(p):
                 with open(p, "r", encoding="utf-8") as f:
-                    return str(json.load(f).get("cursor.chat.defaultModel", "")).strip() or None
+                    m_cur = str(json.load(f).get("cursor.chat.defaultModel", "")).strip()
+                if m_cur:
+                    return m_cur
+            return None
 
         elif aid == "claudecode":
             p = os.path.join(home, ".claude", ".env")
@@ -761,18 +796,29 @@ def detect_local_versions():
         if v:
             versions[key] = v
 
-    # Cursor IDE
-    cursor_pkg = os.path.join(local_app, "Programs", "cursor", "resources", "app", "package.json")
-    if os.path.exists(cursor_pkg):
-        try:
-            with open(cursor_pkg, "r", encoding="utf-8") as f:
-                versions["cursor"] = str(json.load(f).get("version", "")).strip()
-        except Exception:
-            pass
+    # Grok Build (ex-Cursor)
+    for pkg_p in [
+        os.path.join(local_app, "Programs", "Grok Build", "resources", "app", "package.json"),
+        os.path.join(local_app, "Programs", "grok-build", "resources", "app", "package.json"),
+        os.path.join(local_app, "Programs", "cursor", "resources", "app", "package.json"),
+    ]:
+        if os.path.exists(pkg_p):
+            try:
+                with open(pkg_p, "r", encoding="utf-8") as f:
+                    versions["cursor"] = str(json.load(f).get("version", "")).strip()
+                break
+            except Exception:
+                pass
     if "cursor" not in versions:
-        v = get_pe_file_version(os.path.join(local_app, "Programs", "cursor", "Cursor.exe"))
-        if v:
-            versions["cursor"] = v
+        for exe_p in [
+            os.path.join(local_app, "Programs", "Grok Build", "Grok Build.exe"),
+            os.path.join(local_app, "Programs", "grok-build", "Grok Build.exe"),
+            os.path.join(local_app, "Programs", "cursor", "Cursor.exe"),
+        ]:
+            v = get_pe_file_version(exe_p)
+            if v:
+                versions["cursor"] = v
+                break
 
     # Hermes Agent & Desktop
     try:

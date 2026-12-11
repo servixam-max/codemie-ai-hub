@@ -1,14 +1,12 @@
-# CodeMie AI Hub v6.0
+# CodeMie AI Hub v6.1
 
 Suite modular de escritorio para Windows (Edge WebView2 + bandeja del sistema + Guardián 24/7 con **0 subprocesos en reposo**) que mantiene activo el proxy local de CodeMie (`http://127.0.0.1:4001`) y gestiona modelos, enrutamiento, MCPs y configuraciones en cualquier herramienta compatible.
 
-### Novedades de la versión 6.0
-- **Enrutador Proxy v6 (Alias dinámicos + Fallback automático)**: define alias como `codemie-default`, `codemie-fast` o `codemie-code` para cambiar modelos al instante sin editar tus apps, con reintento automático quitando `reasoning_effort` no soportado y cadena de modelos de respaldo ante errores `429`/`5xx`.
-- **Monitor ligero de tráfico, latencia y tokens**: historial reciente de peticiones sobre `:4001`, latencia media/P95, tokens de entrada/salida y errores en `~/.codemie/hub-telemetry.jsonl`.
-- **Comparador / Benchmark paralelo de modelos**: lanza la misma prueba simultánea contra 2–6 modelos CodeMie para medir latencia real y tokens/s antes de elegirlos.
-- **Gestor unificado de servidores MCP**: configura un servidor MCP una sola vez (plantillas rápidas o importación desde tu PC) y sincronízalo en **VS Code**, **Cursor**, **Claude Code CLI**, **OpenCode**, **Claude Desktop** y **Windsurf** sin sobrescribir tus entradas previas.
-- **Paleta rápida `Ctrl+K`, menú rápido en bandeja, exportación/importación y alertas SSO**: salta entre acciones/modelos/apps por teclado, cambia modelo o perfil desde el icono de bandeja, exporta/importa tu configuración en JSON limpio y recibe avisos antes de que caduque tu sesión SSO.
-- **Catálogo de 12+ aplicaciones + Asistente IA CodeMie + Actualizador HTTPS**: incluye detección automática, apps personalizadas en `user_apps.json`, feeds HTTPS oficiales y backups automáticos.
+### Novedades de la versión 6.1
+- **Guía interactiva de primer inicio + Bot de Ayuda IA flotante**: recorrido paso a paso con bocadillos explicativos en todas las pestañas (replayable desde **? Guía**) y asistente lateral conectado a tu modelo CodeMie elegido para resolver dudas sobre el Hub al instante.
+- **Interfaz más limpia por subpestañas**: vistas **Enrutador & Test** y **Servidores MCP** organizadas por subpestañas enfocadas y barra lateral agrupada (*Principal*, *Avanzado*, *Sistema*).
+- **Soporte dual Grok Build CLI / Cursor**: configuración TOML real (`[models]` / `[model.codemie]`) en `~/.grok/config.toml` junto con compatibilidad clásica.
+- **Enrutador Proxy v6 (Alias dinámicos + Fallback automático)**, **Monitor de tráfico/tokens**, **Benchmark paralelo**, **Gestor unificado MCP**, **Paleta `Ctrl+K`**, **Menú rápido en bandeja**, **Exportar/Importar JSON**, **Auto-actualización 1 clic vía GitHub Releases** y **Avisos proactivos SSO**.
 
 ---
 
@@ -44,7 +42,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m PyInstaller --noconfirm --clean CodeMie-AI-Hub.spec
 
 # 4. Empaquetar payload + ZIP portátil y compilar instalador autocontenido
-.\.venv\Scripts\python.exe scripts\package_release.py --version v6.0.0
+.\.venv\Scripts\python.exe scripts\package_release.py --version v6.1.0
 .\.venv\Scripts\python.exe -m PyInstaller --noconfirm --clean Instalador-CodeMie-AI-Hub.spec
 ```
 
@@ -61,8 +59,8 @@ Para instalar directamente en el sistema desde el código local:
 El workflow [release.yml](./.github/workflows/release.yml) compila y adjunta automáticamente `Instalador-CodeMie-AI-Hub-<tag>.exe` y `CodeMie-AI-Hub-<tag>-Windows.zip` al crear una etiqueta `v*`:
 
 ```powershell
-git tag -a v6.0.1 -m "CodeMie AI Hub v6.0.1"
-git push origin v6.0.1
+git tag -a v6.1.1 -m "CodeMie AI Hub v6.1.1"
+git push origin v6.1.1
 ```
 
 ## Estructura modular

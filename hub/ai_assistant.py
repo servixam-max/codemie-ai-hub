@@ -247,3 +247,66 @@ def benchmark_models(model_ids, prompt=None):
         "timestamp": time.strftime("%H:%M:%S"),
         "results": results,
     }
+
+
+def ask_help_bot(history, user_message, model_id, runtime_context):
+    """Bot de ayuda contextual integrado para explicar funciones, fallos o flujos de CodeMie AI Hub."""
+    target_model = str(model_id or "gpt-6-luna").strip()
+    ctx = runtime_context if isinstance(runtime_context, dict) else {}
+
+    system_prompt = (
+        "Eres el Asistente de Ayuda integrado dentro de CodeMie AI Hub (Windows, Edge WebView2).\n"
+        "Tu misión es resolver dudas de cualquier usuario sobre cómo usar el Hub, qué hace cada sección y cómo diagnosticar problemas.\n\n"
+        "Mapa completo del Hub v6.1:\n"
+        "- Barra superior: muestra el modelo predeterminado global, favoritos rápidos, 'Probar' (latencia real), 'Proxy' (copia URLs y clave codemie-proxy), 'Perfiles' (presets multi-app), 'Sincronizar Apps', 'Buscar Ctrl+K', '? Guía' (tutorial paso a paso) y 'Ayuda IA' (este panel).\n"
+        "- Aplicaciones: muestra apps activas, su estado (Abierta/Lista), su modelo individual y botones Abrir, Sincronizar, Carpeta y Reiniciar.\n"
+        "- Catálogo & IA: activa apps del catálogo oficial (OpenCode, Hermes, DeepSeek Harness, Claude Desktop, VS Code, Grok Build ex-Cursor, Claude Code CLI, Codex CLI, Aider, Continue.dev, Windsurf, Cline/Roo) o crea apps personalizadas con IA.\n"
+        "- Grok Build (ex-Cursor): Grok Build CLI (.grok/config.toml) conecta directo al proxy local :4001; Cursor Desktop nativo enruta por nube, por lo que dentro de Cursor Desktop se recomienda usar Continue.dev o Cline para proxy local.\n"
+        "- Enrutador & Test: subpestañas 'Alias y Fallback' (alias dinámicos como codemie-default -> @active y cadena fallback ante errores 429/5xx), 'Benchmark' (comparativa paralela) y 'Tráfico y Tokens' (telemetría ~/.codemie/hub-telemetry.jsonl).\n"
+        "- Servidores MCP: define servidores stdio o http una vez y sincronízalos sin borrar tus configuraciones previas en VS Code, Grok Build/Cursor, Claude Code, OpenCode, Claude Desktop y Windsurf.\n"
+        "- Actualizaciones: consulta feeds HTTPS oficiales y GitHub Releases. Si compartes el instalador o ZIP con otro usuario, el Hub comprueba GitHub Releases automáticamente y permite actualizar el propio Hub en 1 clic sin volver a descargar nada manualmente.\n"
+        "- Diagnóstico y Backups: auditoría de Node, Proxy :4001, SSO y parches; Exportar/Importar JSON limpio (sin tokens) para compartir/migrar; restauración en 1 clic de copias previas.\n"
+        "- Bandeja del sistema: al minimizar o cerrar, el Guardián 24/7 queda en segundo plano con submenús de Modelo rápido, Perfiles y Renovar SSO.\n\n"
+        "Estado actual de este equipo:\n"
+        f"- Versión Hub: {ctx.get('hub_version', '6.1.0')} | Proxy :4001: {'Activo' if ctx.get('proxy_running') else 'Detenido'} ({ctx.get('proxy_latency_ms', 0)}ms, {ctx.get('proxy_model_count', 0)} modelos)\n"
+        f"- SSO: {ctx.get('auth_info', '?')} | Modelo Hub: {ctx.get('current_model', '?')}\n"
+        f"- Plugin Enrutador v6: {'Instalado' if ctx.get('router_plugin_installed') else 'Pendiente'}\n"
+        f"- Apps activas: {', '.join(ctx.get('active_apps', []))}\n"
+        f"- Servidores MCP en Hub: {ctx.get('mcp_count', 0)} | Errores recientes telemetría: {ctx.get('telemetry_errors', 0)}\n\n"
+        "Reglas: responde SIEMPRE en español claro, amigable y conciso (3-6 líneas o viñetas prácticas). Nunca inventes rutas ni funciones inexistentes."
+    )
+
+    msgs = [{"role": "system", "content": system_prompt}]
+    for h in (history or [])[-8:]:
+        role = h.get("role")
+        content = str(h.get("text") or "").strip()
+        if role in ("user", "assistant") and content:
+            msgs.append({"role": role, "content": content})
+    msgs.append({"role": "user", "content": str(user_message or "").strip()})
+
+    payload = {
+        "model": target_model,
+        "messages": msgs,
+        "max_tokens": 1400,
+        "temperature": 0.25,
+    }
+    try:
+        status, data, ms = http_post_json(
+            PROXY_CHAT_URL,
+            payload,
+            headers=PROXY_HEADERS,
+            timeout=45.0,
+            bypass_proxy=True,
+        )
+        choices = data.get("choices") or []
+        reply = ""
+        if choices and isinstance(choices[0], dict):
+            reply = str((choices[0].get("message") or {}).get("content") or "").strip()
+        if status != 200 or not reply:
+            return {"ok": False, "model": target_model, "latency_ms": ms, "reply": "", "error": f"Respuesta inesperada ({status})"}
+        return {"ok": True, "model": target_model, "latency_ms": ms, "reply": reply, "error": ""}
+    except urllib.error.HTTPError as he:
+        err_body = he.read().decode("utf-8", errors="replace")[:240]
+        return {"ok": False, "model": target_model, "latency_ms": 0, "reply": "", "error": f"HTTP {he.code}: {err_body}"}
+    except Exception as e:
+        return {"ok": False, "model": target_model, "latency_ms": 0, "reply": "", "error": str(e)}

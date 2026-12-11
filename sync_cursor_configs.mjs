@@ -3,7 +3,7 @@ import path from 'path';
 import os from 'os';
 
 console.log('======================================================================');
-console.log('    Sincronizador: Cursor IDE + CodeMie');
+console.log('    Sincronizador: Grok Build (ex-Cursor) + CodeMie');
 console.log('======================================================================\n');
 
 const home = os.homedir();
@@ -125,12 +125,52 @@ con.close()
     }
   }
 
+  // Actualizar también ~/.grok/config.toml si Grok Build CLI está presente o ya existe .grok
+  const grokDir = path.join(home, '.grok');
+  const grokToml = path.join(grokDir, 'config.toml');
+  const hasGrokBin = fs.existsSync(path.join(grokDir, 'bin')) || fs.existsSync(grokToml);
+  if (hasGrokBin) {
+    let tomlRaw = fs.existsSync(grokToml) ? fs.readFileSync(grokToml, 'utf-8') : '';
+    const keptLines = [];
+    let curSection = '';
+    for (const line of tomlRaw.split(/\r?\n/)) {
+      const secMatch = line.match(/^\s*\[([^\]]+)\]\s*$/);
+      if (secMatch) {
+        curSection = secMatch[1].trim().toLowerCase();
+        if (curSection === 'models' || curSection === 'model.codemie') continue;
+        keptLines.push(line);
+        continue;
+      }
+      if (curSection === 'models' || curSection === 'model.codemie') continue;
+      if (!curSection && /^(?:model|base_url|api_key)\s*=/.test(line.trim())) continue;
+      keptLines.push(line);
+    }
+    const restToml = keptLines.join('\n').trim();
+
+    const codemieSections = [
+      '[models]',
+      'default = "codemie"',
+      '',
+      '[model.codemie]',
+      `model = "${targetModel}"`,
+      `base_url = "${targetProxyUrl}"`,
+      'api_key = "codemie-proxy"',
+      'name = "CodeMie Proxy"',
+    ].join('\n');
+
+    const finalToml = restToml ? `${codemieSections}\n\n${restToml}\n` : `${codemieSections}\n`;
+    fs.writeFileSync(grokToml, finalToml, 'utf-8');
+    console.log('✓ Configurado Grok Build CLI TOML ([models] + [model.codemie]):', grokToml);
+  } else {
+    console.log('ℹ Nota Cursor Desktop: su chat nativo enruta por nube (api2.cursor.sh); para 127.0.0.1:4001 usa Grok Build CLI (~/.grok) o Continue.dev/Cline dentro del editor.');
+  }
+
   console.log('\n======================================================================');
-  console.log('✨ Cursor IDE sincronizado con éxito.');
+  console.log('✨ Grok Build (ex-Cursor) sincronizado con éxito.');
   console.log('   Endpoint OpenAI compatible:', targetProxyUrl);
   console.log('   Modelo activo:', targetModel);
   console.log('======================================================================\n');
 } catch (err) {
-  console.error('Error sincronizando Cursor:', err.message);
+  console.error('Error sincronizando Grok Build (ex-Cursor):', err.message);
   process.exit(1);
 }
