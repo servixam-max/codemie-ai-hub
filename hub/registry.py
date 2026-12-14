@@ -175,27 +175,6 @@ BUILTIN_APP_CATALOG = [
         "core": True,
     },
     {
-        "id": "cursor",
-        "name": "Grok Build (ex-Cursor)",
-        "badge": "IDE",
-        "category": "IDE",
-        "protocol": "openai",
-        "desc": "Grok Build CLI conecta directo a :4001 (.grok/config.toml). En Cursor Desktop usa Continue.dev o Cline (su chat nativo pasa por nube).",
-        "sync_mode": "script",
-        "sync_script": "sync_cursor_configs.mjs",
-        "desktop_exe": next(
-            (p for p in [
-                os.path.expandvars(r"%LOCALAPPDATA%\Programs\Grok Build\Grok Build.exe"),
-                os.path.expandvars(r"%LOCALAPPDATA%\Programs\grok-build\Grok Build.exe"),
-                os.path.expandvars(r"%LOCALAPPDATA%\Programs\cursor\Cursor.exe"),
-            ] if os.path.exists(p)),
-            os.path.expandvars(r"%LOCALAPPDATA%\Programs\cursor\Cursor.exe"),
-        ),
-        "cli_cmd": "grok" if shutil.which("grok") else "cursor",
-        "process_names": ["grok build.exe", "grok-build.exe", "grok.exe", "cursor.exe"],
-        "can_restart": True,
-    },
-    {
         "id": "claudecode",
         "name": "Claude Code CLI",
         "badge": "CLI",
@@ -234,42 +213,6 @@ BUILTIN_APP_CATALOG = [
         "process_names": ["aider.exe"],
         "can_restart": False,
     },
-    {
-        "id": "continue_dev",
-        "name": "Continue.dev",
-        "badge": "IDE",
-        "category": "IDE",
-        "protocol": "openai",
-        "desc": "Extensión open-source para VS Code / JetBrains vía ~/.continue/config.yaml.",
-        "sync_mode": "continue_yaml",
-        "config_path": os.path.join(os.path.expanduser("~"), ".continue", "config.yaml"),
-        "process_names": [],
-        "can_restart": False,
-    },
-    {
-        "id": "windsurf",
-        "name": "Windsurf IDE",
-        "badge": "IDE",
-        "category": "IDE",
-        "protocol": "openai",
-        "desc": "IDE agéntico conectado al proxy local mediante settings.json y .env.",
-        "sync_mode": "windsurf_json",
-        "desktop_exe": os.path.expandvars(r"%LOCALAPPDATA%\Programs\Windsurf\Windsurf.exe"),
-        "cli_cmd": "windsurf",
-        "process_names": ["windsurf.exe"],
-        "can_restart": True,
-    },
-    {
-        "id": "cline_roo",
-        "name": "Cline / Roo Code",
-        "badge": "IDE",
-        "category": "IDE",
-        "protocol": "openai",
-        "desc": "Extensiones autónomas de VS Code con guía rápida y referencia de proxy.",
-        "sync_mode": "manual_copy",
-        "process_names": [],
-        "can_restart": False,
-    },
 ]
 
 DEFAULT_PROFILES = [
@@ -297,7 +240,7 @@ DEFAULT_PROFILES = [
 
 
 class UserRegistry:
-    """Gestiona qué apps del catálogo están activas, apps personalizadas y perfiles."""
+    """Gestiona qué apps nativas del catálogo están activas y los perfiles multi-modelo."""
 
     def __init__(self, base_dir=BASE_DIR):
         self._lock = threading.Lock()
@@ -307,18 +250,21 @@ class UserRegistry:
         self._custom_profiles = []
         self._load()
 
+    def _valid_builtin_ids(self):
+        return {a["id"] for a in BUILTIN_APP_CATALOG}
+
     def _load(self):
         if not os.path.exists(self._file):
             return
         try:
             with open(self._file, "r", encoding="utf-8") as f:
                 data = json.load(f)
+            valid = self._valid_builtin_ids()
             act = data.get("active_ids")
-            if isinstance(act, list) and act:
-                self._active_ids = [str(x).strip() for x in act if str(x).strip()]
-            cust = data.get("custom_apps")
-            if isinstance(cust, list):
-                self._custom_apps = [c for c in cust if isinstance(c, dict) and c.get("id")]
+            if isinstance(act, list):
+                filtered = [str(x).strip() for x in act if str(x).strip() in valid]
+                self._active_ids = filtered if filtered else list(DEFAULT_ACTIVE_APP_IDS)
+            self._custom_apps = []
             profs = data.get("profiles")
             if isinstance(profs, list):
                 self._custom_profiles = [p for p in profs if isinstance(p, dict) and p.get("id")]
@@ -329,7 +275,6 @@ class UserRegistry:
         with self._lock:
             payload = {
                 "active_ids": self._active_ids,
-                "custom_apps": self._custom_apps,
                 "profiles": self._custom_profiles,
                 "updatedAt": time.strftime("%Y-%m-%d %H:%M:%S"),
             }
@@ -341,9 +286,7 @@ class UserRegistry:
 
     def get_all_apps(self):
         with self._lock:
-            builtins = [dict(a, is_custom=False) for a in BUILTIN_APP_CATALOG]
-            customs = [dict(a, is_custom=True) for a in self._custom_apps]
-            return builtins + customs
+            return [dict(a, is_custom=False) for a in BUILTIN_APP_CATALOG]
 
     def get_active_ids(self):
         with self._lock:
@@ -352,11 +295,7 @@ class UserRegistry:
     def get_active_apps(self):
         all_map = {a["id"]: a for a in self.get_all_apps()}
         with self._lock:
-            out = []
-            for aid in self._active_ids:
-                if aid in all_map:
-                    out.append(all_map[aid])
-            return out
+            return [all_map[aid] for aid in self._active_ids if aid in all_map]
 
     def get_app(self, app_id):
         for a in self.get_all_apps():
@@ -376,79 +315,6 @@ class UserRegistry:
                     self._active_ids.remove(app_id)
         self._save()
         return True
-
-    def upsert_custom_app(self, raw):
-        name = str(raw.get("name", "")).strip()
-        if not name:
-            raise ValueError("El nombre de la aplicación es obligatorio.")
-        raw_id = str(raw.get("id", "")).strip() or name
-        slug = re.sub(r"[^a-z0-9_-]+", "-", raw_id.lower()).strip("-") or f"custom-{int(time.time())}"
-        if any(b["id"] == slug for b in BUILTIN_APP_CATALOG):
-            slug = f"{slug}-custom"
-
-        badge = str(raw.get("badge", "Desktop")).strip()
-        if badge not in ("Desktop", "IDE", "CLI"):
-            badge = "Desktop"
-        protocol = "anthropic" if str(raw.get("protocol", "")).lower() == "anthropic" else "openai"
-        fmt = str(raw.get("config_format", "launch_env")).strip().lower()
-        if fmt not in ("launch_env", "env", "json", "yaml", "toml"):
-            fmt = "launch_env"
-
-        launch_cmd = str(raw.get("launch_cmd", "")).strip()
-        proc_names = []
-        if launch_cmd.lower().endswith(".exe"):
-            proc_names.append(os.path.basename(launch_cmd).lower())
-
-        app_obj = {
-            "id": slug,
-            "name": name,
-            "badge": badge,
-            "category": badge,
-            "protocol": protocol,
-            "desc": str(raw.get("desc", "")).strip() or f"Integración personalizada ({protocol.upper()}) vía proxy local 4001.",
-            "sync_mode": "declarative",
-            "launch_cmd": launch_cmd,
-            "config_format": fmt,
-            "config_path": str(raw.get("config_path", "")).strip(),
-            "base_url_key": str(raw.get("base_url_key", "")).strip() or ("ANTHROPIC_BASE_URL" if protocol == "anthropic" else "OPENAI_BASE_URL"),
-            "api_key_key": str(raw.get("api_key_key", "")).strip() or ("ANTHROPIC_API_KEY" if protocol == "anthropic" else "OPENAI_API_KEY"),
-            "model_key": str(raw.get("model_key", "")).strip() or "model",
-            "saved_model": str(raw.get("saved_model", "")).strip(),
-            "process_names": proc_names,
-            "can_restart": bool(proc_names),
-            "is_custom": True,
-        }
-
-        with self._lock:
-            self._custom_apps = [c for c in self._custom_apps if c.get("id") != slug]
-            self._custom_apps.append(app_obj)
-            if slug not in self._active_ids:
-                self._active_ids.append(slug)
-        self._save()
-        return app_obj
-
-    def update_custom_saved_model(self, app_id, model_id):
-        changed = False
-        with self._lock:
-            for c in self._custom_apps:
-                if c.get("id") == app_id:
-                    c["saved_model"] = model_id
-                    changed = True
-                    break
-        if changed:
-            self._save()
-        return changed
-
-    def delete_custom_app(self, app_id):
-        with self._lock:
-            before = len(self._custom_apps)
-            self._custom_apps = [c for c in self._custom_apps if c.get("id") != app_id]
-            if app_id in self._active_ids:
-                self._active_ids.remove(app_id)
-            deleted = len(self._custom_apps) < before
-        if deleted:
-            self._save()
-        return deleted
 
     def get_profiles(self):
         with self._lock:
@@ -493,20 +359,19 @@ class UserRegistry:
         with self._lock:
             return {
                 "active_ids": list(self._active_ids),
-                "custom_apps": [dict(c) for c in self._custom_apps],
                 "custom_profiles": [dict(p) for p in self._custom_profiles],
             }
 
     def import_state(self, data):
         if not isinstance(data, dict):
             return
+        valid = self._valid_builtin_ids()
         with self._lock:
             act = data.get("active_ids")
-            if isinstance(act, list) and act:
-                self._active_ids = [str(x).strip() for x in act if str(x).strip()]
-            cust = data.get("custom_apps")
-            if isinstance(cust, list):
-                self._custom_apps = [dict(c, is_custom=True) for c in cust if isinstance(c, dict) and c.get("id") and c.get("name")]
+            if isinstance(act, list):
+                filtered = [str(x).strip() for x in act if str(x).strip() in valid]
+                self._active_ids = filtered if filtered else list(DEFAULT_ACTIVE_APP_IDS)
+            self._custom_apps = []
             profs = data.get("custom_profiles")
             if isinstance(profs, list):
                 self._custom_profiles = [dict(p, builtin=False) for p in profs if isinstance(p, dict) and p.get("id") and p.get("name")]
@@ -524,53 +389,18 @@ def is_app_installed(app):
     cli_cmd = app.get("cli_cmd")
     if cli_cmd and shutil.which(cli_cmd):
         return True
-    launch_cmd = app.get("launch_cmd")
-    if launch_cmd:
-        exp = os.path.expandvars(launch_cmd)
-        if os.path.exists(exp) or shutil.which(launch_cmd.split()[0]):
-            return True
-    home = os.path.expanduser("~")
     if aid == "claude":
         if os.path.exists(os.path.expandvars(r"%LOCALAPPDATA%\Claude-3p")) or os.path.exists(os.path.expandvars(r"%APPDATA%\Claude")):
             return True
     if "desktop_uri" in app:
         return True
-    if aid == "cursor":
-        for p in (
-            os.path.join(home, ".grok", "bin", "grok.exe"),
-            os.path.join(home, ".grok", "config.toml"),
-            os.path.expandvars(r"%LOCALAPPDATA%\Programs\Grok Build\Grok Build.exe"),
-            os.path.expandvars(r"%LOCALAPPDATA%\Programs\grok-build\Grok Build.exe"),
-            os.path.expandvars(r"%LOCALAPPDATA%\Programs\cursor\Cursor.exe"),
-        ):
-            if os.path.exists(p):
-                return True
-        if shutil.which("grok") or shutil.which("cursor"):
-            return True
-    if aid == "continue_dev" and os.path.exists(os.path.join(home, ".continue")):
-        return True
-    if aid == "cline_roo":
-        ext_dir = os.path.join(home, ".vscode", "extensions")
-        if os.path.isdir(ext_dir):
-            try:
-                for d in os.listdir(ext_dir):
-                    if "cline" in d.lower() or "roo" in d.lower():
-                        return True
-            except Exception:
-                pass
-    return bool(app.get("is_custom"))
+    return False
 
 
 def resolve_app_config_dir(app):
     home = os.path.expanduser("~")
     local_app = os.environ.get("LOCALAPPDATA", os.path.join(home, "AppData", "Local"))
-    roaming = os.environ.get("APPDATA", os.path.join(home, "AppData", "Roaming"))
     aid = app.get("id", "")
-
-    if app.get("config_path"):
-        p = os.path.dirname(os.path.expandvars(os.path.expanduser(app["config_path"])))
-        if p:
-            return p
 
     candidates = {
         "opencode": [os.path.join(home, ".config", "opencode"), os.path.join(home, ".opencode")],
@@ -578,26 +408,17 @@ def resolve_app_config_dir(app):
         "deepseek_harness": [os.path.join(home, ".dsh", "profiles", "desktop"), os.path.join(home, ".dsh")],
         "claude": [os.path.join(home, ".claude")],
         "vscode": [os.path.join(home, ".codemie")],
-        "cursor": [
-            os.path.join(roaming, "Cursor", "User"),
-            os.path.join(home, ".grok"),
-            os.path.join(home, ".cursor"),
-        ],
         "claudecode": [os.path.join(home, ".claude")],
         "codex": [os.path.join(home, ".codex")],
         "aider": [os.path.join(home, ".aider"), home],
-        "continue_dev": [os.path.join(home, ".continue")],
-        "windsurf": [os.path.join(roaming, "Windsurf", "User"), os.path.join(home, ".windsurf")],
-        "cline_roo": [os.path.join(home, ".codemie")],
     }.get(aid, [os.path.join(home, ".codemie")])
     return next((p for p in candidates if os.path.exists(p)), candidates[0])
 
 
 def read_app_configured_model(app_or_id, base_dir=""):
-    """Lee desde disco el modelo configurado en cualquier app del catálogo o personalizada."""
+    """Lee desde disco el modelo configurado en cualquier app nativa del catálogo."""
     home = os.path.expanduser("~")
     local_app = os.environ.get("LOCALAPPDATA", os.path.join(home, "AppData", "Local"))
-    roaming = os.environ.get("APPDATA", os.path.join(home, "AppData", "Roaming"))
     app = app_or_id if isinstance(app_or_id, dict) else {"id": str(app_or_id)}
     aid = app.get("id", "")
 
@@ -662,24 +483,6 @@ def read_app_configured_model(app_or_id, base_dir=""):
                 prof = cfg.get("activeProfile", "airun-assistant-vscode")
                 return str(cfg.get("profiles", {}).get(prof, {}).get("model", "")).strip() or None
 
-        elif aid == "cursor":
-            grok_toml = os.path.join(home, ".grok", "config.toml")
-            if os.path.exists(grok_toml):
-                with open(grok_toml, "r", encoding="utf-8") as f:
-                    raw_toml = f.read()
-                sec_m = re.search(r"(?ims)^\[model\.codemie\]\s*(.*?)(?=^\[|\Z)", raw_toml)
-                search_src = sec_m.group(1) if sec_m else raw_toml
-                gm = re.search(r'^model\s*=\s*["\']([^"\']+)["\']', search_src, re.MULTILINE)
-                if gm:
-                    return gm.group(1).strip()
-            p = os.path.join(roaming, "Cursor", "User", "settings.json")
-            if os.path.exists(p):
-                with open(p, "r", encoding="utf-8") as f:
-                    m_cur = str(json.load(f).get("cursor.chat.defaultModel", "")).strip()
-                if m_cur:
-                    return m_cur
-            return None
-
         elif aid == "claudecode":
             p = os.path.join(home, ".claude", ".env")
             if os.path.exists(p):
@@ -704,55 +507,6 @@ def read_app_configured_model(app_or_id, base_dir=""):
                     if m:
                         val = m.group(1).strip()
                         return val[len("openai/"):] if val.startswith("openai/") else val
-
-        elif aid == "continue_dev":
-            p = os.path.join(home, ".continue", "config.yaml")
-            if os.path.exists(p):
-                with open(p, "r", encoding="utf-8") as f:
-                    raw = f.read()
-                m = re.search(r"name:\s*CodeMie[^\n]*\n(?:[ \t]+.*\n)*?[ \t]+model:\s*['\"]?([^\s'\"#]+)", raw)
-                if m:
-                    return m.group(1).strip()
-
-        elif aid == "windsurf":
-            p = os.path.join(roaming, "Windsurf", "User", "settings.json")
-            if os.path.exists(p):
-                with open(p, "r", encoding="utf-8") as f:
-                    d = json.load(f)
-                return str(d.get("windsurf.model") or d.get("codemie.model") or "").strip() or None
-
-        elif aid == "cline_roo":
-            p = os.path.join(home, ".codemie", "cline-roo-proxy.json")
-            if os.path.exists(p):
-                with open(p, "r", encoding="utf-8") as f:
-                    return str(json.load(f).get("model", "")).strip() or None
-
-        elif app.get("is_custom") or app.get("sync_mode") == "declarative":
-            if app.get("saved_model"):
-                return app["saved_model"]
-            cfg_path = os.path.expandvars(os.path.expanduser(app.get("config_path", "")))
-            fmt = app.get("config_format", "launch_env")
-            mkey = app.get("model_key", "model")
-            if cfg_path and os.path.exists(cfg_path):
-                with open(cfg_path, "r", encoding="utf-8", errors="replace") as f:
-                    raw = f.read()
-                if fmt == "json":
-                    cur = json.loads(raw)
-                    for part in mkey.split("."):
-                        if isinstance(cur, dict):
-                            cur = cur.get(part)
-                        else:
-                            cur = None
-                    return str(cur).strip() if cur else None
-                if fmt == "env":
-                    m = re.search(rf"^{re.escape(mkey)}\s*=\s*(.+)$", raw, re.MULTILINE)
-                    if m:
-                        return m.group(1).strip().strip("'\"")
-                if fmt in ("yaml", "toml"):
-                    sep = ":" if fmt == "yaml" else "="
-                    m = re.search(rf"^{re.escape(mkey.split('.')[-1])}\s*{sep}\s*['\"]?([^\s'\"#]+)", raw, re.MULTILINE)
-                    if m:
-                        return m.group(1).strip()
     except Exception:
         pass
     return None
@@ -790,35 +544,10 @@ def detect_local_versions():
         ("opencode", os.path.join(local_app, "Programs", "@opencode-aidesktop", "OpenCode.exe")),
         ("deepseek_harness", os.path.join(local_app, "Programs", "DeepSeek Harness", "DeepSeek Harness.exe")),
         ("aider", os.path.join(home, ".local", "bin", "aider.exe")),
-        ("windsurf", os.path.join(local_app, "Programs", "Windsurf", "Windsurf.exe")),
     ]:
         v = get_pe_file_version(exe_path)
         if v:
             versions[key] = v
-
-    # Grok Build (ex-Cursor)
-    for pkg_p in [
-        os.path.join(local_app, "Programs", "Grok Build", "resources", "app", "package.json"),
-        os.path.join(local_app, "Programs", "grok-build", "resources", "app", "package.json"),
-        os.path.join(local_app, "Programs", "cursor", "resources", "app", "package.json"),
-    ]:
-        if os.path.exists(pkg_p):
-            try:
-                with open(pkg_p, "r", encoding="utf-8") as f:
-                    versions["cursor"] = str(json.load(f).get("version", "")).strip()
-                break
-            except Exception:
-                pass
-    if "cursor" not in versions:
-        for exe_p in [
-            os.path.join(local_app, "Programs", "Grok Build", "Grok Build.exe"),
-            os.path.join(local_app, "Programs", "grok-build", "Grok Build.exe"),
-            os.path.join(local_app, "Programs", "cursor", "Cursor.exe"),
-        ]:
-            v = get_pe_file_version(exe_p)
-            if v:
-                versions["cursor"] = v
-                break
 
     # Hermes Agent & Desktop
     try:

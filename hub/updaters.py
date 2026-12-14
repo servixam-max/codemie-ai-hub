@@ -2,10 +2,13 @@
 # -*- coding: utf-8 -*-
 """Comprobación paralela de actualizaciones oficiales vía HTTPS puro."""
 
+import os
 import re
+import sys
 import shutil
 import subprocess
 import concurrent.futures
+from urllib.parse import urljoin
 
 from hub import HUB_VERSION, HUB_REPO, HUB_RELEASES_URL
 from hub.win32_utils import (
@@ -42,13 +45,90 @@ def is_remote_newer(remote_ver, local_ver):
 
 
 def _yaml_scalar(text, key):
-    m = re.search(rf"^{re.escape(key)}:\s*['\"]?([^\r\n'\"#]+)", text, re.MULTILINE)
+    m = re.search(rf"^{re.escape(key)}:\s*(?:>-\s*\r?\n\s*)?['\"]?([^\r\n'\"#]+)", text, re.MULTILINE)
     return m.group(1).strip() if m else ""
+
+
+def _extract_x64_exe_url(yml, base_url=""):
+    """Extrae la URL .exe de arquitectura x64 desde un feed YAML evitando arm64/aarch64."""
+    text = str(yml or "")
+    candidates = re.findall(r"https?://[^\s'\"]+\.exe(?:\?[^\s'\"]*)?", text, re.IGNORECASE)
+    for url in candidates:
+        low = url.lower()
+        if any(arch in low for arch in ("x64", "amd64", "win64")) and not any(bad in low for bad in ("arm64", "aarch64")):
+            return url
+    for url in candidates:
+        low = url.lower()
+        if not any(bad in low for bad in ("arm64", "aarch64")):
+            return url
+    if base_url:
+        for rel in re.findall(r"(?:url|path):\s*(?:>-\s*\r?\n\s*)?['\"]?([^\r\n'\"]+\.exe)", text, re.IGNORECASE):
+            rel = rel.strip()
+            low = rel.lower()
+            if rel and not rel.startswith("http") and not any(bad in low for bad in ("arm64", "aarch64")):
+                return urljoin(base_url, rel)
+    return ""
+
+
+def _is_claude_msix_installed():
+    """Comprueba si Claude Desktop está instalado como paquete MSIX / Microsoft Store."""
+    if sys.platform != "win32":
+        return False
+    try:
+        import winreg
+        reg_path = r"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages"
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, reg_path, 0, winreg.KEY_READ) as k:
+            idx = 0
+            while True:
+                try:
+                    sub = winreg.EnumKey(k, idx)
+                    idx += 1
+                    if sub.startswith("Claude_"):
+                        return True
+                except OSError:
+                    break
+    except Exception:
+        pass
+    return False
+
+
+def _detect_claudecode_install():
+    """Detecta si Claude Code CLI usa binario nativo (~/.local/bin/claude.exe) o paquete npm."""
+    home = os.path.expanduser("~")
+    roaming = os.environ.get("APPDATA", os.path.join(home, "AppData", "Roaming"))
+    npm_pkg = os.path.join(roaming, "npm", "node_modules", "@anthropic-ai", "claude-code", "package.json")
+    native_exe = os.path.join(home, ".local", "bin", "claude.exe")
+    if os.path.exists(native_exe) and not os.path.exists(npm_pkg):
+        return (
+            "Claude CLI (nativo)",
+            "claude update",
+            "Actualización oficial nativa mediante 'claude update'.",
+        )
+    return (
+        "npm",
+        "npm install -g @anthropic-ai/claude-code@latest",
+        "Actualización oficial vía npm (@anthropic-ai/claude-code).",
+    )
+
+
+def _detect_aider_update_cmd():
+    """Selecciona el gestor correcto para actualizar Aider CLI (uv / pipx / pip)."""
+    home = os.path.expanduser("~")
+    aider_local = os.path.join(home, ".local", "bin", "aider.exe")
+    if shutil.which("uv") and os.path.exists(aider_local):
+        return "uv tool upgrade aider-chat"
+    if shutil.which("pipx"):
+        return "pipx upgrade aider-chat"
+    return "pip install -U aider-chat"
 
 
 def build_initial_update_items(active_apps, local_versions):
     """Genera los ítems de actualización iniciales sin bloquear ni lanzar subprocesos."""
     vers = local_versions or {}
+    claude_is_msix = _is_claude_msix_installed()
+    cc_src, cc_cmd, cc_note = _detect_claudecode_install()
+    aider_cmd = _detect_aider_update_cmd()
+
     items = [
         {
             "id": "codemie_hub",
@@ -70,10 +150,10 @@ def build_initial_update_items(active_apps, local_versions):
             "local_ver": vers.get("codemie_cli", "?"),
             "latest_ver": "Comprobando...",
             "status": "checking",
-            "update_kind": "cmd",
+            "update_kind": "codemie_cli_managed",
             "has_update_cmd": True,
-            "update_cmd": "npm install -g @codemieai/code@latest && node patch_proxy_stability.mjs && node patch_claude_proxy.mjs && codemie proxy stop & codemie proxy start --port 4001",
-            "note": "Actualiza el proxy SSO global, reaplica parches Keep-Alive / Claude y reinicia el puerto 4001.",
+            "update_cmd": "__managed__:codemie_cli",
+            "note": "Actualiza @codemieai/code, reaplica los parches (Keep-Alive, Claude) y reinicia el puerto 4001 de forma segura.",
         },
     ]
 
@@ -89,11 +169,17 @@ def build_initial_update_items(active_apps, local_versions):
                 "local_ver": f"{oc_desk}" + (f" / CLI {oc_cli}" if oc_cli else ""),
                 "latest_ver": "Comprobando...",
                 "status": "checking",
-                "update_kind": "cmd",
+                "update_kind": "dual",
+                "need_desk": False,
+                "need_cli": False,
+                "desk_local": oc_desk,
+                "desk_latest": "",
+                "cli_local": oc_cli,
+                "cli_latest": "",
                 "has_update_cmd": True,
                 "update_cmd": "npm install -g opencode-ai@latest",
                 "download_url": "https://opencode.ai/download",
-                "note": "Comprueba la versión oficial Desktop y actualiza OpenCode CLI vía npm.",
+                "note": "Comprueba la versión oficial Desktop x64 y actualiza OpenCode CLI vía npm por separado.",
             })
         elif aid == "hermes":
             items.append({
@@ -105,9 +191,9 @@ def build_initial_update_items(active_apps, local_versions):
                 "status": "checking",
                 "update_kind": "cmd",
                 "has_update_cmd": True,
-                "update_cmd": "hermes update && node sync_hermes_configs.mjs",
+                "update_cmd": "hermes update --yes && node sync_hermes_configs.mjs",
                 "release_url": "https://github.com/NousResearch/hermes-agent/releases/latest",
-                "note": "Ejecuta 'hermes update' y resincroniza todos los perfiles locales.",
+                "note": "Ejecuta 'hermes update --yes' sin pausas y resincroniza todos los perfiles locales.",
             })
         elif aid == "deepseek_harness":
             items.append({
@@ -120,7 +206,7 @@ def build_initial_update_items(active_apps, local_versions):
                 "update_kind": "installer_exe",
                 "has_update_cmd": False,
                 "download_url": "",
-                "note": "Comprueba el canal stable oficial y descarga el instalador si hay versión nueva.",
+                "note": "Comprueba el canal stable oficial y descarga el instalador x64 si hay versión nueva.",
             })
         elif aid == "vscode":
             items.append({
@@ -132,23 +218,38 @@ def build_initial_update_items(active_apps, local_versions):
                 "status": "checking",
                 "update_kind": "installer_exe",
                 "has_update_cmd": True,
-                "update_cmd": "winget upgrade --id Microsoft.VisualStudioCode --accept-source-agreements --accept-package-agreements",
+                "update_cmd": "winget upgrade --id Microsoft.VisualStudioCode --accept-source-agreements --accept-package-agreements --disable-interactivity",
                 "download_url": "",
                 "note": "Consulta directa a update.code.visualstudio.com (instalación en 1 clic).",
             })
         elif aid == "claude":
-            items.append({
-                "id": "claude",
-                "name": "Claude Desktop",
-                "source": "winget",
-                "local_ver": vers.get("claude", "App Store"),
-                "latest_ver": "Bajo demanda",
-                "status": "idle",
-                "update_kind": "cmd",
-                "has_update_cmd": True,
-                "update_cmd": "winget upgrade --id Anthropic.Claude --accept-source-agreements --accept-package-agreements",
-                "note": "Se consulta vía winget al pulsar 'Comprobar ahora' para mantener 0 subprocesos en reposo.",
-            })
+            if claude_is_msix:
+                items.append({
+                    "id": "claude",
+                    "name": "Claude Desktop",
+                    "source": "Microsoft Store",
+                    "local_ver": vers.get("claude", "App Store"),
+                    "latest_ver": "Microsoft Store",
+                    "status": "ok",
+                    "update_kind": "store",
+                    "has_update_cmd": False,
+                    "update_cmd": "",
+                    "download_url": "ms-windows-store://downloadsandupdates",
+                    "note": "Instalada desde Microsoft Store (MSIX). Pulsa 'Comprobar ahora' para verificar winget o ábrela en Store.",
+                })
+            else:
+                items.append({
+                    "id": "claude",
+                    "name": "Claude Desktop",
+                    "source": "winget",
+                    "local_ver": vers.get("claude", "App Store"),
+                    "latest_ver": "Bajo demanda",
+                    "status": "idle",
+                    "update_kind": "cmd",
+                    "has_update_cmd": True,
+                    "update_cmd": "winget upgrade --id Anthropic.Claude --accept-source-agreements --accept-package-agreements --disable-interactivity",
+                    "note": "Se consulta vía winget al pulsar 'Comprobar ahora' para mantener 0 subprocesos en reposo.",
+                })
         elif aid == "codex":
             items.append({
                 "id": "codex",
@@ -166,14 +267,14 @@ def build_initial_update_items(active_apps, local_versions):
             items.append({
                 "id": "claudecode",
                 "name": "Claude Code CLI",
-                "source": "npm",
+                "source": cc_src,
                 "local_ver": vers.get("claudecode", "?"),
                 "latest_ver": "Comprobando...",
                 "status": "checking",
                 "update_kind": "cmd",
                 "has_update_cmd": True,
-                "update_cmd": "npm install -g @anthropic-ai/claude-code@latest",
-                "note": "Actualización oficial vía npm (@anthropic-ai/claude-code).",
+                "update_cmd": cc_cmd,
+                "note": cc_note,
             })
         elif aid == "aider":
             items.append({
@@ -185,8 +286,8 @@ def build_initial_update_items(active_apps, local_versions):
                 "status": "checking",
                 "update_kind": "cmd",
                 "has_update_cmd": True,
-                "update_cmd": "pip install -U aider-chat",
-                "note": "Consulta oficial a PyPI (aider-chat).",
+                "update_cmd": aider_cmd,
+                "note": f"Consulta oficial a PyPI (actualización vía {aider_cmd.split()[0]}).",
             })
         else:
             items.append({
@@ -252,22 +353,39 @@ def check_all_updates(active_apps, local_versions, full=False, on_update=None):
         try:
             _, yml, _ = http_get_text("https://opencode.ai/update/api/latest/desktop/opencode/latest.yml", timeout=5.0, bypass_proxy=False)
             desk_lat = _yaml_scalar(yml, "version")
-            m = re.search(r"https?://[^\s'\"]+(?:x64|amd64|win)[^\s'\"]*\.exe", yml, re.IGNORECASE)
-            if m:
-                dl_url = m.group(0)
+            found = _extract_x64_exe_url(yml, base_url="https://opencode.ai/update/api/latest/desktop/opencode/")
+            if found:
+                dl_url = found
         except Exception:
             pass
         if not desk_lat:
             try:
                 _, gh, _ = http_get_json("https://api.github.com/repos/anomalyco/opencode/releases/latest", timeout=5.0, bypass_proxy=False)
                 desk_lat = str(gh.get("tag_name", "")).lstrip("v")
+                for asset in gh.get("assets", []) or []:
+                    aname = str(asset.get("name", "")).lower()
+                    if aname.endswith(".exe") and any(a in aname for a in ("x64", "amd64", "win64")) and "arm64" not in aname:
+                        dl_url = str(asset.get("browser_download_url", "")).strip() or dl_url
+                        break
             except Exception:
                 pass
         need_cli = is_remote_newer(cli_lat, cli_loc)
         need_desk = is_remote_newer(desk_lat, desk_loc)
         lat_txt = (f"Desktop {desk_lat}" if desk_lat else "") + (f" / CLI {cli_lat}" if cli_lat else "")
         st = "update" if (need_cli or need_desk) else ("ok" if lat_txt else "unknown")
-        _emit("opencode", local_ver=loc_txt, latest_ver=lat_txt or "—", status=st, download_url=dl_url)
+        _emit(
+            "opencode",
+            local_ver=loc_txt,
+            latest_ver=lat_txt.strip(" /") or "—",
+            status=st,
+            download_url=dl_url,
+            need_desk=need_desk,
+            need_cli=need_cli,
+            desk_local=desk_loc,
+            desk_latest=desk_lat,
+            cli_local=cli_loc,
+            cli_latest=cli_lat,
+        )
 
     def _chk_hermes():
         loc = vers.get("hermes", "?")
@@ -289,9 +407,7 @@ def check_all_updates(active_apps, local_versions, full=False, on_update=None):
         try:
             _, yml, _ = http_get_text("https://download.deepseek.com/dsh-desk/feeds/win-x64/stable.yml", timeout=5.0, bypass_proxy=False)
             lat = _yaml_scalar(yml, "version")
-            m = re.search(r"https?://[^\s'\"]+\.exe", yml)
-            if m:
-                dl_url = m.group(0)
+            dl_url = _extract_x64_exe_url(yml, base_url="https://download.deepseek.com/dsh-desk/feeds/win-x64/")
         except Exception:
             pass
         st = "update" if is_remote_newer(lat, loc) else ("ok" if lat else "unknown")
@@ -328,16 +444,34 @@ def check_all_updates(active_apps, local_versions, full=False, on_update=None):
         _emit("aider", local_ver=loc, latest_ver=lat or "—", status=st)
 
     def _chk_claude_winget():
+        is_msix = _is_claude_msix_installed()
+        loc_ver = vers.get("claude", "App Store")
         if not full:
-            _emit("claude", local_ver=vers.get("claude", "App Store"), latest_ver="Bajo demanda", status="idle")
+            if is_msix:
+                _emit(
+                    "claude",
+                    local_ver=loc_ver,
+                    latest_ver="Microsoft Store",
+                    status="ok",
+                    update_kind="store",
+                    has_update_cmd=False,
+                    update_cmd="",
+                    download_url="ms-windows-store://downloadsandupdates",
+                )
+            else:
+                _emit("claude", local_ver=loc_ver, latest_ver="Bajo demanda", status="idle")
             return
         winget_exe = shutil.which("winget")
         if not winget_exe:
-            _emit("claude", local_ver=vers.get("claude", "App Store"), latest_ver="—", status="unknown")
+            if is_msix:
+                _emit("claude", local_ver=loc_ver, latest_ver="Microsoft Store", status="ok", update_kind="store")
+            else:
+                _emit("claude", local_ver=loc_ver, latest_ver="—", status="unknown")
             return
         try:
             res = subprocess.run(
-                [winget_exe, "upgrade", "--accept-source-agreements", "--disable-interactivity"],
+                [winget_exe, "upgrade", "--id", "Anthropic.Claude", "--accept-source-agreements", "--disable-interactivity"],
+                stdin=subprocess.DEVNULL,
                 shell=False, capture_output=True, text=True, encoding="utf-8", errors="replace",
                 timeout=18, **silent_subproc_kwargs(),
             )
@@ -346,16 +480,44 @@ def check_all_updates(active_apps, local_versions, full=False, on_update=None):
             for line in out.splitlines():
                 if "Anthropic.Claude" in line:
                     vf = re.findall(r"\b\d+\.\d+\.\d+(?:\.\d+)?\b", line)
-                    avail = vf[-1] if vf else "Disponible"
+                    if len(vf) >= 2 and is_remote_newer(vf[-1], vf[-2]):
+                        avail = vf[-1]
+                    elif vf and is_remote_newer(vf[-1], loc_ver):
+                        avail = vf[-1]
                     break
-            _emit(
-                "claude",
-                local_ver=vers.get("claude", "App Store"),
-                latest_ver=avail or ("Al día" if out else "—"),
-                status="update" if avail else ("ok" if out else "unknown"),
-            )
+            if avail:
+                _emit(
+                    "claude",
+                    local_ver=loc_ver,
+                    latest_ver=avail,
+                    status="update",
+                    update_kind="cmd",
+                    has_update_cmd=True,
+                    update_cmd="winget upgrade --id Anthropic.Claude --accept-source-agreements --accept-package-agreements --disable-interactivity",
+                )
+            elif is_msix:
+                _emit(
+                    "claude",
+                    local_ver=loc_ver,
+                    latest_ver="Microsoft Store",
+                    status="ok",
+                    update_kind="store",
+                    has_update_cmd=False,
+                    update_cmd="",
+                    download_url="ms-windows-store://downloadsandupdates",
+                )
+            else:
+                _emit(
+                    "claude",
+                    local_ver=loc_ver,
+                    latest_ver="Al día" if out else "—",
+                    status="ok" if out else "unknown",
+                )
         except Exception:
-            _emit("claude", local_ver=vers.get("claude", "App Store"), latest_ver="—", status="unknown")
+            if is_msix:
+                _emit("claude", local_ver=loc_ver, latest_ver="Microsoft Store", status="ok", update_kind="store")
+            else:
+                _emit("claude", local_ver=loc_ver, latest_ver="—", status="unknown")
 
     tasks = [_chk_hub, _chk_cli]
     if "opencode" in active_ids:

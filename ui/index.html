@@ -19,13 +19,13 @@
 
     html[data-theme="dark"] {
       --bg: #09090b;
-      --sidebar: #0d0d10;
-      --surface: #121215;
-      --surface-hover: #17171c;
-      --surface-2: #1a1a20;
-      --surface-3: #23232b;
+      --sidebar: #0c0c0f;
+      --surface: #111115;
+      --surface-hover: #16161c;
+      --surface-2: #191920;
+      --surface-3: #23232c;
       --border: rgba(255, 255, 255, 0.08);
-      --border-strong: rgba(255, 255, 255, 0.16);
+      --border-strong: rgba(255, 255, 255, 0.17);
       --text: #fafafa;
       --text-2: #a1a1aa;
       --text-3: #71717a;
@@ -42,10 +42,10 @@
     }
 
     html[data-theme="light"] {
-      --bg: #fafafa;
-      --sidebar: #f4f4f5;
+      --bg: #f8f8fa;
+      --sidebar: #f1f1f4;
       --surface: #ffffff;
-      --surface-hover: #f4f4f5;
+      --surface-hover: #f4f4f6;
       --surface-2: #e4e4e7;
       --surface-3: #d4d4d8;
       --border: rgba(0, 0, 0, 0.08);
@@ -62,7 +62,7 @@
       --modal-backdrop: rgba(9, 9, 11, 0.35);
       --shadow: 0 20px 50px rgba(0, 0, 0, 0.14);
       --card-sheen: none;
-      --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
@@ -135,12 +135,17 @@
     }
     .nav-group-lbl:first-child { padding-top: 2px; }
     .nav-item {
+      position: relative;
       display: flex; align-items: center; justify-content: space-between;
-      padding: 8px 10px; border-radius: var(--radius-md);
+      padding: 8px 11px; border-radius: var(--radius-md);
       color: var(--text-2); font-weight: 500; font-size: 13px; border: 1px solid transparent;
     }
     .nav-item:hover { background: var(--surface-hover); color: var(--text); }
-    .nav-item.active { background: var(--surface); color: var(--text); border-color: var(--border); }
+    .nav-item.active { background: var(--surface); color: var(--text); border-color: var(--border); box-shadow: var(--card-shadow); }
+    .nav-item.active::before {
+      content: ''; position: absolute; left: 0; top: 7px; bottom: 7px; width: 2.5px;
+      border-radius: 99px; background: var(--text);
+    }
     .nav-item-left { display: flex; align-items: center; gap: 9px; }
     .nav-badge {
       font-family: var(--font-mono); font-size: 11px; color: var(--text-3);
@@ -199,8 +204,8 @@
     .main { flex: 1; display: flex; flex-direction: column; min-width: 0; background: var(--bg); }
 
     .command-bar {
-      margin: 14px 18px 10px;
-      padding: 9px 12px;
+      margin: 14px 20px 12px;
+      padding: 10px 14px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
@@ -248,7 +253,7 @@
     @keyframes spin { to { transform: rotate(360deg); } }
 
     /* ================= VIEWS ================= */
-    .views-host { flex: 1; min-height: 0; padding: 0 18px 10px; overflow-y: auto; }
+    .views-host { flex: 1; min-height: 0; padding: 0 20px 12px; overflow-y: auto; }
     .view { display: none; height: 100%; flex-direction: column; }
     .view.active { display: flex; animation: viewFadeIn 120ms var(--ease); }
     @keyframes viewFadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
@@ -297,9 +302,19 @@
       border-radius: var(--radius-lg); box-shadow: var(--card-sheen), var(--card-shadow);
       padding: 14px 15px; display: flex; flex-direction: column; justify-content: space-between;
       min-height: 178px;
-      transition: border-color 160ms var(--ease), background 160ms var(--ease);
+      transition: border-color 160ms var(--ease), background 160ms var(--ease), opacity 160ms var(--ease);
     }
     .app-card:hover { border-color: var(--border-strong); background: var(--surface-hover); }
+    .app-card.is-running { border-color: var(--border-strong); }
+    .app-card.is-missing { opacity: 0.78; }
+
+    .sso-alert-banner {
+      display: none; align-items: center; justify-content: space-between; gap: 12px;
+      margin-bottom: 11px; padding: 10px 14px; flex-shrink: 0;
+      background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg); box-shadow: var(--card-sheen), var(--card-shadow);
+    }
+    .sso-alert-left { display: flex; align-items: center; gap: 9px; font-size: 12.5px; color: var(--text); min-width: 0; }
 
     .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
     .card-id { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -351,40 +366,11 @@
     }
     .cat-card:hover { border-color: var(--border-strong); }
 
-    .ai-split {
-      display: grid; grid-template-columns: 1.25fr 1fr; gap: 12px;
-      flex: 1; min-height: 0;
-    }
-    .panel-box {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: var(--radius-lg); box-shadow: var(--card-sheen), var(--card-shadow);
-      display: flex; flex-direction: column; min-height: 0; overflow: hidden;
-    }
-    .panel-hdr {
-      padding: 11px 14px; border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;
-    }
-    .panel-title { font-size: 13px; font-weight: 600; }
     .select-mono {
       height: 28px; padding: 0 8px; border-radius: var(--radius-sm);
       background: var(--surface-2); border: 1px solid var(--border);
       font-family: var(--font-mono); font-size: 11.5px; color: var(--text); max-width: 240px; outline: none;
     }
-    .chat-prompts { padding: 8px 12px; border-bottom: 1px solid var(--border); display: flex; gap: 5px; flex-wrap: wrap; flex-shrink: 0; }
-    .chat-log { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; user-select: text; }
-    .chat-msg {
-      padding: 10px 12px; border-radius: var(--radius-md); border: 1px solid var(--border);
-      background: var(--bg); font-size: 12.5px; line-height: 1.5; user-select: text;
-    }
-    .chat-msg.user { background: var(--surface-2); border-color: var(--border-strong); align-self: flex-end; max-width: 88%; }
-    .chat-msg-meta { font-family: var(--font-mono); font-size: 10px; color: var(--text-3); margin-bottom: 4px; display: flex; justify-content: space-between; gap: 8px; }
-    .chat-msg-body { white-space: pre-wrap; word-break: break-word; user-select: text; }
-    .ai-suggest-box {
-      margin-top: 9px; padding: 10px; border-radius: var(--radius-sm);
-      border: 1px solid var(--border-strong); background: var(--surface);
-      display: flex; flex-direction: column; gap: 7px;
-    }
-    .chat-input-bar { padding: 10px 12px; border-top: 1px solid var(--border); display: flex; gap: 8px; flex-shrink: 0; }
     .txt-input {
       width: 100%; height: 32px; padding: 0 10px; border-radius: var(--radius-sm);
       background: var(--bg); border: 1px solid var(--border); color: var(--text);
@@ -392,10 +378,8 @@
     }
     .txt-input:focus { border-color: var(--border-strong); }
 
-    .form-scroll { flex: 1; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; }
     .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .field label { display: block; font-size: 11px; color: var(--text-2); margin-bottom: 3px; }
-    .panel-ftr { padding: 10px 14px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; flex-shrink: 0; }
 
     /* View 3: Updates */
     .updates-wrap { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; padding-right: 4px; flex: 1; min-height: 0; }
@@ -442,7 +426,7 @@
       padding: 9px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
 
-    /* View 6 & 7: Router/Telemetry/Benchmark & MCP */
+    /* View: MCP, Rules & Skills */
     .v6-scroll { flex: 1; overflow-y: auto; padding-right: 4px; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
     .v6-card {
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
@@ -450,15 +434,7 @@
       display: flex; flex-direction: column; gap: 10px;
     }
     .v6-card-hdr { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-    .v6-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .v6-toggles { display: flex; gap: 14px; flex-wrap: wrap; padding-top: 4px; }
-    .v6-toggle-item { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text-2); }
-    .kv-row { display: grid; grid-template-columns: 165px 1fr auto; gap: 8px; align-items: center; }
-    .fb-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 9px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); }
-    .data-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
-    .data-table th { text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-3); padding: 6px 8px; border-bottom: 1px solid var(--border); font-weight: 600; }
-    .data-table td { padding: 7px 8px; border-bottom: 1px solid var(--border); color: var(--text-2); font-family: var(--font-mono); font-size: 11px; vertical-align: middle; }
-    .data-table tr:last-child td { border-bottom: none; }
+    .panel-title { font-size: 13px; font-weight: 600; }
     .chip-row { display: flex; flex-wrap: wrap; gap: 5px; }
     .chk-chip {
       display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px;
@@ -562,14 +538,6 @@
     }
     .toast.show { opacity: 1; transform: translateY(0); }
 
-    /* ================= FLOATING HELP BOT DRAWER ================= */
-    .help-drawer {
-      position: fixed; top: 14px; right: 14px; bottom: 42px; width: 390px; max-width: calc(100vw - 28px);
-      background: var(--surface); border: 1px solid var(--border-strong); border-radius: 14px;
-      box-shadow: var(--shadow); z-index: 65; display: none; flex-direction: column; overflow: hidden;
-    }
-    .help-drawer.open { display: flex; animation: viewFadeIn 150ms var(--ease); }
-
     /* ================= INTERACTIVE SPOTLIGHT TOUR ================= */
     .tour-overlay {
       position: fixed; inset: 0; z-index: 90; pointer-events: auto; display: none;
@@ -592,10 +560,7 @@
     .tour-body { font-size: 12.5px; color: var(--text-2); line-height: 1.5; }
     .tour-ftr { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 6px; border-top: 1px solid var(--border); }
 
-    /* ================= CHARTS, RULES, SKILLS & ONBOARDING ================= */
-    .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
-    .chart-box { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px 12px; }
-    .chart-title { font-size: 11px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; display: flex; justify-content: space-between; }
+    /* ================= RULES, SKILLS & ONBOARDING ================= */
     .rules-editor {
       width: 100%; min-height: 205px; resize: vertical; padding: 10px 12px;
       border-radius: var(--radius-md); background: var(--bg); border: 1px solid var(--border);
@@ -623,7 +588,7 @@
           </div>
           <div>
             <span class="brand-title">CodeMie Hub</span>
-            <span class="brand-ver">6.2</span>
+            <span class="brand-ver" id="brand-ver">v7</span>
           </div>
         </div>
         <button id="btn-theme" class="icon-btn" title="Cambiar tema claro/oscuro" onclick="toggleTheme()"></button>
@@ -651,24 +616,12 @@
               <line x1="12" y1="8" x2="12" y2="16"></line>
               <line x1="8" y1="12" x2="16" y2="12"></line>
             </svg>
-            Catálogo &amp; IA
+            Catálogo
           </span>
           <span class="nav-badge" id="nav-cat-badge" style="display:none"></span>
         </button>
 
-        <div class="nav-group-lbl">Avanzado</div>
-        <button class="nav-item" data-view="router" onclick="switchView('router')">
-          <span class="nav-item-left">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="6" cy="6" r="3"></circle>
-              <circle cx="18" cy="18" r="3"></circle>
-              <path d="M9 6h6a3 3 0 0 1 3 3v6"></path>
-              <line x1="6" y1="9" x2="6" y2="21"></line>
-            </svg>
-            Enrutador &amp; Test
-          </span>
-        </button>
-
+        <div class="nav-group-lbl">Herramientas</div>
         <button class="nav-item" data-view="mcp" onclick="switchView('mcp')">
           <span class="nav-item-left">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
@@ -737,7 +690,15 @@
             <span class="dot muted" id="proxy-dot"></span>
             <span class="trunc" id="proxy-text">Proxy :4001...</span>
           </div>
-          <button class="mini-btn" id="btn-proxy" onclick="apiCall('toggle_proxy', 'Gestionando proxy 4001...')">Reiniciar</button>
+          <div class="health-actions">
+            <button class="mini-btn" id="btn-proxy" onclick="apiCall('toggle_proxy', 'Gestionando proxy 4001...')">Reiniciar</button>
+            <button class="icon-btn" title="Copiar URL, API Key y modelo del proxy local" onclick="copyProxyInfo()">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+            </button>
+          </div>
         </div>
 
         <button class="cli-link" id="btn-cli-status" onclick="switchView('updates')">
@@ -770,7 +731,9 @@
             <span id="hub-model-label">gpt-6-luna</span>
           </button>
           <button class="btn-secondary" style="height:30px;padding:0 9px;" onclick="openCmdPalette()" title="Paleta rápida de comandos (Ctrl+K)">
-            <span>Buscar</span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
             <span class="kbd">Ctrl+K</span>
           </button>
           <div class="quick-pills" id="quick-pills"></div>
@@ -778,9 +741,7 @@
 
         <div class="cmd-right">
           <button class="btn-secondary" id="btn-tour" title="Iniciar tutorial paso a paso" onclick="startTour(true)">? Guía</button>
-          <button class="btn-secondary" id="btn-help-bot" title="Preguntar dudas al Bot IA usando tu modelo CodeMie" onclick="toggleHelpDrawer()">Ayuda IA</button>
           <button class="btn-secondary" id="btn-test-model" title="Enviar petición real de prueba al modelo activo" onclick="testCurrentModel()">Probar</button>
-          <button class="btn-secondary" title="Copiar URL, API Key y modelo del proxy local" onclick="copyProxyInfo()">Proxy</button>
           <button class="btn-secondary" onclick="openProfilesModal()">Perfiles</button>
           <button class="btn-primary" id="btn-sync-all" onclick="syncAll()">
             <svg id="sync-all-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -796,6 +757,13 @@
       <div class="views-host">
         <!-- VIEW 1: APPS -->
         <section class="view active" id="view-apps">
+          <div class="sso-alert-banner" id="sso-alert-banner">
+            <div class="sso-alert-left">
+              <span class="dot err"></span>
+              <span>Sesión SSO caducada o pendiente — renueva en 1 clic sin reiniciar tus aplicaciones.</span>
+            </div>
+            <button class="btn-primary" style="height:28px;" onclick="apiCall('run_reauth', 'Renovando sesión SSO...')">Renovar SSO</button>
+          </div>
           <div class="metrics-strip" id="metrics-strip"></div>
           <div class="apps-toolbar">
             <span class="apps-toolbar-title" id="apps-toolbar-title">Aplicaciones activas</span>
@@ -804,16 +772,12 @@
           <div class="apps-grid" id="apps-grid"></div>
         </section>
 
-        <!-- VIEW 2: CATALOG & AI ASSISTANT -->
+        <!-- VIEW 2: NATIVE CATALOG -->
         <section class="view" id="view-catalog">
           <div class="section-hdr">
             <div>
-              <div class="section-title">Catálogo compatible y Asistente IA</div>
-              <div class="section-sub">Activa apps detectadas en tu equipo o usa el asistente CodeMie para añadir cualquier otra herramienta.</div>
-            </div>
-            <div class="subtabs">
-              <button class="subtab active" id="subtab-cat" onclick="switchCatalogSub('cat')">Catálogo compatible</button>
-              <button class="subtab" id="subtab-ai" onclick="switchCatalogSub('ai')">Asistente IA + App personalizada</button>
+              <div class="section-title">Catálogo de aplicaciones nativas</div>
+              <div class="section-sub">Activa o desactiva aplicaciones 100% nativas verificadas en tu equipo.</div>
             </div>
           </div>
 
@@ -824,109 +788,10 @@
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
                   <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                 </svg>
-                <input class="search-input" id="cat-search" placeholder="Buscar app (Grok Build, Codex, Continue...)" oninput="renderCatalog()" />
+                <input class="search-input" id="cat-search" placeholder="Buscar app (OpenCode, Hermes, Codex, Claude Code...)" oninput="renderCatalog()" />
               </div>
             </div>
             <div class="cat-grid" id="cat-grid"></div>
-          </div>
-
-          <div id="catalog-pane-ai" style="display:none;flex:1;min-height:0;" class="ai-split">
-            <!-- Left: CodeMie AI Integration Assistant -->
-            <div class="panel-box">
-              <div class="panel-hdr">
-                <div class="panel-title">Asistente CodeMie</div>
-                <div style="display:flex;align-items:center;gap:6px;">
-                  <select id="ai-model-select" class="select-mono" title="Modelo CodeMie para el asistente" onchange="onAssistantModelChange(this.value)"></select>
-                  <button class="mini-btn" onclick="apiCall('clear_ai_chat', 'Chat limpiado')">Limpiar</button>
-                </div>
-              </div>
-              <div class="chat-prompts">
-                <button class="q-pill" onclick="sendQuickAi('Quiero conectar Zed Editor al proxy local de CodeMie')">Zed Editor</button>
-                <button class="q-pill" onclick="sendQuickAi('Quiero conectar LM Studio o Open WebUI al proxy CodeMie')">Open WebUI</button>
-                <button class="q-pill" onclick="sendQuickAi('Cómo conecto Obsidian Copilot a 127.0.0.1:4001')">Obsidian Copilot</button>
-                <button class="q-pill" onclick="sendQuickAi('Qué modelo CodeMie me recomiendas para agentes largos vs edición rápida')">Recomendar modelo</button>
-              </div>
-              <div class="chat-log" id="ai-chat-log"></div>
-              <div class="chat-input-bar">
-                <input class="txt-input" id="ai-prompt-input" placeholder="Pregunta cómo conectar cualquier app o pídeme configurarla..." onkeydown="if(event.key==='Enter'){sendAiPrompt()}" />
-                <button class="btn-primary" id="btn-ai-send" onclick="sendAiPrompt()">Enviar</button>
-              </div>
-            </div>
-
-            <!-- Right: Custom App Form -->
-            <div class="panel-box">
-              <div class="panel-hdr">
-                <div class="panel-title">App personalizada (1 clic)</div>
-                <span class="upd-tag" id="custom-form-hint">Se sincroniza con el Hub</span>
-              </div>
-              <div class="form-scroll">
-                <div class="form-grid-2">
-                  <div class="field">
-                    <label>Nombre *</label>
-                    <input class="txt-input" id="cf-name" placeholder="Ej. Zed Editor" />
-                  </div>
-                  <div class="field">
-                    <label>Categoría</label>
-                    <select class="txt-input" id="cf-badge">
-                      <option value="Desktop">Desktop</option>
-                      <option value="IDE">IDE</option>
-                      <option value="CLI">CLI</option>
-                    </select>
-                  </div>
-                </div>
-                <div class="form-grid-2">
-                  <div class="field">
-                    <label>Protocolo compatible</label>
-                    <select class="txt-input" id="cf-protocol" onchange="applyProtocolDefaults()">
-                      <option value="openai">OpenAI compatible (/v1)</option>
-                      <option value="anthropic">Anthropic compatible</option>
-                    </select>
-                  </div>
-                  <div class="field">
-                    <label>Modo de sincronización</label>
-                    <select class="txt-input" id="cf-format">
-                      <option value="launch_env">Variables de entorno al abrir</option>
-                      <option value="env">Archivo .env</option>
-                      <option value="json">Archivo JSON</option>
-                      <option value="yaml">Archivo YAML</option>
-                      <option value="toml">Archivo TOML</option>
-                    </select>
-                  </div>
-                </div>
-                <div class="field">
-                  <label>Ejecutable o comando CLI (para botón Abrir)</label>
-                  <input class="txt-input" id="cf-launch" placeholder="Ej. %LOCALAPPDATA%\Programs\Zed\Zed.exe o zed" />
-                </div>
-                <div class="field">
-                  <label>Ruta archivo de configuración (opcional si usas entorno al abrir)</label>
-                  <input class="txt-input" id="cf-path" placeholder="Ej. %APPDATA%\Zed\settings.json" />
-                </div>
-                <div class="form-grid-2">
-                  <div class="field">
-                    <label>Clave Base URL</label>
-                    <input class="txt-input" id="cf-burl" value="OPENAI_BASE_URL" />
-                  </div>
-                  <div class="field">
-                    <label>Clave API Key</label>
-                    <input class="txt-input" id="cf-akey" value="OPENAI_API_KEY" />
-                  </div>
-                </div>
-                <div class="form-grid-2">
-                  <div class="field">
-                    <label>Clave Modelo</label>
-                    <input class="txt-input" id="cf-mkey" value="CODEMIE_MODEL" />
-                  </div>
-                  <div class="field">
-                    <label>Descripción corta</label>
-                    <input class="txt-input" id="cf-desc" placeholder="Editor / agente conectado a :4001" />
-                  </div>
-                </div>
-              </div>
-              <div class="panel-ftr">
-                <button class="btn-secondary" onclick="resetCustomForm()">Limpiar</button>
-                <button class="btn-primary" onclick="submitCustomApp()">Guardar y añadir al Hub</button>
-              </div>
-            </div>
           </div>
         </section>
 
@@ -989,7 +854,7 @@
               <div class="v6-card-hdr">
                 <div>
                   <div class="panel-title">Exportar / Importar configuración del Hub</div>
-                  <div class="upd-note">Guarda modelos fijados, perfiles, apps personalizadas, alias y servidores MCP en un único JSON portable (sin tokens SSO).</div>
+                  <div class="upd-note">Guarda modelos fijados, perfiles y servidores MCP en un único JSON portable (sin tokens SSO).</div>
                 </div>
                 <div style="display:flex;gap:8px;">
                   <button class="btn-secondary" onclick="importHubConfig()">Importar JSON</button>
@@ -999,111 +864,6 @@
             </div>
             <div class="upd-section-label">Copias de seguridad automáticas (previas a cada sincronización)</div>
             <div class="backup-list" id="backup-list"></div>
-          </div>
-        </section>
-
-        <!-- VIEW 6: ROUTER, TELEMETRY & BENCHMARK -->
-        <section class="view" id="view-router">
-          <div class="section-hdr">
-            <div>
-              <div class="section-title">Enrutador Proxy, Benchmark y Tráfico</div>
-              <div class="section-sub">Gestiona alias, fallback automático, comparativas y métricas sin saturar la pantalla.</div>
-            </div>
-            <div style="display:flex;gap:8px;align-items:center;">
-              <div class="subtabs">
-                <button class="subtab active" id="rsub-btn-cfg" onclick="switchRouterSub('cfg')">Alias y Fallback</button>
-                <button class="subtab" id="rsub-btn-bench" onclick="switchRouterSub('bench')">Benchmark</button>
-                <button class="subtab" id="rsub-btn-tel" onclick="switchRouterSub('tel')">Tráfico y Tokens</button>
-              </div>
-              <span class="state-chip" id="router-plugin-chip"><span class="dot muted"></span>Plugin v6</span>
-            </div>
-          </div>
-          <div class="v6-scroll">
-            <!-- Subpane 1: Aliases & Fallback -->
-            <div id="router-pane-cfg" style="display:flex;flex-direction:column;gap:12px;">
-              <div class="v6-card">
-                <div class="v6-card-hdr">
-                  <div class="panel-title">Comportamiento del Proxy 4001</div>
-                  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                    <button class="btn-secondary" id="btn-install-router" onclick="apiCall('install_router_plugin', 'Instalando plugin enrutador en Proxy 4001...')">Instalar / Reactivar Plugin</button>
-                    <button class="btn-primary" onclick="saveRouterConfig()">Guardar Enrutador</button>
-                  </div>
-                </div>
-                <div class="v6-toggles">
-                  <label class="v6-toggle-item"><button class="switch" id="rsw-enabled" onclick="toggleRouterFlag('enabled')"></button><span>Enrutador activo</span></label>
-                  <label class="v6-toggle-item"><button class="switch" id="rsw-expose" onclick="toggleRouterFlag('expose_aliases_in_models')"></button><span>Listar alias en /v1/models</span></label>
-                  <label class="v6-toggle-item"><button class="switch" id="rsw-fallback" onclick="toggleRouterFlag('fallback_enabled')"></button><span>Fallback automático</span></label>
-                  <label class="v6-toggle-item"><button class="switch" id="rsw-strip" onclick="toggleRouterFlag('strip_unsupported_reasoning')"></button><span>Quitar reasoning si falla</span></label>
-                  <label class="v6-toggle-item"><button class="switch" id="rsw-tel" onclick="toggleRouterFlag('telemetry_enabled')"></button><span>Telemetría local</span></label>
-                </div>
-                <div class="v6-grid-2" style="padding-top:6px;">
-                  <div style="display:flex;flex-direction:column;gap:8px;">
-                    <div class="upd-section-label">Alias dinámicos (cambia el modelo real sin editar tus apps)</div>
-                    <div id="router-aliases-list" style="display:flex;flex-direction:column;gap:6px;"></div>
-                    <div style="display:flex;gap:6px;">
-                      <input class="txt-input" id="new-alias-name" placeholder="Nuevo alias (ej. codemie-plan)" style="height:29px;" />
-                      <button class="btn-secondary" style="height:29px;" onclick="addRouterAlias()">+ Alias</button>
-                    </div>
-                  </div>
-                  <div style="display:flex;flex-direction:column;gap:8px;">
-                    <div class="upd-section-label">Cadena de Fallback (orden ante errores 429 / 5xx / proveedor)</div>
-                    <div id="router-fallback-list" style="display:flex;flex-direction:column;gap:6px;"></div>
-                    <div style="display:flex;gap:6px;">
-                      <select class="txt-input" id="add-fallback-select" style="height:29px;"></select>
-                      <button class="btn-secondary" style="height:29px;" onclick="addFallbackModel()">+ Añadir</button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Subpane 2: Benchmark -->
-            <div id="router-pane-bench" style="display:none;flex-direction:column;gap:12px;">
-              <div class="v6-card">
-                <div class="v6-card-hdr">
-                  <div>
-                    <div class="panel-title">Comparador paralelo de modelos CodeMie</div>
-                    <div class="upd-note">Lanza la misma petición simultánea para medir latencia real y tokens/s.</div>
-                  </div>
-                  <button class="btn-primary" id="btn-run-bench" onclick="runBenchmark()">Ejecutar Benchmark</button>
-                </div>
-                <div class="chip-row" id="bench-chips"></div>
-                <input class="txt-input" id="bench-prompt" placeholder="Prompt de prueba (opcional, por defecto verificación corta en español)..." />
-                <div id="bench-results"></div>
-              </div>
-            </div>
-
-            <!-- Subpane 3: Telemetry -->
-            <div id="router-pane-tel" style="display:none;flex-direction:column;gap:12px;">
-              <div class="v6-card">
-                <div class="v6-card-hdr">
-                  <div class="panel-title">Monitor de tráfico, latencia y tokens</div>
-                  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-                    <div class="console-toolbar" id="tel-filters">
-                      <button class="c-pill active" data-tfilter="all" onclick="setTelFilter('all')">Todos</button>
-                      <button class="c-pill" data-tfilter="err" onclick="setTelFilter('err')">Solo errores</button>
-                      <button class="c-pill" data-tfilter="fb" onclick="setTelFilter('fb')">Solo fallbacks</button>
-                    </div>
-                    <button class="mini-btn" onclick="exportTelemetry('csv')">Exportar CSV</button>
-                    <button class="mini-btn" onclick="exportTelemetry('json')">Exportar JSON</button>
-                    <button class="mini-btn" onclick="apiCall('refresh_telemetry', 'Telemetría actualizada')">Actualizar</button>
-                    <button class="mini-btn" onclick="apiCall('clear_telemetry', 'Telemetría limpia')">Limpiar</button>
-                  </div>
-                </div>
-                <div class="metrics-strip" id="tel-metrics" style="margin-bottom:2px;"></div>
-                <div class="charts-grid" id="tel-charts-grid">
-                  <div class="chart-box">
-                    <div class="chart-title"><span>Uso por modelo / cliente</span><span>Peticiones</span></div>
-                    <div id="tel-chart-models"></div>
-                  </div>
-                  <div class="chart-box">
-                    <div class="chart-title"><span>Latencia últimas peticiones</span><span>ms</span></div>
-                    <div id="tel-chart-latency"></div>
-                  </div>
-                </div>
-                <div id="tel-table-wrap"></div>
-              </div>
-            </div>
           </div>
         </section>
 
@@ -1181,7 +941,7 @@
                 </div>
               </div>
             </div>
-            <!-- MCP Subpane 3: Global Instructions (CLAUDE.md / AGENTS.md / GROK.md) -->
+            <!-- MCP Subpane 3: Global Instructions (CLAUDE.md / AGENTS.md) -->
             <div id="mcp-pane-rules" style="display:none;flex-direction:column;gap:10px;">
               <div class="v6-card">
                 <div class="v6-card-hdr">
@@ -1253,7 +1013,6 @@
               </div>
               <button class="btn-secondary" onclick="copyLogs()">Copiar</button>
               <button class="btn-secondary" onclick="clearLogs()">Limpiar</button>
-              <button class="btn-secondary" onclick="apiCall('open_web_panel', 'Abriendo panel web...')">Panel Web</button>
             </div>
           </div>
           <div class="console-box" id="console-box"></div>
@@ -1380,36 +1139,6 @@
     </div>
   </div>
 
-  <!-- FLOATING HELP BOT DRAWER -->
-  <aside class="help-drawer" id="help-drawer">
-    <div class="panel-hdr">
-      <div>
-        <div class="panel-title">Ayuda CodeMie Hub</div>
-        <div class="upd-note" style="margin:0;">Pregunta cualquier duda sobre el Hub</div>
-      </div>
-      <div style="display:flex;align-items:center;gap:5px;">
-        <select id="help-model-select" class="select-mono" style="max-width:145px;" title="Modelo CodeMie para el Bot de Ayuda" onchange="onAssistantModelChange(this.value)"></select>
-        <button class="mini-btn" onclick="apiCall('clear_help_chat', 'Chat de ayuda limpiado')">Limpiar</button>
-        <button class="icon-btn" onclick="closeHelpDrawer()" title="Cerrar (Esc)">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-            <line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-        </button>
-      </div>
-    </div>
-    <div class="chat-prompts">
-      <button class="q-pill" onclick="sendQuickHelp('¿Cómo funcionan las actualizaciones cuando comparto el instalador .exe?')">Auto-updates</button>
-      <button class="q-pill" onclick="sendQuickHelp('¿Para qué sirve el Enrutador y los alias como codemie-default?')">Enrutador</button>
-      <button class="q-pill" onclick="sendQuickHelp('¿Cómo sincronizo servidores MCP en mis IDEs sin perder los actuales?')">MCP</button>
-      <button class="q-pill" onclick="sendQuickHelp('¿Cómo conecto Grok Build CLI o Cursor Desktop al proxy local?')">Grok / Cursor</button>
-    </div>
-    <div class="chat-log" id="help-chat-log"></div>
-    <div class="chat-input-bar">
-      <input class="txt-input" id="help-prompt-input" placeholder="Escribe tu duda sobre la aplicación..." onkeydown="if(event.key==='Enter'){sendHelpPrompt()}" />
-      <button class="btn-primary" id="btn-help-send" onclick="sendHelpPrompt()">Enviar</button>
-    </div>
-  </aside>
-
   <!-- INTERACTIVE SPOTLIGHT TOUR -->
   <div class="tour-overlay" id="tour-overlay">
     <div class="tour-highlight" id="tour-highlight"></div>
@@ -1438,7 +1167,7 @@
       { id: 'deepseek-v4-pro', label: 'DeepSeek V4' },
     ];
 
-    const FAMILIES = ['Todos', 'Hub Alias', 'Claude / Anthropic', 'OpenAI / GPT', 'Google Gemini', 'DeepSeek / Otros'];
+    const FAMILIES = ['Todos', 'Claude / Anthropic', 'OpenAI / GPT', 'Google Gemini', 'DeepSeek / Otros'];
     const CAT_FILTERS = ['Todas', 'Detectadas en PC', 'Activas', 'Desktop', 'IDE', 'CLI'];
 
     const APP_SVGS = {
@@ -1453,7 +1182,6 @@
     let state = null;
     let lastLogSeq = 0;
     let currentView = 'apps';
-    let catalogSub = 'cat';
     let catFilter = 'Todas';
     let modalTargetApp = null;
     let modalFamily = 'Todos';
@@ -1499,21 +1227,7 @@
         window.pywebview.api.check_updates(false);
       }
       if (view === 'catalog') renderCatalog();
-      if (view === 'router') {
-        if (window.pywebview?.api) window.pywebview.api.refresh_telemetry();
-        renderRouter(true);
-        renderBenchmark();
-        renderTelemetry();
-      }
       if (view === 'mcp') renderMcp(true);
-    }
-
-    function switchCatalogSub(sub) {
-      catalogSub = sub;
-      document.getElementById('subtab-cat').classList.toggle('active', sub === 'cat');
-      document.getElementById('subtab-ai').classList.toggle('active', sub === 'ai');
-      document.getElementById('catalog-pane-cat').style.display = sub === 'cat' ? 'flex' : 'none';
-      document.getElementById('catalog-pane-ai').style.display = sub === 'ai' ? 'grid' : 'none';
     }
 
     async function apiCall(method, toastMsg, ...args) {
@@ -1569,7 +1283,7 @@
 
     function renderQuickPills() {
       const cur = state?.current_model || 'gpt-6-luna';
-      const pins = (state?.pinned_models && state.pinned_models.length) ? state.pinned_models : QUICK_MODELS.map(m => m.id);
+      const pins = ((state?.pinned_models && state.pinned_models.length) ? state.pinned_models : QUICK_MODELS.map(m => m.id)).slice(0, 4);
       const sig = JSON.stringify([cur, pins]);
       if (sig === lastQuickSig) return;
       lastQuickSig = sig;
@@ -1607,7 +1321,7 @@
         <button class="metric-tile" onclick="apiCall('refresh_status', 'Comprobando sesión SSO...')">
           <div class="metric-k"><span>Sesión SSO</span><span>Auth</span></div>
           <div class="metric-v"><span class="dot ${ssoDot}"></span><span>${esc(state.auth_info || 'Comprobando...')}</span></div>
-          <div class="metric-sub">${state.auto_reconnect ? 'Guardián 24/7 · 0 subprocesos' : 'Guardián pausado'}</div>
+          <div class="metric-sub">${state.auto_reconnect ? (state.last_keepalive_str ? `Keep-Alive ${esc(state.last_keepalive_str)} · Guardián 24/7` : 'Guardián 24/7 · 0 subprocesos') : 'Guardián pausado'}</div>
         </button>
         <button class="metric-tile" onclick="switchView('catalog')">
           <div class="metric-k"><span>Aplicaciones</span><span>${apps.length} activas</span></div>
@@ -1625,13 +1339,14 @@
     function renderApps() {
       const apps = state?.apps || [];
       const curHub = state?.current_model || 'gpt-6-luna';
-      const sig = JSON.stringify([curHub, apps, state?.proxy_running, state?.proxy_model_count, state?.proxy_latency_ms, state?.proxy_uptime, state?.auth_status, state?.auth_info, state?.auto_reconnect, state?.updates_checking, state?.local_versions?.codemie_cli]);
+      const sig = JSON.stringify([curHub, apps, state?.proxy_running, state?.proxy_model_count, state?.proxy_latency_ms, state?.proxy_uptime, state?.auth_status, state?.auth_info, state?.last_keepalive_str, state?.auto_reconnect, state?.updates_checking, state?.local_versions?.codemie_cli]);
       if (sig === lastAppsSig) return;
       lastAppsSig = sig;
       renderMetricsStrip();
 
       document.getElementById('apps-toolbar-title').textContent = `Aplicaciones activas (${apps.length})`;
       document.getElementById('apps-grid').innerHTML = apps.map(app => {
+        const cardCls = app.running ? 'app-card is-running' : (!app.installed ? 'app-card is-missing' : 'app-card');
         const runDot = app.running ? 'ok' : (app.installed ? 'muted' : 'warn');
         const runTxt = app.running ? 'Abierta' : (app.installed ? 'Lista' : 'No instalada');
         const synced = app.real_model && app.real_model === curHub;
@@ -1647,7 +1362,7 @@
           ? `<button class="icon-btn" title="Ocultar del panel principal" onclick="apiCall('toggle_catalog_app','${esc(app.name)} ocultada del panel','${esc(app.id)}',false)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>` : '';
 
         return `
-          <div class="app-card">
+          <div class="${cardCls}">
             <div>
               <div class="card-top">
                 <div class="card-id">
@@ -1714,8 +1429,6 @@
         const detChip = a.installed
           ? '<span class="state-chip"><span class="dot ok"></span>Instalada en PC</span>'
           : '<span class="state-chip"><span class="dot muted"></span>No detectada</span>';
-        const delBtn = a.is_custom
-          ? `<button class="mini-btn" onclick="apiCall('delete_custom_app','Eliminando ${esc(a.name)}...','${esc(a.id)}')">Eliminar</button>` : '';
         return `
           <div class="cat-card">
             <div>
@@ -1724,7 +1437,7 @@
                   <div class="app-tile">${APP_SVGS[a.id] || APP_SVGS.default}</div>
                   <div>
                     <div class="app-name">${esc(a.name)}</div>
-                    <div class="app-meta"><span>${esc(a.badge)}</span><span>·</span><span>${esc((a.protocol || 'openai').toUpperCase())}</span>${a.version ? `<span>· v${esc(a.version)}</span>` : ''}${a.is_custom ? '<span class="upd-tag">Custom</span>' : ''}</div>
+                    <div class="app-meta"><span>${esc(a.badge)}</span><span>·</span><span>${esc((a.protocol || 'openai').toUpperCase())}</span>${a.version ? `<span>· v${esc(a.version)}</span>` : ''}</div>
                   </div>
                 </div>
                 ${detChip}
@@ -1734,147 +1447,11 @@
             <div class="card-actions">
               <div style="display:flex;gap:6px;align-items:center;">
                 <span style="font-size:11.5px;color:var(--text-2);">${a.active ? 'Visible en el Hub' : 'Desactivada'}</span>
-                ${delBtn}
               </div>
               <button class="switch ${a.active ? 'on' : ''}" onclick="apiCall('toggle_catalog_app','${esc(a.name)} ${a.active ? 'desactivada' : 'activada'}','${esc(a.id)}',${!a.active})"></button>
             </div>
           </div>`;
       }).join('');
-    }
-
-    let lastAiModelSig = '';
-    function renderAiAssistant() {
-      const sel = document.getElementById('ai-model-select');
-      const catalog = (state?.models_catalog || []).filter(m => (m.mode || m.type) !== 'embedding');
-      const curAi = state?.assistant_model || 'gpt-6-luna';
-      const msig = JSON.stringify([curAi, catalog.map(m => m.id)]);
-      if (msig !== lastAiModelSig && sel) {
-        lastAiModelSig = msig;
-        sel.innerHTML = catalog.map(m => `<option value="${esc(m.id)}" ${m.id === curAi ? 'selected' : ''}>${esc(m.id)}</option>`).join('');
-        sel.value = curAi;
-      }
-
-      const log = document.getElementById('ai-chat-log');
-      const msgs = state?.ai_messages || [];
-      const busy = !!state?.ai_busy;
-      if (!msgs.length && !busy) {
-        log.innerHTML = `<div class="chat-msg"><div class="chat-msg-meta"><span>Asistente CodeMie (${esc(curAi)})</span><span>Listo</span></div><div class="chat-msg-body">Pregúntame cómo conectar cualquier aplicación con el proxy local de CodeMie o pídeme generar la configuración para añadirla en 1 clic.</div></div>`;
-        return;
-      }
-
-      log.innerHTML = msgs.map((m, idx) => {
-        const s = m.suggested_app;
-        const suggestHtml = s ? `
-          <div class="ai-suggest-box">
-            <div style="font-weight:600;font-size:12px;">Integración lista: ${esc(s.name)} (${esc((s.protocol || 'openai').toUpperCase())} · ${esc(s.config_format || 'launch_env')})</div>
-            <div style="font-family:var(--font-mono);font-size:11px;color:var(--text-2);">${esc(s.config_path || s.launch_cmd || s.desc || '')}</div>
-            <div style="display:flex;gap:6px;">
-              <button class="btn-secondary" style="height:27px;" onclick="loadSuggestedIntoForm(${idx})">Cargar en formulario</button>
-              <button class="btn-primary" style="height:27px;" onclick="quickAddSuggested(${idx})">Añadir al Hub en 1 clic</button>
-            </div>
-          </div>` : '';
-        return `
-          <div class="chat-msg ${m.role === 'user' ? 'user' : ''}">
-            <div class="chat-msg-meta">
-              <span>${m.role === 'user' ? 'Tú' : `CodeMie · ${esc(m.model || curAi)}`}</span>
-              <span>${m.latency_ms ? `${m.latency_ms}ms · ` : ''}${esc(m.ts || '')}</span>
-            </div>
-            <div class="chat-msg-body">${esc(m.text)}</div>
-            ${suggestHtml}
-          </div>`;
-      }).join('') + (busy ? `<div class="chat-msg"><div class="chat-msg-meta"><span>CodeMie · ${esc(curAi)}</span><span class="dot pulse"></span></div><div class="chat-msg-body">Consultando al modelo elegido...</div></div>` : '');
-
-      const sendBtn = document.getElementById('btn-ai-send');
-      if (sendBtn) sendBtn.disabled = busy;
-      log.scrollTop = log.scrollHeight;
-    }
-
-    async function onAssistantModelChange(val) {
-      await apiCall('set_assistant_model', `Asistente usando ${val}`, val);
-    }
-
-    function sendQuickAi(txt) {
-      document.getElementById('ai-prompt-input').value = txt;
-      sendAiPrompt();
-    }
-
-    async function sendAiPrompt() {
-      const inp = document.getElementById('ai-prompt-input');
-      const txt = (inp.value || '').trim();
-      if (!txt) return;
-      const model = document.getElementById('ai-model-select').value || state?.assistant_model || 'gpt-6-luna';
-      inp.value = '';
-      await apiCall('ask_ai_assistant', null, txt, model);
-    }
-
-    function loadSuggestedIntoForm(idx) {
-      const s = (state?.ai_messages || [])[idx]?.suggested_app;
-      if (!s) return;
-      document.getElementById('cf-name').value = s.name || '';
-      document.getElementById('cf-badge').value = ['Desktop', 'IDE', 'CLI'].includes(s.badge) ? s.badge : 'Desktop';
-      document.getElementById('cf-protocol').value = s.protocol === 'anthropic' ? 'anthropic' : 'openai';
-      document.getElementById('cf-format').value = ['launch_env', 'env', 'json', 'yaml', 'toml'].includes(s.config_format) ? s.config_format : 'launch_env';
-      document.getElementById('cf-launch').value = s.launch_cmd || '';
-      document.getElementById('cf-path').value = s.config_path || '';
-      document.getElementById('cf-burl').value = s.base_url_key || (s.protocol === 'anthropic' ? 'ANTHROPIC_BASE_URL' : 'OPENAI_BASE_URL');
-      document.getElementById('cf-akey').value = s.api_key_key || (s.protocol === 'anthropic' ? 'ANTHROPIC_API_KEY' : 'OPENAI_API_KEY');
-      document.getElementById('cf-mkey').value = s.model_key || 'CODEMIE_MODEL';
-      document.getElementById('cf-desc').value = s.desc || '';
-      showToast(`Cargada '${s.name}' en el formulario`);
-    }
-
-    async function quickAddSuggested(idx) {
-      const s = (state?.ai_messages || [])[idx]?.suggested_app;
-      if (!s) return;
-      const res = await apiCall('save_custom_app', `Añadiendo ${s.name}...`, { ...s, sync_now: true });
-      if (res?.ok) {
-        showToast(`${s.name} añadida y sincronizada`);
-        switchView('apps');
-      }
-    }
-
-    function applyProtocolDefaults() {
-      const p = document.getElementById('cf-protocol').value;
-      if (p === 'anthropic') {
-        document.getElementById('cf-burl').value = 'ANTHROPIC_BASE_URL';
-        document.getElementById('cf-akey').value = 'ANTHROPIC_API_KEY';
-      } else {
-        document.getElementById('cf-burl').value = 'OPENAI_BASE_URL';
-        document.getElementById('cf-akey').value = 'OPENAI_API_KEY';
-      }
-    }
-
-    function resetCustomForm() {
-      ['cf-name', 'cf-launch', 'cf-path', 'cf-desc'].forEach(id => { document.getElementById(id).value = ''; });
-      document.getElementById('cf-protocol').value = 'openai';
-      document.getElementById('cf-format').value = 'launch_env';
-      applyProtocolDefaults();
-      document.getElementById('cf-mkey').value = 'CODEMIE_MODEL';
-    }
-
-    async function submitCustomApp() {
-      const name = document.getElementById('cf-name').value.trim();
-      if (!name) { showToast('Escribe un nombre para la aplicación'); return; }
-      const payload = {
-        name,
-        badge: document.getElementById('cf-badge').value,
-        protocol: document.getElementById('cf-protocol').value,
-        config_format: document.getElementById('cf-format').value,
-        launch_cmd: document.getElementById('cf-launch').value.trim(),
-        config_path: document.getElementById('cf-path').value.trim(),
-        base_url_key: document.getElementById('cf-burl').value.trim(),
-        api_key_key: document.getElementById('cf-akey').value.trim(),
-        model_key: document.getElementById('cf-mkey').value.trim(),
-        desc: document.getElementById('cf-desc').value.trim(),
-        sync_now: true,
-      };
-      const res = await apiCall('save_custom_app', `Guardando ${name}...`, payload);
-      if (res?.ok) {
-        resetCustomForm();
-        switchView('apps');
-      } else if (res?.error) {
-        showToast('Error: ' + res.error);
-      }
     }
 
     /* ================= VIEW 3: UPDATES ================= */
@@ -1887,7 +1464,16 @@
       if (sig === lastUpdatesSig) return;
       lastUpdatesSig = sig;
 
-      const avail = items.filter(x => x.status === 'update' && (x.update_cmd || x.download_url)).length;
+      const isExeUrl = (u) => {
+        const s = String(u || '').toLowerCase();
+        return s.endsWith('.exe') || s.includes('vscode.download');
+      };
+      const avail = items.filter(x => {
+        if (x.status !== 'update' || x.id === 'codemie_hub' || x.update_kind === 'store') return false;
+        if (x.update_kind === 'dual') return (!!x.need_cli && !!x.update_cmd) || (!!x.need_desk && isExeUrl(x.download_url));
+        if (x.update_kind === 'installer_exe') return isExeUrl(x.download_url) || !!x.update_cmd;
+        return !!x.update_cmd || isExeUrl(x.download_url);
+      }).length;
       const btnUpdAll = document.getElementById('btn-upd-all');
       if (btnUpdAll) {
         btnUpdAll.style.display = avail > 0 ? 'inline-flex' : 'none';
@@ -1913,7 +1499,7 @@
       const statusInfo = (it) => {
         if (it.status === 'checking') return { dot: 'pulse', label: 'Comprobando...' };
         if (it.status === 'update') return { dot: 'warn', label: 'Actualización disponible' };
-        if (it.status === 'ok') return { dot: 'ok', label: 'Al día' };
+        if (it.status === 'ok') return { dot: 'ok', label: it.update_kind === 'store' ? 'Store (MSIX)' : 'Al día' };
         if (it.status === 'idle') return { dot: 'muted', label: 'Bajo demanda' };
         return { dot: 'muted', label: 'Local' };
       };
@@ -1965,8 +1551,26 @@
       html += appItems.map(it => {
         const st = statusInfo(it);
         let actBtn = '';
-        if (it.update_kind === 'installer_exe' && it.download_url && it.status === 'update') {
-          actBtn = `<button class="btn-primary" onclick="downloadInstallUpdate('${esc(it.id)}','${esc(it.name)}')">Descargar e instalar</button>`;
+        if (it.update_kind === 'dual') {
+          const btns = [];
+          if (it.need_desk && it.download_url) {
+            btns.push(`<button class="btn-primary" onclick="downloadInstallUpdate('${esc(it.id)}','OpenCode Desktop')">Instalar Desktop${it.desk_latest ? ' v' + esc(it.desk_latest) : ''}</button>`);
+          }
+          if (it.need_cli && it.update_cmd) {
+            btns.push(`<button class="btn-primary" onclick="runUpdate('${esc(it.id)}','OpenCode CLI')">Actualizar CLI${it.cli_latest ? ' v' + esc(it.cli_latest) : ''}</button>`);
+          }
+          if (!btns.length && it.update_cmd) {
+            btns.push(`<button class="btn-secondary" onclick="runUpdate('${esc(it.id)}','OpenCode CLI')">Reinstalar CLI</button>`);
+          }
+          actBtn = btns.join('');
+        } else if (it.update_kind === 'store') {
+          actBtn = `<button class="btn-secondary" onclick="downloadInstallUpdate('${esc(it.id)}','${esc(it.name)}')">Abrir Store</button>`;
+        } else if (it.update_kind === 'installer_exe' && it.download_url) {
+          if (it.status === 'update') {
+            actBtn = `<button class="btn-primary" onclick="downloadInstallUpdate('${esc(it.id)}','${esc(it.name)}')">Descargar e instalar</button>`;
+          } else {
+            actBtn = `<button class="btn-secondary" onclick="downloadInstallUpdate('${esc(it.id)}','${esc(it.name)}')">Reinstalar</button>`;
+          }
         } else if (it.update_cmd) {
           actBtn = `<button class="${it.status === 'update' ? 'btn-primary' : 'btn-secondary'}" onclick="runUpdate('${esc(it.id)}','${esc(it.name)}')">${it.status === 'update' ? 'Actualizar' : 'Reinstalar'}</button>`;
         } else if (it.download_url && it.status === 'update') {
@@ -2086,7 +1690,6 @@
 
     /* ================= APPLY STATE ================= */
     let lastTestSig = '';
-    let lastAiSig = '';
     function applyState(s) {
       state = s;
       const theme = s.theme || 'dark';
@@ -2096,6 +1699,10 @@
       }
 
       document.getElementById('hub-model-label').textContent = s.current_model;
+      const bver = document.getElementById('brand-ver');
+      if (bver && s.hub_version) bver.textContent = 'v' + String(s.hub_version).split('.').slice(0, 2).join('.');
+      const ssoBanner = document.getElementById('sso-alert-banner');
+      if (ssoBanner) ssoBanner.style.display = s.auth_status === 'required' ? 'flex' : 'none';
       document.getElementById('sso-dot').className = 'dot ' + (s.auth_status === 'ok' ? 'ok' : (s.auth_status === 'required' ? 'err' : 'warn'));
       let ssoTxt = s.auth_info || 'Comprobando...';
       if (s.auth_status === 'ok' && typeof s.sso_expires_in_min === 'number' && !ssoTxt.includes('(')) {
@@ -2178,15 +1785,8 @@
       renderQuickPills();
       renderApps();
       if (currentView === 'catalog') renderCatalog();
-      const aiSig = JSON.stringify([s.assistant_model, s.ai_busy, s.ai_messages, (s.models_catalog || []).length]);
-      if (aiSig !== lastAiSig) { lastAiSig = aiSig; renderAiAssistant(); }
       renderUpdates();
       renderDiagnostics();
-      if (currentView === 'router') {
-        renderRouter(false);
-        renderBenchmark();
-        renderTelemetry();
-      }
       if (currentView === 'mcp') {
         renderMcp(false);
         renderRules(false);
@@ -2195,8 +1795,6 @@
       if (document.getElementById('onboarding-modal')?.classList.contains('open')) {
         renderOnboardingModal();
       }
-      const helpSig = JSON.stringify([s.assistant_model, s.help_busy, s.help_messages, (s.models_catalog || []).length]);
-      if (helpSig !== lastHelpSig) { lastHelpSig = helpSig; renderHelpBot(); }
       if (!onbAutoChecked) {
         onbAutoChecked = true;
         if (s.onboarding_force_open || s.onboarding_needs_attention) {
@@ -2215,20 +1813,7 @@
       appendLogs(s.logs);
     }
 
-    /* ================= ROUTER & MCP SUBTABS ================= */
-    let routerSub = 'cfg';
-    function switchRouterSub(sub) {
-      routerSub = sub;
-      ['cfg', 'bench', 'tel'].forEach(k => {
-        document.getElementById('rsub-btn-' + k)?.classList.toggle('active', k === sub);
-        const pane = document.getElementById('router-pane-' + k);
-        if (pane) pane.style.display = k === sub ? 'flex' : 'none';
-      });
-      if (sub === 'tel' && window.pywebview?.api) window.pywebview.api.refresh_telemetry();
-      if (sub === 'bench') renderBenchmark();
-      if (sub === 'tel') renderTelemetry();
-    }
-
+    /* ================= MCP SUBTABS ================= */
     let mcpSub = 'list';
     function switchMcpSub(sub) {
       mcpSub = sub;
@@ -2243,307 +1828,6 @@
       document.getElementById('mcp-targets-bar').style.display = showMcpHdrBtns ? 'flex' : 'none';
       if (sub === 'rules') renderRules(true);
       if (sub === 'skills') renderSkills(true);
-    }
-
-    /* ================= VIEW 6: ROUTER, BENCHMARK & TELEMETRY ================= */
-    let routerDraft = null;
-    let routerDirty = false;
-    let lastRouterStaticSig = '';
-
-    function syncRouterDraft(force) {
-      if (!state?.router_config) return;
-      if (!routerDraft || force || !routerDirty) {
-        routerDraft = JSON.parse(JSON.stringify(state.router_config));
-      }
-    }
-
-    function renderRouter(force) {
-      if (!state) return;
-      syncRouterDraft(force);
-      const installed = !!state.router_plugin_installed;
-      const chip = document.getElementById('router-plugin-chip');
-      if (chip) {
-        chip.innerHTML = `<span class="dot ${installed ? 'ok' : 'warn'}"></span>${installed ? 'Plugin v6 activo' : 'Plugin pendiente'}`;
-      }
-      if (!routerDraft) return;
-      const swMap = {
-        'rsw-enabled': 'enabled',
-        'rsw-expose': 'expose_aliases_in_models',
-        'rsw-fallback': 'fallback_enabled',
-        'rsw-strip': 'strip_unsupported_reasoning',
-        'rsw-tel': 'telemetry_enabled',
-      };
-      for (const [elId, key] of Object.entries(swMap)) {
-        document.getElementById(elId)?.classList.toggle('on', !!routerDraft[key]);
-      }
-
-      const catalog = (state.models_catalog || []).filter(m => (m.mode || m.type) !== 'embedding' && m.family !== 'Hub Alias');
-      const sig = JSON.stringify([routerDraft.aliases, routerDraft.fallback_chain, catalog.map(m => m.id), force]);
-      if (sig === lastRouterStaticSig && !force) return;
-      lastRouterStaticSig = sig;
-
-      const optsHtml = (selected) => {
-        const list = ['@active', ...catalog.map(m => m.id)];
-        return list.map(id => `<option value="${esc(id)}" ${id === selected ? 'selected' : ''}>${id === '@active' ? '@active (modelo actual del Hub)' : esc(id)}</option>`).join('');
-      };
-
-      const aliasBox = document.getElementById('router-aliases-list');
-      const entries = Object.entries(routerDraft.aliases || {});
-      aliasBox.innerHTML = entries.map(([ak, av]) => `
-        <div class="kv-row">
-          <input class="txt-input" style="height:29px;font-family:var(--font-mono);" value="${esc(ak)}" onchange="renameRouterAlias('${esc(ak)}', this.value)" />
-          <select class="txt-input" style="height:29px;font-family:var(--font-mono);" onchange="updateRouterAlias('${esc(ak)}', this.value)">${optsHtml(av)}</select>
-          <button class="mini-btn" onclick="deleteRouterAlias('${esc(ak)}')">Quitar</button>
-        </div>`).join('') || '<div class="upd-note">Sin alias definidos.</div>';
-
-      const fbBox = document.getElementById('router-fallback-list');
-      const chain = routerDraft.fallback_chain || [];
-      fbBox.innerHTML = chain.map((mid, idx) => `
-        <div class="fb-row">
-          <span style="font-family:var(--font-mono);font-size:11.5px;">${idx + 1}. ${esc(mid)}</span>
-          <div style="display:flex;gap:4px;">
-            <button class="mini-btn" onclick="moveFallback(${idx}, -1)">↑</button>
-            <button class="mini-btn" onclick="moveFallback(${idx}, 1)">↓</button>
-            <button class="mini-btn" onclick="removeFallback(${idx})">Quitar</button>
-          </div>
-        </div>`).join('') || '<div class="upd-note">Sin cadena de fallback configurada.</div>';
-
-      const fbSel = document.getElementById('add-fallback-select');
-      if (fbSel) {
-        fbSel.innerHTML = catalog.map(m => `<option value="${esc(m.id)}">${esc(m.id)}</option>`).join('');
-      }
-    }
-
-    function toggleRouterFlag(key) {
-      syncRouterDraft(false);
-      routerDraft[key] = !routerDraft[key];
-      routerDirty = true;
-      renderRouter(true);
-    }
-    function updateRouterAlias(key, val) { syncRouterDraft(false); routerDraft.aliases[key] = val; routerDirty = true; }
-    function renameRouterAlias(oldKey, newKey) {
-      const k = newKey.trim();
-      if (!k || k === oldKey) return;
-      syncRouterDraft(false);
-      const val = routerDraft.aliases[oldKey];
-      delete routerDraft.aliases[oldKey];
-      routerDraft.aliases[k] = val;
-      routerDirty = true;
-      renderRouter(true);
-    }
-    function deleteRouterAlias(key) { syncRouterDraft(false); delete routerDraft.aliases[key]; routerDirty = true; renderRouter(true); }
-    function addRouterAlias() {
-      const inp = document.getElementById('new-alias-name');
-      const k = (inp.value || '').trim();
-      if (!k) return;
-      syncRouterDraft(false);
-      routerDraft.aliases[k] = state?.current_model || 'gpt-6-luna';
-      routerDirty = true;
-      inp.value = '';
-      renderRouter(true);
-    }
-    function addFallbackModel() {
-      const sel = document.getElementById('add-fallback-select');
-      const m = sel?.value;
-      if (!m) return;
-      syncRouterDraft(false);
-      if (!routerDraft.fallback_chain.includes(m)) routerDraft.fallback_chain.push(m);
-      routerDirty = true;
-      renderRouter(true);
-    }
-    function moveFallback(idx, delta) {
-      syncRouterDraft(false);
-      const arr = routerDraft.fallback_chain;
-      const ni = idx + delta;
-      if (ni < 0 || ni >= arr.length) return;
-      [arr[idx], arr[ni]] = [arr[ni], arr[idx]];
-      routerDirty = true;
-      renderRouter(true);
-    }
-    function removeFallback(idx) {
-      syncRouterDraft(false);
-      routerDraft.fallback_chain.splice(idx, 1);
-      routerDirty = true;
-      renderRouter(true);
-    }
-    async function saveRouterConfig() {
-      syncRouterDraft(false);
-      const res = await apiCall('save_router_config', 'Guardando configuración del enrutador...', routerDraft);
-      if (res?.ok) { routerDirty = false; renderRouter(true); }
-    }
-
-    let benchSelected = null;
-    let lastBenchSig = '';
-    function renderBenchmark() {
-      if (!state) return;
-      if (!benchSelected) {
-        const pins = (state.pinned_models || []).filter(m => !m.startsWith('codemie-'));
-        benchSelected = pins.slice(0, 3);
-      }
-      const catalog = (state.models_catalog || []).filter(m => (m.mode || m.type) !== 'embedding' && m.family !== 'Hub Alias');
-      const pool = [];
-      const seen = new Set();
-      for (const m of [...(state.pinned_models || []), ...catalog.slice(0, 12).map(x => x.id)]) {
-        if (m && !seen.has(m)) { seen.add(m); pool.push(m); }
-      }
-      const sig = JSON.stringify([benchSelected, state.benchmark_busy, state.benchmark_result, pool]);
-      if (sig === lastBenchSig) return;
-      lastBenchSig = sig;
-
-      const setSel = new Set(benchSelected);
-      document.getElementById('bench-chips').innerHTML = pool.slice(0, 14).map(m =>
-        `<button class="chk-chip ${setSel.has(m) ? 'active' : ''}" onclick="toggleBenchModel('${esc(m)}')">${esc(m)}</button>`
-      ).join('');
-
-      const btn = document.getElementById('btn-run-bench');
-      if (btn) {
-        btn.disabled = !!state.benchmark_busy;
-        btn.textContent = state.benchmark_busy ? 'Probando en paralelo...' : `Ejecutar Benchmark (${benchSelected.length})`;
-      }
-
-      const resBox = document.getElementById('bench-results');
-      const br = state.benchmark_result;
-      if (!br || !br.results || !br.results.length) {
-        resBox.innerHTML = '<div class="upd-note">Selecciona entre 2 y 6 modelos arriba para compararlos en paralelo.</div>';
-        return;
-      }
-      resBox.innerHTML = `
-        <table class="data-table">
-          <thead><tr><th>Modelo</th><th>Estado</th><th>Latencia</th><th>Tokens</th><th>Vel.</th><th>Vista previa</th><th></th></tr></thead>
-          <tbody>
-            ${br.results.map(r => `
-              <tr>
-                <td style="color:var(--text);font-weight:600;">${esc(r.model)}</td>
-                <td><span class="dot ${r.ok ? 'ok' : 'err'}"></span> ${r.ok ? 'OK' : 'Error'}</td>
-                <td>${r.latency_ms ? r.latency_ms + ' ms' : '—'}</td>
-                <td>${r.completion_tokens ? `${r.prompt_tokens}+${r.completion_tokens}` : '—'}</td>
-                <td>${r.tokens_per_sec ? r.tokens_per_sec + ' t/s' : '—'}</td>
-                <td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(r.ok ? r.preview : r.error)}</td>
-                <td>${r.ok ? `<button class="mini-btn" onclick="apiCall('set_global_model','Modelo Hub: ${esc(r.model)}','${esc(r.model)}')">Usar</button>` : ''}</td>
-              </tr>`).join('')}
-          </tbody>
-        </table>`;
-    }
-    function toggleBenchModel(mid) {
-      if (!benchSelected) benchSelected = [];
-      const idx = benchSelected.indexOf(mid);
-      if (idx >= 0) benchSelected.splice(idx, 1);
-      else if (benchSelected.length < 6) benchSelected.push(mid);
-      else showToast('Máximo 6 modelos en paralelo');
-      lastBenchSig = '';
-      renderBenchmark();
-    }
-    function runBenchmark() {
-      if (!benchSelected || !benchSelected.length) { showToast('Elige al menos 1 modelo'); return; }
-      const p = document.getElementById('bench-prompt').value.trim();
-      apiCall('run_benchmark', `Comparando ${benchSelected.length} modelos...`, benchSelected, p || null);
-    }
-
-    let lastTelSig = '';
-    let telFilter = 'all';
-    function setTelFilter(f) {
-      telFilter = f;
-      document.querySelectorAll('#tel-filters .c-pill').forEach(b => b.classList.toggle('active', b.dataset.tfilter === f));
-      lastTelSig = '';
-      renderTelemetry();
-    }
-    async function exportTelemetry(fmt) {
-      const res = await apiCall('export_telemetry', null, fmt);
-      if (res?.ok && res.path) showToast('Exportado: ' + res.path);
-      else if (res?.error) showToast('Error: ' + res.error);
-    }
-    function renderTelemetryCharts(tel) {
-      const mBox = document.getElementById('tel-chart-models');
-      const lBox = document.getElementById('tel-chart-latency');
-      if (!mBox || !lBox) return;
-
-      const models = (tel.by_model || []).slice(0, 5);
-      if (!models.length) {
-        mBox.innerHTML = '<div class="upd-note">Sin datos suficientes todavía.</div>';
-      } else {
-        const maxCnt = Math.max(1, ...models.map(x => x.count));
-        const rowH = 22;
-        const h = models.length * rowH + 6;
-        const bars = models.map((x, idx) => {
-          const y = idx * rowH + 4;
-          const barW = Math.max(6, Math.round((x.count / maxCnt) * 140));
-          const lbl = esc((x.model || '').slice(0, 18));
-          return `
-            <text x="2" y="${y + 12}" fill="currentColor" opacity="0.72" font-size="10" font-family="monospace">${lbl}</text>
-            <rect x="135" y="${y + 3}" width="${barW}" height="10" rx="2" fill="currentColor" opacity="0.82"></rect>
-            <text x="${140 + barW}" y="${y + 12}" fill="currentColor" opacity="0.65" font-size="10" font-family="monospace">${x.count}</text>`;
-        }).join('');
-        mBox.innerHTML = `<svg width="100%" height="${h}" viewBox="0 0 320 ${h}" style="color:var(--text);display:block;">${bars}</svg>`;
-      }
-
-      const series = (tel.latency_series || []).slice(-24);
-      if (!series.length) {
-        lBox.innerHTML = '<div class="upd-note">Sin datos de latencia todavía.</div>';
-      } else {
-        const maxLat = Math.max(100, ...series.map(x => x.latency_ms || 0));
-        const w = 320, h = 92;
-        const step = w / Math.max(1, series.length);
-        const bw = Math.max(4, Math.floor(step - 2));
-        const rects = series.map((pt, idx) => {
-          const bh = Math.max(4, Math.round(((pt.latency_ms || 0) / maxLat) * (h - 18)));
-          const x = Math.round(idx * step + 1);
-          const y = h - 14 - bh;
-          const op = pt.ok ? (pt.fallback ? '0.55' : '0.85') : '0.3';
-          return `<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="1.5" fill="currentColor" opacity="${op}"><title>${esc(pt.model)}: ${pt.latency_ms}ms</title></rect>`;
-        }).join('');
-        lBox.innerHTML = `<svg width="100%" height="${h}" viewBox="0 0 ${w} ${h}" style="color:var(--text);display:block;">${rects}<line x1="0" y1="${h - 13}" x2="${w}" y2="${h - 13}" stroke="currentColor" opacity="0.2" stroke-width="1"/><text x="2" y="${h - 2}" fill="currentColor" opacity="0.55" font-size="9.5" font-family="monospace">Max ${maxLat}ms · Últimas ${series.length}</text></svg>`;
-      }
-    }
-    function renderTelemetry() {
-      const tel = state?.telemetry;
-      if (!tel) return;
-      const sig = JSON.stringify([telFilter, tel]);
-      if (sig === lastTelSig) return;
-      lastTelSig = sig;
-
-      document.getElementById('tel-metrics').innerHTML = `
-        <div class="metric-tile">
-          <div class="metric-k"><span>Peticiones</span><span>4001</span></div>
-          <div class="metric-v">${tel.total_requests}</div>
-          <div class="metric-sub">${tel.fallback_count} fallbacks · ${tel.error_count} errores</div>
-        </div>
-        <div class="metric-tile">
-          <div class="metric-k"><span>Latencia media</span><span>P95</span></div>
-          <div class="metric-v">${tel.avg_latency_ms} ms</div>
-          <div class="metric-sub">P95: ${tel.p95_latency_ms} ms</div>
-        </div>
-        <div class="metric-tile">
-          <div class="metric-k"><span>Tokens totales</span><span>Proxy</span></div>
-          <div class="metric-v">${(tel.total_tokens || 0).toLocaleString()}</div>
-          <div class="metric-sub">${tel.total_prompt_tokens || 0} in · ${tel.total_completion_tokens || 0} out</div>
-        </div>
-        <div class="metric-tile">
-          <div class="metric-k"><span>Tasa de error</span><span>Salud</span></div>
-          <div class="metric-v">${tel.error_rate}%</div>
-          <div class="metric-sub">${(tel.by_client || [])[0] ? 'Cliente: ' + esc(tel.by_client[0].client) : ((tel.by_model || [])[0] ? 'Top: ' + esc(tel.by_model[0].model) : 'Sin tráfico aún')}</div>
-        </div>`;
-
-      renderTelemetryCharts(tel);
-
-      let evs = tel.recent_events || [];
-      if (telFilter === 'err') evs = evs.filter(e => (e.status || 200) >= 400);
-      else if (telFilter === 'fb') evs = evs.filter(e => !!e.fallback_used);
-
-      document.getElementById('tel-table-wrap').innerHTML = !evs.length
-        ? '<div class="upd-note">Sin eventos para el filtro actual.</div>'
-        : `<table class="data-table">
-            <thead><tr><th>Hora</th><th>Modelo</th><th>Estado</th><th>Latencia</th><th>Tokens</th><th>Detalle</th></tr></thead>
-            <tbody>${evs.slice(0, 25).map(ev => `
-              <tr>
-                <td>${esc(ev.time)}</td>
-                <td style="color:var(--text);">${esc(ev.alias_used ? `${ev.alias_used} -> ${ev.resolved_model}` : ev.resolved_model)}</td>
-                <td><span class="dot ${ev.status < 400 ? 'ok' : 'err'}"></span> ${ev.status}</td>
-                <td>${ev.latency_ms} ms</td>
-                <td>${ev.tokens || '—'}</td>
-                <td style="max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(ev.fallback_used ? 'Fallback: ' + ev.fallback_used : (ev.error || ev.client))}</td>
-              </tr>`).join('')}
-            </tbody>
-          </table>`;
     }
 
     /* ================= VIEW 7: UNIFIED MCP SERVERS ================= */
@@ -2883,12 +2167,12 @@
         { kind: 'Acción', label: 'Sincronizar todas las aplicaciones activas', sub: state?.current_model || '', run: () => syncAll() },
         { kind: 'Acción', label: 'Elegir modelo predeterminado del Hub...', sub: `${(state?.models_catalog || []).length} modelos`, run: () => openModelModal(null) },
         { kind: 'Acción', label: 'Probar modelo actual en vivo', sub: state?.current_model || '', run: () => testCurrentModel() },
+        { kind: 'Acción', label: 'Copiar datos del proxy local (URL y API Key)', sub: '127.0.0.1:4001', run: () => copyProxyInfo() },
         { kind: 'Acción', label: 'Abrir perfiles multi-modelo', sub: `${(state?.profiles || []).length} perfiles`, run: () => openProfilesModal() },
         { kind: 'Acción', label: 'Sincronizar servidores MCP en tus IDEs/CLIs', sub: `${(state?.mcp_servers || []).length} MCPs`, run: () => apiCall('sync_mcps', 'Sincronizando MCPs...') },
         { kind: 'Acción', label: 'Abrir Asistente de Configuración Inicial', sub: 'Onboarding 1-clic', run: () => openOnboardingModal() },
         { kind: 'Vista', label: 'Ir a Aplicaciones', sub: 'Panel principal', run: () => switchView('apps') },
-        { kind: 'Vista', label: 'Ir a Catálogo & Asistente IA', sub: '12+ apps', run: () => switchView('catalog') },
-        { kind: 'Vista', label: 'Ir a Enrutador, Telemetría & Benchmark', sub: 'Alias y Fallback', run: () => switchView('router') },
+        { kind: 'Vista', label: 'Ir a Catálogo de apps nativas', sub: '8 apps verificadas', run: () => switchView('catalog') },
         { kind: 'Vista', label: 'Ir a MCP, Instrucciones Globales & Skills', sub: 'CLAUDE.md · SKILL.md', run: () => switchView('mcp') },
         { kind: 'Vista', label: 'Ir a Actualizaciones', sub: 'Feeds HTTPS', run: () => switchView('updates') },
         { kind: 'Vista', label: 'Ir a Diagnóstico & Exportar/Importar', sub: 'Backups', run: () => switchView('diag') },
@@ -3041,66 +2325,6 @@
     }
     async function deleteProfile(id) { await apiCall('delete_profile', 'Perfil eliminado', id); setTimeout(openProfilesModal, 250); }
 
-    /* ================= FLOATING HELP BOT DRAWER ================= */
-    let lastHelpSig = '';
-    let lastHelpModelSig = '';
-    function toggleHelpDrawer() {
-      const el = document.getElementById('help-drawer');
-      if (!el) return;
-      const opening = !el.classList.contains('open');
-      el.classList.toggle('open', opening);
-      if (opening) {
-        renderHelpBot();
-        setTimeout(() => document.getElementById('help-prompt-input')?.focus(), 60);
-      }
-    }
-    function closeHelpDrawer() {
-      document.getElementById('help-drawer')?.classList.remove('open');
-    }
-    function renderHelpBot() {
-      const sel = document.getElementById('help-model-select');
-      const catalog = (state?.models_catalog || []).filter(m => (m.mode || m.type) !== 'embedding' && m.family !== 'Hub Alias');
-      const curModel = state?.assistant_model || state?.current_model || 'gpt-6-luna';
-      const msig = JSON.stringify([curModel, catalog.map(m => m.id)]);
-      if (sel && msig !== lastHelpModelSig) {
-        lastHelpModelSig = msig;
-        sel.innerHTML = catalog.map(m => `<option value="${esc(m.id)}" ${m.id === curModel ? 'selected' : ''}>${esc(m.id)}</option>`).join('');
-        sel.value = curModel;
-      }
-
-      const log = document.getElementById('help-chat-log');
-      if (!log) return;
-      const msgs = state?.help_messages || [];
-      const busy = !!state?.help_busy;
-      if (!msgs.length && !busy) {
-        log.innerHTML = `<div class="chat-msg"><div class="chat-msg-meta"><span>Ayuda CodeMie Hub (${esc(curModel)})</span><span>Listo</span></div><div class="chat-msg-body">Pregúntame cómo funciona cualquier pestaña, cómo usar alias/MCP, qué pasa al compartir el instalador o cómo resolver un error.</div></div>`;
-        return;
-      }
-      log.innerHTML = msgs.map(m => `
-        <div class="chat-msg ${m.role === 'user' ? 'user' : ''}">
-          <div class="chat-msg-meta">
-            <span>${m.role === 'user' ? 'Tú' : `Ayuda · ${esc(m.model || curModel)}`}</span>
-            <span>${m.latency_ms ? `${m.latency_ms}ms · ` : ''}${esc(m.ts || '')}</span>
-          </div>
-          <div class="chat-msg-body">${esc(m.text)}</div>
-        </div>`).join('') + (busy ? `<div class="chat-msg"><div class="chat-msg-meta"><span>Ayuda · ${esc(curModel)}</span><span class="dot pulse"></span></div><div class="chat-msg-body">Consultando a tu modelo CodeMie...</div></div>` : '');
-      const btn = document.getElementById('btn-help-send');
-      if (btn) btn.disabled = busy;
-      log.scrollTop = log.scrollHeight;
-    }
-    function sendQuickHelp(txt) {
-      document.getElementById('help-prompt-input').value = txt;
-      sendHelpPrompt();
-    }
-    async function sendHelpPrompt() {
-      const inp = document.getElementById('help-prompt-input');
-      const txt = (inp.value || '').trim();
-      if (!txt) return;
-      const model = document.getElementById('help-model-select')?.value || state?.assistant_model || 'gpt-6-luna';
-      inp.value = '';
-      await apiCall('ask_help_bot', null, txt, model);
-    }
-
     /* ================= INTERACTIVE SPOTLIGHT TOUR ================= */
     let tourAutoChecked = false;
     let tourIdx = 0;
@@ -3109,7 +2333,7 @@
         view: 'apps',
         sel: '.command-bar',
         title: 'Barra de control rápido',
-        body: 'Elige tu modelo global predeterminado, cambia favoritos, lanza una prueba real en vivo (Probar), copia los datos del proxy o aplica Perfiles completos.',
+        body: 'Elige tu modelo global predeterminado, cambia favoritos, lanza una prueba real en vivo (Probar), aplica Perfiles o busca acciones con Ctrl+K.',
       },
       {
         view: 'apps',
@@ -3120,38 +2344,26 @@
       {
         view: 'catalog',
         sel: '[data-view="catalog"]',
-        title: 'Catálogo e Integración con IA',
-        body: 'Activa con un interruptor cualquiera de las 12+ apps detectadas en tu equipo, o usa el Asistente IA para integrar en 1 clic herramientas nuevas.',
-      },
-      {
-        view: 'router',
-        sel: '[data-view="router"]',
-        title: 'Enrutador, Fallback, Benchmark y Tráfico',
-        body: 'Crea alias dinámicos (ej. codemie-default), configura modelos de respaldo automático si uno falla, compara velocidades en paralelo y revisa tokens.',
+        title: 'Catálogo de apps nativas',
+        body: 'Activa o desactiva con un interruptor cualquiera de las 8 aplicaciones 100% nativas verificadas en tu equipo.',
       },
       {
         view: 'mcp',
         sel: '[data-view="mcp"]',
         title: 'MCP, Instrucciones Globales y Skills',
-        body: 'Centraliza servidores MCP, tus reglas (CLAUDE.md / AGENTS.md) y tus Skills (SKILL.md) entre VS Code, Grok Build/Cursor, Claude Code, OpenCode, Codex y Hermes.',
+        body: 'Centraliza servidores MCP, tus reglas (CLAUDE.md / AGENTS.md) y tus Skills (SKILL.md) entre VS Code, Claude Code, Claude Desktop, OpenCode, Codex y Hermes.',
       },
       {
         view: 'updates',
         sel: '[data-view="updates"]',
         title: 'Actualizaciones automáticas (HTTPS)',
-        body: 'Quien instale tu .exe recibirá avisos cuando publiques una nueva versión en GitHub Releases y podrá auto-actualizar el Hub y el CLI en 1 clic.',
+        body: 'Comprueba versiones oficiales de tus apps, del CLI y del Hub en 1 clic sin perder tus configuraciones.',
       },
       {
         view: 'diag',
         sel: '[data-view="diag"]',
         title: 'Diagnóstico, Exportar y Backups',
         body: 'Repara parches del proxy, exporta o importa tu configuración en JSON limpio (sin tokens) o restaura copias previas antes de cada sincronización.',
-      },
-      {
-        view: 'apps',
-        sel: '#btn-help-bot',
-        title: 'Bot de Ayuda IA y botón ? Guía',
-        body: 'Siempre que tengas dudas puedes abrir Ayuda IA para preguntar directamente al modelo CodeMie que elijas, o pulsar ? Guía arriba para repetir este recorrido.',
       },
     ];
 
@@ -3229,7 +2441,6 @@
         e.preventDefault();
         closeModelModal();
         closeProfilesModal();
-        closeHelpDrawer();
         openCmdPalette();
       } else if (e.key === 'Escape') {
         if (tourOpen) endTour(true);
@@ -3237,7 +2448,6 @@
         closeCmdPalette();
         closeModelModal();
         closeProfilesModal();
-        closeHelpDrawer();
       } else if (cmdkOpen && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && cmdkItems.length) {
         e.preventDefault();
         const delta = e.key === 'ArrowDown' ? 1 : -1;

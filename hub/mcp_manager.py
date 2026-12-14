@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Gestor unificado de servidores MCP multi-aplicación (VS Code, Cursor, Claude, OpenCode, Windsurf)."""
+"""Gestor unificado de servidores MCP multi-aplicación (VS Code, Claude Code, OpenCode, Claude Desktop)."""
 
 import os
 import re
@@ -24,13 +24,6 @@ def _default_mcp_targets():
             "schema": "vscode",
         },
         {
-            "id": "cursor",
-            "name": "Grok Build (ex-Cursor)",
-            "path": os.path.join(home, ".cursor", "mcp.json"),
-            "root_key": "mcpServers",
-            "schema": "standard",
-        },
-        {
             "id": "claudecode",
             "name": "Claude Code CLI",
             "path": os.path.join(home, ".claude.json"),
@@ -48,13 +41,6 @@ def _default_mcp_targets():
             "id": "claude_desktop",
             "name": "Claude Desktop",
             "path": os.path.join(roaming, "Claude", "claude_desktop_config.json"),
-            "root_key": "mcpServers",
-            "schema": "standard",
-        },
-        {
-            "id": "windsurf",
-            "name": "Windsurf IDE",
-            "path": os.path.join(home, ".codeium", "windsurf", "mcp_config.json"),
             "root_key": "mcpServers",
             "schema": "standard",
         },

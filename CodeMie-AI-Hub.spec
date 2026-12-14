@@ -9,8 +9,6 @@ hiddenimports = [
     'hub.registry',
     'hub.sync_engine',
     'hub.updaters',
-    'hub.ai_assistant',
-    'hub.proxy_router',
     'hub.mcp_manager',
     'hub.agents_sync',
     'hub.backend',

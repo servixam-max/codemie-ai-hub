@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Gestor unificado de Instrucciones Globales (CLAUDE.md / AGENTS.md / GROK.md) y Skills multi-agente."""
+"""Gestor unificado de Instrucciones Globales (CLAUDE.md / AGENTS.md) y Skills multi-agente."""
 
 import os
 import re
@@ -46,7 +46,6 @@ def _default_rules_targets():
         {"id": "opencode", "name": "OpenCode", "path": os.path.join(home, ".config", "opencode", "AGENTS.md")},
         {"id": "codex", "name": "OpenAI Codex", "path": os.path.join(home, ".codex", "AGENTS.md")},
         {"id": "hermes", "name": "Hermes", "path": os.path.join(local_app, "hermes", "AGENTS.md")},
-        {"id": "grok_cursor", "name": "Grok Build", "path": os.path.join(home, ".grok", "GROK.md")},
     ]
 
 

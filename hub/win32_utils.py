@@ -9,6 +9,7 @@ import json
 import time
 import subprocess
 import urllib.request
+import urllib.error
 from datetime import datetime, timezone
 
 from hub import HUB_USER_AGENT
@@ -26,6 +27,8 @@ CREATE_NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
 NO_PROXY_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 _PATH_REFRESHED = False
 _SINGLE_INSTANCE_MUTEX = None
+_WAKE_EVENT_HANDLE = None
+WAKE_EVENT_NAME = "Local\\CodeMieAIHub_WakeEvent_v7"
 
 
 def silent_subproc_kwargs():
@@ -303,25 +306,121 @@ def get_running_processes():
         return set()
 
 
-def ensure_single_instance(window_title="CodeMie AI Hub"):
-    """Garantiza instancia única en Windows; si ya existe, restaura su ventana y sale."""
-    global _SINGLE_INSTANCE_MUTEX
+def ensure_single_instance(
+    window_title="CodeMie AI Hub",
+    startup_mode=False,
+    mutex_name="Local\\CodeMieAIHub_SingleInstance_v5",
+    wake_event_name=WAKE_EVENT_NAME,
+):
+    """Garantiza instancia única en Windows; despierta por evento si es apertura manual o sale en silencio si es --startup."""
+    global _SINGLE_INSTANCE_MUTEX, _WAKE_EVENT_HANDLE
     if sys.platform != "win32":
         return True
     try:
         import ctypes
         kernel32 = ctypes.windll.kernel32
         user32 = ctypes.windll.user32
-        _SINGLE_INSTANCE_MUTEX = kernel32.CreateMutexW(None, False, "Local\\CodeMieAIHub_SingleInstance_v5")
+        _SINGLE_INSTANCE_MUTEX = kernel32.CreateMutexW(None, False, mutex_name)
         if kernel32.GetLastError() == 183:  # ERROR_ALREADY_EXISTS
-            hwnd = user32.FindWindowW(None, window_title)
-            if hwnd:
-                user32.ShowWindow(hwnd, 9)  # SW_RESTORE
-                user32.SetForegroundWindow(hwnd)
+            if not startup_mode:
+                ev = kernel32.OpenEventW(0x0002, False, wake_event_name)  # EVENT_MODIFY_STATE
+                if ev:
+                    kernel32.SetEvent(ev)
+                    kernel32.CloseHandle(ev)
+                else:
+                    hwnd = user32.FindWindowW(None, window_title)
+                    if hwnd:
+                        user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+                        user32.SetForegroundWindow(hwnd)
             return False
+        _WAKE_EVENT_HANDLE = kernel32.CreateEventW(None, False, False, wake_event_name)
     except Exception:
         pass
     return True
+
+
+class SingleInstanceWakeListener:
+    """Escucha el evento Win32 de despertar cuando el usuario abre un segundo acceso directo (0% CPU)."""
+
+    def __init__(self, callback, event_handle=None):
+        self.callback = callback
+        self._event_handle = event_handle
+        self._thread = None
+        self._stop_requested = False
+
+    def start(self):
+        if sys.platform != "win32":
+            return False
+        handle = self._event_handle if self._event_handle is not None else _WAKE_EVENT_HANDLE
+        if not handle:
+            return False
+
+        import ctypes
+        import threading
+
+        def _loop():
+            kernel32 = ctypes.windll.kernel32
+            while not self._stop_requested:
+                res = kernel32.WaitForSingleObject(handle, 500)
+                if res == 0 and not self._stop_requested:  # WAIT_OBJECT_0
+                    try:
+                        self.callback()
+                    except Exception:
+                        pass
+
+        self._thread = threading.Thread(target=_loop, daemon=True)
+        self._thread.start()
+        return True
+
+    def stop(self):
+        self._stop_requested = True
+        if self._thread and self._thread.is_alive():
+            self._thread.join(timeout=1.0)
+
+
+def cleanup_duplicate_startup_entries():
+    """Elimina accesos heredados en carpeta Startup y claves Run duplicadas del Hub."""
+    cleaned = []
+    if sys.platform != "win32":
+        return cleaned
+    startup_dir = os.path.join(
+        os.environ.get("APPDATA", ""),
+        "Microsoft", "Windows", "Start Menu", "Programs", "Startup",
+    )
+    for fname in ("CodeMie AI Hub.lnk", "Codemie Proxy (2).lnk", "CodeMie AI Hub.vbs"):
+        p = os.path.join(startup_dir, fname)
+        if os.path.exists(p):
+            try:
+                os.remove(p)
+                cleaned.append(f"Startup\\{fname}")
+            except Exception:
+                pass
+    try:
+        import winreg
+        run_path = r"Software\Microsoft\Windows\CurrentVersion\Run"
+        to_delete = []
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, run_path, 0, winreg.KEY_READ) as key:
+            idx = 0
+            while True:
+                try:
+                    name, val, _ = winreg.EnumValue(key, idx)
+                    idx += 1
+                    low = str(val or "").lower()
+                    if name != "CodeMie AI Hub" and ("codemie-ai-hub.exe" in low or ("codemie" in low and "launcher.vbs" in low)):
+                        to_delete.append(name)
+                except OSError:
+                    break
+        if to_delete:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, run_path, 0, winreg.KEY_SET_VALUE) as key:
+                for name in to_delete:
+                    try:
+                        winreg.DeleteValue(key, name)
+                        cleaned.append(f"HKCU\\Run\\{name}")
+                    except Exception:
+                        pass
+    except Exception:
+        pass
+    return cleaned
 
 
 class GlobalHotkeyListener:
@@ -404,3 +503,39 @@ class GlobalHotkeyListener:
         if self._thread and self._thread.is_alive():
             self._thread.join(timeout=1.0)
         self._active = False
+
+
+def test_model_live(model_id):
+    """Envía una petición real mínima al proxy 4001 para comprobar el modelo activo."""
+    target = str(model_id or "gpt-6-luna").strip()
+    payload = {
+        "model": target,
+        "messages": [{"role": "user", "content": "Responde únicamente con OK."}],
+        "max_tokens": 16,
+        "temperature": 0,
+    }
+    try:
+        status, data, ms = http_post_json(
+            "http://127.0.0.1:4001/v1/chat/completions",
+            payload,
+            headers={"Authorization": "Bearer codemie-proxy"},
+            timeout=25.0,
+            bypass_proxy=True,
+        )
+        choices = data.get("choices") or []
+        txt = ""
+        if choices and isinstance(choices[0], dict):
+            msg = choices[0].get("message") or {}
+            txt = str(msg.get("content") or "").strip()
+        return {
+            "ok": status == 200 and bool(choices),
+            "model": target,
+            "latency_ms": ms,
+            "preview": txt[:60] or "OK",
+            "error": "",
+        }
+    except urllib.error.HTTPError as he:
+        err_body = he.read().decode("utf-8", errors="replace")[:180]
+        return {"ok": False, "model": target, "latency_ms": 0, "preview": "", "error": f"HTTP {he.code}: {err_body}"}
+    except Exception as e:
+        return {"ok": False, "model": target, "latency_ms": 0, "preview": "", "error": str(e)}

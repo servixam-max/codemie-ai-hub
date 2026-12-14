@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Instalador de CodeMie AI Hub v6.2 para Windows
+Instalador de CodeMie AI Hub v7.0 para Windows
 ==============================================================================
 Asistente nativo autocontenido:
 - Comprueba automáticamente WebView2, Node.js, @codemieai/code y sesión SSO.
-- Extrae el paquete compilado v6.2 (CodeMie-AI-Hub.exe, WebView2 UI y scripts)
+- Extrae el paquete compilado v7.0 (CodeMie-AI-Hub.exe, WebView2 UI y scripts)
   desde payload.zip embebido o desde la carpeta local de distribución.
 - Prepara requisitos (Node.js LTS vía winget, @codemieai/code y parches proxy).
 - Configura accesos directos en Escritorio, Menú Inicio e Inicio con Windows.
-- Registra la entrada oficial de desinstalación en Windows (DisplayVersion 6.2.0).
+- Registra la entrada oficial de desinstalación en Windows (DisplayVersion 7.0.0).
 ==============================================================================
 """
 
@@ -45,7 +45,28 @@ if sys.platform == "win32":
         pass
 
 CREATE_NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
-APP_VERSION = "6.2.0"
+APP_VERSION = "7.0.0"
+
+PRESERVED_USER_FILES = {
+    "user_apps.json",
+    "ui_prefs.json",
+    "selected_model.json",
+    "mcp_servers.json",
+    "global_instructions.json",
+}
+
+
+def is_windows_startup_enabled():
+    """Comprueba si existe entrada de inicio automático de CodeMie AI Hub en HKCU Run."""
+    if sys.platform != "win32":
+        return False
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run", 0, winreg.KEY_READ) as k:
+            val, _ = winreg.QueryValueEx(k, "CodeMie AI Hub")
+            return bool(str(val or "").strip())
+    except Exception:
+        return False
 
 
 def refresh_process_path_from_registry():
@@ -268,10 +289,11 @@ class CodeMieInstallerApp:
                 except Exception:
                     pass
 
+        self.upgrade_mode = "--upgrade" in sys.argv
         self.target_dir_var = tk.StringVar(value=DEFAULT_INSTALL_DIR)
         self.chk_desktop_var = tk.BooleanVar(value=True)
         self.chk_start_menu_var = tk.BooleanVar(value=True)
-        self.chk_startup_var = tk.BooleanVar(value=True)
+        self.chk_startup_var = tk.BooleanVar(value=is_windows_startup_enabled() if self.upgrade_mode else True)
         self.chk_prep_env_var = tk.BooleanVar(value=True)
         self.chk_launch_var = tk.BooleanVar(value=True)
         self.prereq_labels = {}
@@ -279,6 +301,8 @@ class CodeMieInstallerApp:
         self.setup_styles()
         self.build_ui()
         self.refresh_prereqs_ui()
+        if self.upgrade_mode:
+            self.root.after(350, self.start_installation)
 
     def setup_geometry(self, width, height):
         self.root.update_idletasks()
@@ -395,16 +419,16 @@ class CodeMieInstallerApp:
 
         tk.Label(
             info_card,
-            text="Componentes incluidos en CodeMie AI Hub v6.2:",
+            text="Componentes incluidos en CodeMie AI Hub v7.0:",
             font=("Segoe UI", 9.3, "bold"),
             fg=COLORS["text_main"],
             bg=COLORS["card_bg"],
         ).pack(anchor="w")
 
         items = [
-            "• Enrutador Proxy v6 (alias dinámicos + fallback automático), Benchmark y Gráficas de tokens.",
+            "• 8 aplicaciones 100% nativas verificadas (OpenCode, Hermes, DeepSeek, Claude, VS Code y CLIs).",
             "• Gestor unificado de Servidores MCP, Instrucciones Globales (CLAUDE.md/AGENTS.md) y Skills.",
-            "• Guía paso a paso en el primer arranque, Bot de Ayuda IA y Auto-actualización en 1 clic.",
+            "• Guía paso a paso en el primer arranque y Auto-actualización verificada en 1 clic.",
         ]
         for it in items:
             tk.Label(
@@ -583,7 +607,17 @@ class CodeMieInstallerApp:
                 stderr=subprocess.DEVNULL,
                 creationflags=CREATE_NO_WINDOW,
             )
-            time.sleep(0.4)
+            exe_target = os.path.join(target_dir, "CodeMie-AI-Hub.exe")
+            for _ in range(12):
+                time.sleep(0.25)
+                if not os.path.exists(exe_target):
+                    break
+                try:
+                    with open(exe_target, "ab"):
+                        pass
+                    break
+                except OSError:
+                    pass
 
             self.update_status("Preparando carpeta de destino...", 10)
             os.makedirs(target_dir, exist_ok=True)
@@ -595,9 +629,17 @@ class CodeMieInstallerApp:
                     members = zf.infolist()
                     total = max(1, len(members))
                     old_internal = os.path.join(target_dir, "_internal")
-                    if os.path.exists(old_internal):
+                    for _retry in range(4):
+                        if not os.path.exists(old_internal):
+                            break
                         shutil.rmtree(old_internal, ignore_errors=True)
+                        if os.path.exists(old_internal):
+                            time.sleep(0.25)
                     for idx, member in enumerate(members, 1):
+                        norm_m = member.filename.replace("\\", "/").lstrip("/")
+                        dest_m = os.path.join(target_dir, norm_m)
+                        if "/" not in norm_m.rstrip("/") and os.path.basename(norm_m) in PRESERVED_USER_FILES and os.path.exists(dest_m):
+                            continue
                         zf.extract(member, target_dir)
                         if idx % 25 == 0 or idx == total:
                             pct = 15 + int((idx / total) * 62)
@@ -614,6 +656,8 @@ class CodeMieInstallerApp:
                                 shutil.rmtree(d_item, ignore_errors=True)
                             shutil.copytree(s_item, d_item, dirs_exist_ok=True)
                         else:
+                            if item in PRESERVED_USER_FILES and os.path.exists(d_item):
+                                continue
                             shutil.copy2(s_item, d_item)
                 elif os.path.exists(os.path.join(SOURCE_DIR, "CodeMie-AI-Hub.exe")):
                     for item in os.listdir(SOURCE_DIR):
@@ -624,12 +668,14 @@ class CodeMieInstallerApp:
                         if os.path.isdir(s_item):
                             shutil.copytree(s_item, d_item, dirs_exist_ok=True)
                         else:
+                            if item in PRESERVED_USER_FILES and os.path.exists(d_item):
+                                continue
                             shutil.copy2(s_item, d_item)
 
                 self.update_status("Copiando scripts y runtime WebView2...", 55)
                 files_to_copy = [
                     "app_icon.ico", "launcher_gui.py", "launcher_gui.pyw",
-                    "Launcher.vbs", "Launcher.bat", "Launcher-Web.bat",
+                    "Launcher.vbs", "Launcher.bat",
                     "Reautenticar-SSO.bat", "Refrescar-SSO.bat", "Sincronizar-Todo.bat",
                     "Sincronizar-OpenCode.bat", "Abrir-OpenCode.bat",
                     "Sincronizar-Hermes.bat", "Abrir-Hermes.bat",
@@ -638,27 +684,24 @@ class CodeMieInstallerApp:
                     "Sincronizar-VSCode.bat", "Abrir-VSCode.bat",
                     "sync_opencode_configs.mjs", "sync_hermes_configs.mjs",
                     "sync_deepseek_harness_configs.mjs", "sync_claude_configs.mjs",
-                    "sync_vscode_configs.mjs", "patch_claude_proxy.mjs", "patch_proxy_stability.mjs", "patch_hub_router.mjs",
-                    "sync_cursor_configs.mjs", "sync_claudecode_configs.mjs",
+                    "sync_vscode_configs.mjs", "patch_claude_proxy.mjs", "patch_proxy_stability.mjs",
+                    "sync_claudecode_configs.mjs",
                     "sync_codex_configs.mjs", "sync_aider_configs.mjs",
                     "install_to_system.py", "package.json", "requirements.txt",
                     "INSTRUCCIONES.md", "QUICKSTART.md", "README.md",
                 ]
                 for fname in files_to_copy:
                     sp = os.path.join(SOURCE_DIR, fname)
+                    dp = os.path.join(target_dir, fname)
+                    if fname in PRESERVED_USER_FILES and os.path.exists(dp):
+                        continue
                     if os.path.exists(sp):
-                        shutil.copy2(sp, os.path.join(target_dir, fname))
+                        shutil.copy2(sp, dp)
 
                 for dname in ("hub", "ui", "public", "node_modules"):
                     sd = os.path.join(SOURCE_DIR, dname)
                     if os.path.exists(sd):
                         shutil.copytree(sd, os.path.join(target_dir, dname), dirs_exist_ok=True)
-
-                dist_js = os.path.join(SOURCE_DIR, "dist", "index.js")
-                if os.path.exists(dist_js):
-                    d_dist = os.path.join(target_dir, "dist")
-                    os.makedirs(d_dist, exist_ok=True)
-                    shutil.copy2(dist_js, os.path.join(d_dist, "index.js"))
 
             main_exe = os.path.join(target_dir, "CodeMie-AI-Hub.exe")
             if not os.path.exists(main_exe):
@@ -697,12 +740,13 @@ class CodeMieInstallerApp:
                 os.environ.get("APPDATA", ""),
                 "Microsoft", "Windows", "Start Menu", "Programs", "Startup",
             )
-            startup_lnk = os.path.join(st_dir, "CodeMie AI Hub.lnk")
-            if os.path.exists(startup_lnk):
-                try:
-                    os.remove(startup_lnk)
-                except Exception:
-                    pass
+            for leg in ("CodeMie AI Hub.lnk", "Codemie Proxy (2).lnk", "CodeMie AI Hub.vbs"):
+                startup_lnk = os.path.join(st_dir, leg)
+                if os.path.exists(startup_lnk):
+                    try:
+                        os.remove(startup_lnk)
+                    except Exception:
+                        pass
 
             if self.chk_startup_var.get():
                 try:
@@ -710,6 +754,14 @@ class CodeMieInstallerApp:
                     key_path = r"Software\Microsoft\Windows\CurrentVersion\Run"
                     with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key_path, 0, winreg.KEY_SET_VALUE) as key:
                         winreg.SetValueEx(key, "CodeMie AI Hub", 0, winreg.REG_SZ, f'"{main_exe}" --startup')
+                    try:
+                        app_path = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
+                        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, app_path, 0, winreg.KEY_READ | winreg.KEY_SET_VALUE) as ak:
+                            aval, _ = winreg.QueryValueEx(ak, "CodeMie AI Hub")
+                            if isinstance(aval, (bytes, bytearray)) and len(aval) > 0 and aval[0] == 3:
+                                winreg.DeleteValue(ak, "CodeMie AI Hub")
+                    except Exception:
+                        pass
                 except Exception:
                     pass
 
@@ -742,7 +794,7 @@ class CodeMieInstallerApp:
                 node_cmd = shutil.which("node")
                 if node_cmd:
                     self.update_status("Aplicando parches del proxy local...", 98)
-                    for pscript in ("patch_proxy_stability.mjs", "patch_claude_proxy.mjs", "patch_hub_router.mjs"):
+                    for pscript in ("patch_proxy_stability.mjs", "patch_claude_proxy.mjs"):
                         sp = os.path.join(target_dir, pscript)
                         if os.path.exists(sp):
                             try:

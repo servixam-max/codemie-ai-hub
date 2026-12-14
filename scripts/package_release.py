@@ -21,7 +21,6 @@ RUNTIME_FILES = [
     "install_to_system.py",
     "Launcher.vbs",
     "Launcher.bat",
-    "Launcher-Web.bat",
     "Instalar.bat",
     "Reautenticar-SSO.bat",
     "Refrescar-SSO.bat",
@@ -41,13 +40,11 @@ RUNTIME_FILES = [
     "sync_deepseek_harness_configs.mjs",
     "sync_claude_configs.mjs",
     "sync_vscode_configs.mjs",
-    "sync_cursor_configs.mjs",
     "sync_claudecode_configs.mjs",
     "sync_codex_configs.mjs",
     "sync_aider_configs.mjs",
     "patch_claude_proxy.mjs",
     "patch_proxy_stability.mjs",
-    "patch_hub_router.mjs",
     "package.json",
     "package-lock.json",
     "requirements.txt",
@@ -96,19 +93,25 @@ Write-Host "Instalando CodeMie AI Hub {version} en $target..." -ForegroundColor 
 taskkill /F /IM CodeMie-AI-Hub.exe 2>$null | Out-Null
 Start-Sleep -Milliseconds 400
 New-Item -ItemType Directory -Path $target -Force | Out-Null
+$preserve = @('user_apps.json', 'ui_prefs.json', 'selected_model.json', 'mcp_servers.json', 'global_instructions.json')
 Get-ChildItem -Path $src -Force | Where-Object {{ $_.Name -notin @('Instalar-Windows.ps1') }} | ForEach-Object {{
     $dest = Join-Path $target $_.Name
     if ($_.PSIsContainer) {{
         if ($_.Name -eq '_internal' -and (Test-Path $dest)) {{ Remove-Item $dest -Recurse -Force -ErrorAction SilentlyContinue }}
         Copy-Item -Path $_.FullName -Destination $dest -Recurse -Force
     }} else {{
+        if (($_.Name -in $preserve) -and (Test-Path $dest)) {{ return }}
         Copy-Item -Path $_.FullName -Destination $dest -Force
     }}
 }}
 $exe = Join-Path $target 'CodeMie-AI-Hub.exe'
 $ico = Join-Path $target 'app_icon.ico'
 $ws = New-Object -ComObject WScript.Shell
-foreach ($d in @("$env:USERPROFILE\\Desktop", "$env:USERPROFILE\\OneDrive\\Desktop", "$env:USERPROFILE\\OneDrive - EPAM\\Desktop")) {{
+$deskDirs = @("$env:USERPROFILE\\Desktop")
+Get-ChildItem -Path $env:USERPROFILE -Directory -Filter 'OneDrive*' -ErrorAction SilentlyContinue | ForEach-Object {{
+    $deskDirs += (Join-Path $_.FullName 'Desktop')
+}}
+foreach ($d in ($deskDirs | Select-Object -Unique)) {{
     if (Test-Path $d) {{
         $s = $ws.CreateShortcut((Join-Path $d 'CodeMie AI Hub.lnk'))
         $s.TargetPath = $exe
@@ -125,8 +128,10 @@ $sm.TargetPath = $exe; $sm.WorkingDirectory = $target
 if (Test-Path $ico) {{ $sm.IconLocation = "$ico,0" }}
 $sm.Save()
 $stDir = Join-Path $env:APPDATA 'Microsoft\\Windows\\Start Menu\\Programs\\Startup'
-$stLnk = Join-Path $stDir 'CodeMie AI Hub.lnk'
-if (Test-Path $stLnk) {{ Remove-Item $stLnk -Force -ErrorAction SilentlyContinue }}
+foreach ($leg in @('CodeMie AI Hub.lnk', 'Codemie Proxy (2).lnk', 'CodeMie AI Hub.vbs')) {{
+    $stLnk = Join-Path $stDir $leg
+    if (Test-Path $stLnk) {{ Remove-Item $stLnk -Force -ErrorAction SilentlyContinue }}
+}}
 $reg = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\CodeMieAIHub'
 New-Item -Path $reg -Force | Out-Null
 Set-ItemProperty -Path $reg -Name 'DisplayName' -Value 'CodeMie AI Hub'
@@ -143,7 +148,7 @@ Start-Process -FilePath $exe -WorkingDirectory $target
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Empaqueta payload.zip y el ZIP portátil de Release.")
-    parser.add_argument("--version", default="v5.0.0", help="Etiqueta de versión (ej. v5.0.0)")
+    parser.add_argument("--version", default="v7.0.0", help="Etiqueta de versión (ej. v7.0.0)")
     args = parser.parse_args()
 
     tag = args.version if args.version.startswith("v") else f"v{args.version}"
@@ -163,20 +168,6 @@ def main() -> int:
         sd = root_dir / dname
         if sd.exists():
             shutil.copytree(sd, bundle_dir / dname, dirs_exist_ok=True)
-
-    # Web panel Node compiled dist (excluyendo la subcarpeta CodeMie-AI-Hub ya copiada en la raíz)
-    dist_dir = root_dir / "dist"
-    if (dist_dir / "index.js").exists():
-        out_dist = bundle_dir / "dist"
-        out_dist.mkdir(parents=True, exist_ok=True)
-        for item in dist_dir.iterdir():
-            if item.name in ("CodeMie-AI-Hub", "releases") or item.name.endswith(".exe"):
-                continue
-            dest = out_dist / item.name
-            if item.is_dir():
-                shutil.copytree(item, dest, dirs_exist_ok=True)
-            else:
-                shutil.copy2(item, dest)
 
     for fname in RUNTIME_FILES:
         sp = root_dir / fname

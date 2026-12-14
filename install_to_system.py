@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 import os
 import sys
+import glob
 import shutil
 import subprocess
 import time
@@ -14,15 +15,30 @@ def install():
         "CodeMie AI Hub"
     )
 
-    print(f"Instalando CodeMie AI Hub v6.2.0 en: {target_dir}")
+    print(f"Instalando CodeMie AI Hub v7.0.0 en: {target_dir}")
     # Cerrar instancia en ejecución para evitar bloqueos al actualizar el ejecutable
     subprocess.run(
         ["taskkill", "/F", "/IM", "CodeMie-AI-Hub.exe"],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL
     )
-    time.sleep(0.5)
+    time.sleep(0.6)
     os.makedirs(target_dir, exist_ok=True)
+
+    # Limpiar archivos obsoletos de versiones anteriores en el destino
+    for old_rel in (
+        "sync_cursor_configs.mjs",
+        "patch_hub_router.mjs",
+        "Launcher-Web.bat",
+        os.path.join("hub", "proxy_router.py"),
+        os.path.join("hub", "ai_assistant.py"),
+    ):
+        old_p = os.path.join(target_dir, old_rel)
+        if os.path.exists(old_p):
+            try:
+                os.remove(old_p)
+            except Exception:
+                pass
 
     # 1. Copiar ejecutable compilado CodeMie-AI-Hub y sus dependencias
     compiled_dir = os.path.join(source_dir, "dist", "CodeMie-AI-Hub")
@@ -50,7 +66,6 @@ def install():
         "launcher_gui.pyw",
         "Launcher.vbs",
         "Launcher.bat",
-        "Launcher-Web.bat",
         "Reautenticar-SSO.bat",
         "Refrescar-SSO.bat",
         "Sincronizar-Todo.bat",
@@ -69,10 +84,8 @@ def install():
         "sync_claude_configs.mjs",
         "patch_claude_proxy.mjs",
         "patch_proxy_stability.mjs",
-        "patch_hub_router.mjs",
         "sync_vscode_configs.mjs",
         "sync_deepseek_harness_configs.mjs",
-        "sync_cursor_configs.mjs",
         "sync_claudecode_configs.mjs",
         "sync_codex_configs.mjs",
         "sync_aider_configs.mjs",
@@ -84,10 +97,21 @@ def install():
         "README.md"
     ]
 
+    preserved_user_files = {
+        "user_apps.json",
+        "ui_prefs.json",
+        "selected_model.json",
+        "mcp_servers.json",
+        "global_instructions.json",
+    }
+
     for fname in files_to_copy:
         s_path = os.path.join(source_dir, fname)
+        d_path = os.path.join(target_dir, fname)
+        if fname in preserved_user_files and os.path.exists(d_path):
+            continue
         if os.path.exists(s_path):
-            shutil.copy2(s_path, os.path.join(target_dir, fname))
+            shutil.copy2(s_path, d_path)
 
     # 4. Copiar directorios web y módulos (hub, ui WebView2, public, node_modules)
     print("Copiando runtime y módulos...")
@@ -96,13 +120,6 @@ def install():
         if os.path.exists(s_dir):
             d_dir = os.path.join(target_dir, dname)
             shutil.copytree(s_dir, d_dir, dirs_exist_ok=True)
-
-    # Dist web runtime
-    dist_web_file = os.path.join(source_dir, "dist", "index.js")
-    if os.path.exists(dist_web_file):
-        d_dist = os.path.join(target_dir, "dist")
-        os.makedirs(d_dist, exist_ok=True)
-        shutil.copy2(dist_web_file, os.path.join(d_dist, "index.js"))
 
     # 5. Configurar desinstalador
     uninstaller_bat = os.path.join(target_dir, "Desinstalar-CodeMie-AI-Hub.bat")
@@ -119,10 +136,10 @@ def install():
             'echo.',
             'echo Eliminando accesos directos...',
             'del /f /q "%USERPROFILE%\\Desktop\\CodeMie AI Hub.lnk" 2>nul',
-            'del /f /q "%USERPROFILE%\\OneDrive - EPAM\\Desktop\\CodeMie AI Hub.lnk" 2>nul',
-            'del /f /q "%USERPROFILE%\\OneDrive\\Desktop\\CodeMie AI Hub.lnk" 2>nul',
+            'for /d %%D in ("%USERPROFILE%\\OneDrive*") do del /f /q "%%D\\Desktop\\CodeMie AI Hub.lnk" 2>nul',
             'rmdir /s /q "%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\CodeMie AI Hub" 2>nul',
             'del /f /q "%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\CodeMie AI Hub.lnk" 2>nul',
+            'del /f /q "%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\Codemie Proxy (2).lnk" 2>nul',
             'echo Eliminando registro de Windows...',
             'reg delete "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\CodeMieAIHub" /f 2>nul',
             'reg delete "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run" /v "CodeMie AI Hub" /f 2>nul',
@@ -141,7 +158,7 @@ def install():
         key_path = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\CodeMieAIHub"
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key_path) as key:
             winreg.SetValueEx(key, "DisplayName", 0, winreg.REG_SZ, "CodeMie AI Hub")
-            winreg.SetValueEx(key, "DisplayVersion", 0, winreg.REG_SZ, "6.2.0")
+            winreg.SetValueEx(key, "DisplayVersion", 0, winreg.REG_SZ, "7.0.0")
             winreg.SetValueEx(key, "Publisher", 0, winreg.REG_SZ, "CodeMie")
             winreg.SetValueEx(key, "InstallLocation", 0, winreg.REG_SZ, target_dir)
             icon_file = os.path.join(target_dir, "app_icon.ico")
@@ -194,15 +211,13 @@ def install():
             print(f"Error creando acceso {lnk_path}: {e}")
             return False
 
-    desktop_dirs = [
-        os.path.join(os.environ.get("USERPROFILE", ""), "Desktop"),
-        os.path.join(os.environ.get("USERPROFILE", ""), "OneDrive - EPAM", "Desktop"),
-        os.path.join(os.environ.get("USERPROFILE", ""), "OneDrive", "Desktop")
-    ]
-    for d_dir in desktop_dirs:
+    home_dir = os.environ.get("USERPROFILE", "")
+    desktop_dirs = [os.path.join(home_dir, "Desktop")]
+    desktop_dirs.extend(glob.glob(os.path.join(home_dir, "OneDrive*", "Desktop")))
+    for d_dir in dict.fromkeys(desktop_dirs):
         if os.path.exists(d_dir):
             desk_lnk = os.path.join(d_dir, "CodeMie AI Hub.lnk")
-            create_shortcut(main_exe, desk_lnk, icon_file, "CodeMie AI Hub v6.2.0 — Suite Multi-App")
+            create_shortcut(main_exe, desk_lnk, icon_file, "CodeMie AI Hub v7.0.0 — Suite Multi-App")
             print(f"✓ Acceso directo creado en: {desk_lnk}")
 
     start_menu = os.path.join(
@@ -211,21 +226,22 @@ def install():
     )
     os.makedirs(start_menu, exist_ok=True)
     sm_lnk = os.path.join(start_menu, "CodeMie AI Hub.lnk")
-    create_shortcut(main_exe, sm_lnk, icon_file, "CodeMie AI Hub v6.2.0")
+    create_shortcut(main_exe, sm_lnk, icon_file, "CodeMie AI Hub v7.0.0")
     print(f"✓ Acceso directo creado en Menú Inicio: {sm_lnk}")
 
-    # Limpiar acceso directo duplicado en Startup (se inicia solo vía HKCU Run)
+    # Limpiar accesos directos duplicados/heredados en Startup (se inicia solo vía HKCU Run)
     startup_dir = os.path.join(
         os.environ.get("APPDATA", ""),
         "Microsoft", "Windows", "Start Menu", "Programs", "Startup"
     )
-    startup_lnk = os.path.join(startup_dir, "CodeMie AI Hub.lnk")
-    if os.path.exists(startup_lnk):
-        try:
-            os.remove(startup_lnk)
-            print(f"✓ Acceso directo duplicado eliminado de Startup: {startup_lnk}")
-        except Exception:
-            pass
+    for leg in ("CodeMie AI Hub.lnk", "Codemie Proxy (2).lnk", "CodeMie AI Hub.vbs"):
+        startup_lnk = os.path.join(startup_dir, leg)
+        if os.path.exists(startup_lnk):
+            try:
+                os.remove(startup_lnk)
+                print(f"✓ Acceso directo duplicado eliminado de Startup: {startup_lnk}")
+            except Exception:
+                pass
 
     # Registrar en HKCU Run
     try:
@@ -233,11 +249,19 @@ def install():
         key_path = r"Software\Microsoft\Windows\CurrentVersion\Run"
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key_path, 0, winreg.KEY_SET_VALUE) as key:
             winreg.SetValueEx(key, "CodeMie AI Hub", 0, winreg.REG_SZ, f'"{main_exe}" --startup')
+        try:
+            app_path = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, app_path, 0, winreg.KEY_READ | winreg.KEY_SET_VALUE) as ak:
+                aval, _ = winreg.QueryValueEx(ak, "CodeMie AI Hub")
+                if isinstance(aval, (bytes, bytearray)) and len(aval) > 0 and aval[0] == 3:
+                    winreg.DeleteValue(ak, "CodeMie AI Hub")
+        except Exception:
+            pass
         print("✓ Clave de Registro de Inicio configurada en HKCU Run")
     except Exception as e:
         print(f"Aviso registro HKCU Run: {e}")
 
-    print("\n✨ ¡Instalación v6.2.0 (Onboarding + Reglas + Skills + Gráficas + Atajo Global) completada con éxito!")
+    print("\n✨ ¡Instalación v7.0.0 completada con éxito!")
 
 if __name__ == "__main__":
     install()
