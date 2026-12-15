@@ -1605,7 +1605,7 @@ function triggerSyncWave() {
   });
 }
 function renderChrome(s) {
-  const v = String(s.hub_version || '10.0.0').split('.').slice(0, 2).join('.');
+  const v = String(s.hub_version || '10.0.1').split('.').slice(0, 2).join('.');
   $('brand-ver').textContent = 'v' + v; $('splash-ver').textContent = 'v' + v;
   updateMaxUi(!!s.window_maximized);
   const wasQb = document.documentElement.classList.contains('quickbar-mode');

@@ -127,25 +127,25 @@ def check_ui_hygiene():
 
 
 def check_privacy():
-    res1 = subprocess.run(
-        ["git", "grep", "-in", "antonioibanez"],
+    targets = ["hub/", "ui/", "installer_gui.py", "install_to_system.py", "launcher_gui.py"]
+    res = subprocess.run(
+        ["git", "grep", "-inE", r"C:\\Users\\[A-Za-z0-9._-]+|OneDrive\s*-\s*[A-Za-z]", "--", *targets],
         cwd=str(ROOT), capture_output=True, text=True,
     )
-    if res1.returncode == 0 and res1.stdout.strip():
-        raise RuntimeError(f"Personal username leak found:\n{res1.stdout}")
-    res2 = subprocess.run(
-        ["git", "grep", "-inE", r"onedrive - epam|antonioibanez", "--", "hub/", "ui/", "installer_gui.py", "install_to_system.py", "scripts/", "launcher_gui.py"],
-        cwd=str(ROOT), capture_output=True, text=True,
-    )
-    if res2.returncode == 0 and res2.stdout.strip():
-        raise RuntimeError(f"Corporate folder / username leak in Hub/UI:\n{res2.stdout}")
-    print("[OK] Privacy scan clean (0 username leaks & 0 corporate OneDrive paths).")
+    if res.returncode == 0 and res.stdout.strip():
+        raise RuntimeError(f"Personal / corporate path leak in source:\n{res.stdout}")
+    print("[OK] Privacy scan clean (0 personal user paths & 0 corporate OneDrive paths).")
 
 
 def check_installer_and_api_parity():
     from hub import HUB_VERSION
     from hub.backend import HubBackend
     import installer_gui
+
+    inst_src = (ROOT / "installer_gui.py").read_text(encoding="utf-8")
+    float_fonts = re.findall(r"font\s*=\s*\([^)]*\b\d+\.\d+\b", inst_src)
+    if float_fonts:
+        raise RuntimeError(f"Float font sizes found in installer_gui.py (breaks Tk): {float_fonts}")
 
     assert installer_gui.APP_VERSION == HUB_VERSION, f"Version mismatch: {installer_gui.APP_VERSION} != {HUB_VERSION}"
     langs = set(installer_gui.INST_I18N.keys())

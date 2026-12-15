@@ -4,6 +4,13 @@ Todas las versiones publicadas de **CodeMie AI Hub** para Windows (`100%` nativo
 
 ---
 
+## [v10.0.1] — Hotfix Instalador, Metadatos PE & SignPath Foundation (2026-12-15)
+- **Corrección crítica del instalador GUI (`installer_gui.py`)**: reemplazados todos los tamaños de fuente decimales (`8.8`, `9.5`, etc.) por enteros compatibles con Tkinter / Tcl 8.6 en Python 3.13 (`_tkinter.TclError: expected integer but got "8.8"`).
+- **Metadatos PE nativos y `upx=False`**: añadidos `version_hub.txt` y `version_installer.txt` y desactivada la compresión UPX en ambos `.spec` para evitar falsos positivos heurísticos.
+- **CI en verde y preparación de firma SignPath Foundation**: escaneo de privacidad genérico en `scripts/verify_release.py` (sin falsos positivos en GitHub Actions), añadida `CODE_SIGNING_POLICY.md` y paso condicional de firma en `.github/workflows/release.yml`.
+
+---
+
 ## [v10.0.0] — Public GA Edition (2026-12-15)
 ### Novedades principales
 - **Asistente Zero-to-Ready (4 pasos)**: personalización en vivo de idioma (`ES/EN/PT/DE`), tema y acento antes de comprobar e instalar Node.js, `@codemieai/code`, parches de resiliencia, sesión SSO y sincronización inicial de apps.

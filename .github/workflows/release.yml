@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (e.g. v10.0.0)"
+        description: "Release tag (e.g. v10.0.1)"
         required: true
-        default: "v10.0.0"
+        default: "v10.0.1"
 
 permissions:
   contents: write
@@ -59,11 +59,40 @@ jobs:
       - name: Package portable bundle and installer payload
         run: python scripts/package_release.py --version "${{ steps.meta.outputs.tag }}"
 
-      - name: Build standalone 1-click installer & SHA256SUMS
+      - name: Build standalone 1-click installer
         shell: pwsh
         run: |
           pyinstaller --noconfirm --clean Instalador-CodeMie-AI-Hub.spec
           Copy-Item "dist\Instalador-CodeMie-AI-Hub.exe" "dist\releases\Instalador-CodeMie-AI-Hub-${{ steps.meta.outputs.tag }}.exe" -Force
+
+      - name: Upload unsigned installer artifact for SignPath
+        id: upload-unsigned
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-installer
+          path: dist/releases/Instalador-CodeMie-AI-Hub-${{ steps.meta.outputs.tag }}.exe
+
+      - name: Sign installer with SignPath Foundation
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' && secrets.SIGNPATH_API_TOKEN != '' }}
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: codemie-ai-hub
+          signing-policy-slug: release-signing
+          github-artifact-id: ${{ steps.upload-unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: ./signed-output
+
+      - name: Replace installer with SignPath signed binary & generate SHA256SUMS
+        shell: pwsh
+        run: |
+          $signedExe = Get-ChildItem -Path ".\signed-output" -Filter "*.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($signedExe) {
+            Copy-Item $signedExe.FullName "dist\releases\Instalador-CodeMie-AI-Hub-${{ steps.meta.outputs.tag }}.exe" -Force
+            Write-Host "Using SignPath signed installer: $($signedExe.Name)"
+          }
           python scripts/package_release.py --version "${{ steps.meta.outputs.tag }}" --checksums-only
 
       - name: Publish GitHub Release

@@ -23,7 +23,7 @@ Suite nativa de escritorio para Windows (Edge WebView2 + bandeja del sistema + G
 ## Instalación en Windows 10 / 11
 
 ### Opción 1: Instalador guiado de 1 clic (Recomendado)
-1. Descarga **`Instalador-CodeMie-AI-Hub-v10.0.0.exe`** desde **[Releases](https://github.com/servixam-max/codemie-ai-hub/releases/latest)**.
+1. Descarga **`Instalador-CodeMie-AI-Hub-v10.0.1.exe`** desde **[Releases](https://github.com/servixam-max/codemie-ai-hub/releases/latest)**.
 2. Ejecútalo (en 4 idiomas: **ES / EN / PT / DE**) y pulsa **Instalar ahora**.
    - Instala `CodeMie-AI-Hub.exe` en `%LOCALAPPDATA%\Programs\CodeMie AI Hub`.
    - Comprueba e instala automáticamente **Edge WebView2, Node.js LTS, `@codemieai/code` y los parches de resiliencia** si faltan.
@@ -36,18 +36,19 @@ irm https://raw.githubusercontent.com/servixam-max/codemie-ai-hub/main/scripts/i
 ```
 
 ### Opción 3: Paquete portátil `.zip`
-Descarga **`CodeMie-AI-Hub-v10.0.0-Windows.zip`**, extráelo y ejecuta **`Instalar-Windows.ps1`** (o abre directamente **`CodeMie-AI-Hub.exe`**).
+Descarga **`CodeMie-AI-Hub-v10.0.1-Windows.zip`**, extráelo y ejecuta **`Instalar-Windows.ps1`** (o abre directamente **`CodeMie-AI-Hub.exe`**).
 
 ---
 
-## Aviso de Windows SmartScreen y verificación SHA-256
+## Code signing policy
 
-Los binarios publicados no están firmados con certificado EV comercial, por lo que Windows Defender SmartScreen puede mostrar *"Windows protegió su PC"* la primera vez (*Más información -> Ejecutar de todas formas*).
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
-Para verificar que el ejecutable coincide bit a bit con el generado por el repositorio, descarga **`SHA256SUMS.txt`** de la misma release y ejecuta:
+- **Estado**: integración configurada para obtención del certificado gratuito Open Source de **SignPath Foundation** mediante builds verificados en GitHub Actions (`.github/workflows/release.yml`). Consulta los roles y el alcance completo en **[CODE_SIGNING_POLICY.md](./CODE_SIGNING_POLICY.md)**.
+- **Aviso de Windows SmartScreen y verificación SHA-256**: mientras no haya un certificado activo en la release, Windows SmartScreen puede mostrar *"Windows protegió su PC"* la primera vez (*Más información -> Ejecutar de todas formas*). Para verificar la integridad bit a bit contra **`SHA256SUMS.txt`**:
 
 ```powershell
-Get-FileHash .\Instalador-CodeMie-AI-Hub-v10.0.0.exe -Algorithm SHA256
+Get-FileHash .\Instalador-CodeMie-AI-Hub-v10.0.1.exe -Algorithm SHA256
 Get-Content .\SHA256SUMS.txt
 ```
 

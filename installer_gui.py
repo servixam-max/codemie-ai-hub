@@ -9,7 +9,7 @@ Asistente nativo autocontenido (ES / EN / PT / DE):
   desde payload.zip embebido o desde la carpeta local de distribución.
 - Prepara requisitos (Node.js LTS vía winget, @codemieai/code y parches proxy).
 - Configura accesos directos en Escritorio, Menú Inicio e Inicio con Windows.
-- Registra la entrada oficial de desinstalación en Windows (DisplayVersion 10.0.0)
+- Registra la entrada oficial de desinstalación en Windows (DisplayVersion 10.0.1)
   e incluye modo de desinstalación limpia en 1 clic.
 ==============================================================================
 """
@@ -46,7 +46,7 @@ if sys.platform == "win32":
         pass
 
 CREATE_NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
-APP_VERSION = "10.0.0"
+APP_VERSION = "10.0.1"
 LANG_ORDER = ("es", "en", "pt", "de")
 
 PRESERVED_USER_FILES = {
@@ -528,7 +528,6 @@ class CodeMieInstallerApp:
         self._install_finished = False
         self.root.title(self.t("win_title"))
         self.root.configure(bg=COLORS["bg"])
-        self.setup_geometry(760, 700)
 
         for base in (BUNDLE_DIR, SOURCE_DIR):
             icon_path = os.path.join(base, "app_icon.ico")
@@ -550,16 +549,21 @@ class CodeMieInstallerApp:
 
         self.setup_styles()
         self.build_ui()
+        self.setup_geometry(780, 740)
         self.refresh_prereqs_ui()
         if self.upgrade_mode:
             self.root.after(350, self.start_installation)
 
-    def setup_geometry(self, width, height):
+    def setup_geometry(self, min_width, min_height):
         self.root.update_idletasks()
         sw = self.root.winfo_screenwidth()
         sh = self.root.winfo_screenheight()
+        req_w = self.main_frame.winfo_reqwidth() + 8 if hasattr(self, "main_frame") else min_width
+        req_h = self.main_frame.winfo_reqheight() + 8 if hasattr(self, "main_frame") else min_height
+        width = min(max(640, sw - 40), max(min_width, req_w))
+        height = min(max(520, sh - 70), max(min_height, req_h))
         x = max(0, int((sw - width) / 2))
-        y = max(0, int((sh - height) / 2) - 20)
+        y = max(0, int((sh - height) / 2) - 16)
         self.root.geometry(f"{width}x{height}+{x}+{y}")
         self.root.resizable(False, False)
 
@@ -577,11 +581,11 @@ class CodeMieInstallerApp:
         )
 
     def build_ui(self):
-        self.main_frame = tk.Frame(self.root, bg=COLORS["bg"], padx=28, pady=22)
+        self.main_frame = tk.Frame(self.root, bg=COLORS["bg"], padx=26, pady=18)
         self.main_frame.pack(fill=tk.BOTH, expand=True)
 
         header = tk.Frame(self.main_frame, bg=COLORS["bg"])
-        header.pack(fill=tk.X, pady=(0, 16))
+        header.pack(fill=tk.X, pady=(0, 12))
 
         h_top = tk.Frame(header, bg=COLORS["bg"])
         h_top.pack(fill=tk.X)
@@ -609,7 +613,7 @@ class CodeMieInstallerApp:
         self.btn_lang = tk.Button(
             h_top,
             text=self.t("lang_btn"),
-            font=("Consolas", 8.8, "bold"),
+            font=("Consolas", 9, "bold"),
             bg=COLORS["btn_sec_bg"],
             fg=COLORS["text_main"],
             activebackground=COLORS["card_border"],
@@ -625,7 +629,7 @@ class CodeMieInstallerApp:
         self.lbl_subtitle = tk.Label(
             header,
             text=self.t("subtitle"),
-            font=("Segoe UI", 9.5),
+            font=("Segoe UI", 10),
             fg=COLORS["text_muted"],
             bg=COLORS["bg"],
         )
@@ -639,14 +643,14 @@ class CodeMieInstallerApp:
             padx=16,
             pady=11,
         )
-        pre_card.pack(fill=tk.X, pady=(0, 12))
+        pre_card.pack(fill=tk.X, pady=(0, 10))
 
         pre_hdr = tk.Frame(pre_card, bg=COLORS["card_bg"])
         pre_hdr.pack(fill=tk.X, pady=(0, 6))
         self.lbl_pre_title = tk.Label(
             pre_hdr,
             text=self.t("pre_title"),
-            font=("Segoe UI", 9.5, "bold"),
+            font=("Segoe UI", 10, "bold"),
             fg=COLORS["text_main"],
             bg=COLORS["card_bg"],
         )
@@ -654,7 +658,7 @@ class CodeMieInstallerApp:
         self.btn_recheck = tk.Button(
             pre_hdr,
             text=self.t("recheck"),
-            font=("Segoe UI", 8.5),
+            font=("Segoe UI", 9),
             bg=COLORS["btn_sec_bg"],
             fg=COLORS["text_main"],
             relief=tk.FLAT,
@@ -668,11 +672,11 @@ class CodeMieInstallerApp:
         for key in ("webview2", "node", "codemie_cli", "sso"):
             row = tk.Frame(pre_card, bg=COLORS["card_bg"])
             row.pack(fill=tk.X, pady=2)
-            lbl_st = tk.Label(row, text="[...]", font=("Consolas", 8.8, "bold"), fg=COLORS["text_muted"], bg=COLORS["card_bg"], width=7, anchor="w")
+            lbl_st = tk.Label(row, text="[...]", font=("Consolas", 9, "bold"), fg=COLORS["text_muted"], bg=COLORS["card_bg"], width=7, anchor="w")
             lbl_st.pack(side=tk.LEFT)
             lbl_name = tk.Label(row, text=key, font=("Segoe UI", 9, "bold"), fg=COLORS["text_main"], bg=COLORS["card_bg"], width=15, anchor="w")
             lbl_name.pack(side=tk.LEFT)
-            lbl_det = tk.Label(row, text=self.t("checking"), font=("Consolas", 8.6), fg=COLORS["text_muted"], bg=COLORS["card_bg"], anchor="w")
+            lbl_det = tk.Label(row, text=self.t("checking"), font=("Consolas", 9), fg=COLORS["text_muted"], bg=COLORS["card_bg"], anchor="w")
             lbl_det.pack(side=tk.LEFT, fill=tk.X, expand=True)
             self.prereq_labels[key] = (lbl_st, lbl_name, lbl_det)
 
@@ -684,12 +688,12 @@ class CodeMieInstallerApp:
             padx=16,
             pady=10,
         )
-        info_card.pack(fill=tk.X, pady=(0, 12))
+        info_card.pack(fill=tk.X, pady=(0, 10))
 
         self.lbl_info_title = tk.Label(
             info_card,
             text=self.t("info_title"),
-            font=("Segoe UI", 9.3, "bold"),
+            font=("Segoe UI", 9, "bold"),
             fg=COLORS["text_main"],
             bg=COLORS["card_bg"],
         )
@@ -700,7 +704,7 @@ class CodeMieInstallerApp:
             lbl = tk.Label(
                 info_card,
                 text=self.t(k),
-                font=("Segoe UI", 8.8),
+                font=("Segoe UI", 9),
                 fg=COLORS["text_muted"],
                 bg=COLORS["card_bg"],
             )
@@ -715,12 +719,12 @@ class CodeMieInstallerApp:
             padx=16,
             pady=12,
         )
-        dir_frame.pack(fill=tk.X, pady=(0, 14))
+        dir_frame.pack(fill=tk.X, pady=(0, 10))
 
         self.lbl_dir_title = tk.Label(
             dir_frame,
             text=self.t("dir_title"),
-            font=("Segoe UI", 9.5, "bold"),
+            font=("Segoe UI", 10, "bold"),
             fg=COLORS["text_main"],
             bg=COLORS["card_bg"],
         )
@@ -759,7 +763,7 @@ class CodeMieInstallerApp:
         self.btn_browse.pack(side=tk.RIGHT)
 
         opts_frame = tk.Frame(self.main_frame, bg=COLORS["bg"])
-        opts_frame.pack(fill=tk.X, pady=(0, 14))
+        opts_frame.pack(fill=tk.X, pady=(0, 10))
 
         chk_opts = dict(
             font=("Segoe UI", 9),
@@ -781,12 +785,12 @@ class CodeMieInstallerApp:
         self.chk_launch.pack(anchor="w")
 
         self.progress_frame = tk.Frame(self.main_frame, bg=COLORS["bg"])
-        self.progress_frame.pack(fill=tk.X, pady=(0, 12))
+        self.progress_frame.pack(fill=tk.X, pady=(0, 8))
 
         self.lbl_status = tk.Label(
             self.progress_frame,
             text=self.t("ready"),
-            font=("Consolas", 8.8),
+            font=("Consolas", 9),
             fg=COLORS["text_muted"],
             bg=COLORS["bg"],
         )
