@@ -1,0 +1,40 @@
+# Changelog — CodeMie AI Hub
+
+Todas las versiones publicadas de **CodeMie AI Hub** para Windows (`100%` nativo sobre Edge WebView2 + bandeja del sistema con `0` subprocesos en reposo).
+
+---
+
+## [v10.0.0] — Public GA Edition (2026-12-15)
+### Novedades principales
+- **Asistente Zero-to-Ready (4 pasos)**: personalización en vivo de idioma (`ES/EN/PT/DE`), tema y acento antes de comprobar e instalar Node.js, `@codemieai/code`, parches de resiliencia, sesión SSO y sincronización inicial de apps.
+- **Auto-actualización con verificación SHA-256**: al actualizar desde el Hub, descarga automáticamente `SHA256SUMS.txt` desde GitHub Releases y valida la integridad criptográfica del instalador antes de ejecutarlo.
+- **Telemetría local de resiliencia v2 (`patch_proxy_resilience.mjs`)**: contadores locales en tiempo real (`~/.codemie/hub-telemetry.json`) visibles en *Diagnóstico* con peticiones procesadas, parámetros saneados, failovers aplicados y modelo más utilizado (sin almacenar prompts ni tokens).
+- **Paquete de soporte anónimo en 1 clic**: genera `codemie-support-report-v10.json` en Descargas y lo copia al portapapeles con saneamiento automático de usuarios, rutas locales, OneDrive, tokens Bearer, JWT y claves API.
+- **Instalador GUI v10 en 4 idiomas + desinstalación limpia**: selector `ES/EN/PT/DE` automático según idioma de Windows y botón integrado de desinstalación completa (cierra instancia, limpia `HKCU Run` / `Uninstall`, accesos directos y carpeta).
+- **Repositorio y CI/CD listos para distribución pública**: limpieza de scripts heredados, añadido `LICENSE` (MIT), `CHANGELOG.md`, `scripts/verify_release.py`, workflow CI (`ci.yml`), `release.yml` actualizado con `SHA256SUMS.txt` y documentación con capturas reales.
+
+---
+
+## [v9.1.0] — Sculpted Glass, Aurora Theme & In-App Updates
+- Nuevo **5.º tema `Aurora`** (resplandor profundo violeta/índigo + borde Win11 Mica tintado) y **5 acentos de interfaz** (`Mono`, `Índigo`, `Esmeralda`, `Ámbar`, `Rosa`).
+- Hero del Gateway esculpido con sparkline Catmull-Rom suavizada, filtro SVG `spGlow` e inspección interactiva al pasar el ratón.
+- Banner resumen en *Actualizaciones*, botón **Abrir app** y recordatorio de actualización integrada en aplicaciones de escritorio.
+- Detección precisa de ventana por PID en `_find_window_hwnd` y envío no bloqueante (`SendMessageTimeoutW`) en Win32 Chrome.
+
+---
+
+## [v9.0.0] — Native Flagship & Live Topology
+- Tema `Midnight` y soporte Native Win11 Mica (`DwmSetWindowAttribute`).
+- Vista **Flujo / Topología en vivo** (`SSO -> Proxy :4001 -> Apps`), barra lateral colapsable (`Ctrl+B`) y **Quick Bar flotante** (`680x450`, atajo global `Ctrl+Alt+M`).
+- Detección exacta de versiones locales (`install-stamp.json` para Hermes, `StringFileInfo` PE para DeepSeek Harness, `METADATA` para Aider).
+
+---
+
+## [v8.2.0] — Resilience, Parallel Benchmarks & Team Blueprints
+- Parche de resiliencia (`patch_proxy_resilience.mjs`): saneamiento de `reasoning_effort` y Smart Failover ante `429/5xx`.
+- Benchmark paralelo de modelos, vista previa de **Team Blueprints v2**, Snap nativo Win11, `scripts/install.ps1` y generación automática de `SHA256SUMS.txt`.
+
+---
+
+## [v8.1.0] — Atmospheric Glass UI
+- Ventana sin bordes nativa Windows 11 (`frameless`), foco atmosférico por tarjeta (`.spotlight`), Gateway Hero y splash cinemático.

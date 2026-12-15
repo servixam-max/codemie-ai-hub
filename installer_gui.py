@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Instalador de CodeMie AI Hub v9.1 para Windows
+Instalador de CodeMie AI Hub v10.0 para Windows
 ==============================================================================
-Asistente nativo autocontenido (ES / EN):
+Asistente nativo autocontenido (ES / EN / PT / DE):
 - Comprueba automáticamente WebView2, Node.js, @codemieai/code y sesión SSO.
-- Extrae el paquete compilado v9.1 (CodeMie-AI-Hub.exe, WebView2 UI y scripts)
+- Extrae el paquete compilado v10.0 (CodeMie-AI-Hub.exe, WebView2 UI y scripts)
   desde payload.zip embebido o desde la carpeta local de distribución.
 - Prepara requisitos (Node.js LTS vía winget, @codemieai/code y parches proxy).
 - Configura accesos directos en Escritorio, Menú Inicio e Inicio con Windows.
-- Registra la entrada oficial de desinstalación en Windows (DisplayVersion 9.1.0).
+- Registra la entrada oficial de desinstalación en Windows (DisplayVersion 10.0.0)
+  e incluye modo de desinstalación limpia en 1 clic.
 ==============================================================================
 """
 
@@ -45,7 +46,8 @@ if sys.platform == "win32":
         pass
 
 CREATE_NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
-APP_VERSION = "9.1.0"
+APP_VERSION = "10.0.0"
+LANG_ORDER = ("es", "en", "pt", "de")
 
 PRESERVED_USER_FILES = {
     "user_apps.json",
@@ -57,12 +59,13 @@ PRESERVED_USER_FILES = {
 
 
 def detect_installer_lang():
-    """Detecta el idioma de Windows (es / en) para iniciar el instalador localizado."""
+    """Detecta el idioma de Windows (es / pt / de / en) para iniciar el instalador localizado."""
     if sys.platform != "win32":
         return "en"
     try:
         import ctypes
-        return "es" if (ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF) == 0x0A else "en"
+        prim = ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF
+        return {0x0A: "es", 0x16: "pt", 0x07: "de"}.get(prim, "en")
     except Exception:
         return "en"
 
@@ -70,14 +73,14 @@ def detect_installer_lang():
 INST_I18N = {
     "es": {
         "win_title": f"Instalador · CodeMie AI Hub v{APP_VERSION}",
-        "subtitle": "Instalador guiado para Windows · Prepara Node.js, CodeMie CLI, Parches Proxy y Asistente Inicial",
+        "subtitle": "Instalador guiado para Windows · Prepara Node.js, CodeMie CLI, Resiliencia Proxy y Asistente Inicial",
         "pre_title": "Comprobación previa del equipo:",
         "recheck": "Re-comprobar",
         "checking": "Comprobando...",
-        "info_title": "Componentes incluidos en CodeMie AI Hub v9.1:",
-        "info_1": "• 8 aplicaciones 100% nativas verificadas (OpenCode, Hermes, DeepSeek, Claude, VS Code y CLIs).",
-        "info_2": "• Interfaz Flagship multi-idioma (ES/EN/PT/DE), 3 temas e Inspector de configuración en vivo.",
-        "info_3": "• Gestor unificado de Servidores MCP, Reglas Globales, Skills y Auto-actualización 1 clic.",
+        "info_title": "Componentes incluidos en CodeMie AI Hub v10.0:",
+        "info_1": "• 8 apps nativas verificadas (OpenCode, Hermes, DeepSeek, Claude, VS Code y CLIs).",
+        "info_2": "• 5 temas + 5 acentos (ES/EN/PT/DE), Telemetría de Resiliencia y Asistente Zero-to-Ready.",
+        "info_3": "• Gestor MCP, Reglas Globales, Skills, Paquete Soporte Anónimo y Auto-actualización SHA-256.",
         "dir_title": "Carpeta de instalación",
         "browse": "Examinar...",
         "chk_desktop": "Crear acceso directo en el Escritorio",
@@ -92,6 +95,12 @@ INST_I18N = {
         "installing": "Instalando...",
         "launch_hub": "Iniciar CodeMie AI Hub",
         "retry": "Reintentar",
+        "uninstall": "Desinstalar",
+        "uninst_confirm_title": "Desinstalar CodeMie AI Hub",
+        "uninst_confirm_msg": "¿Deseas desinstalar CodeMie AI Hub completamente (accesos directos, registro de Windows y archivos en {dir})?",
+        "uninst_running": "Desinstalando CodeMie AI Hub de Windows...",
+        "uninst_done_title": "Desinstalación completada",
+        "uninst_done_msg": "CodeMie AI Hub se ha eliminado correctamente del equipo.",
         "done_title": "Instalación completada",
         "done_msg": f"CodeMie AI Hub v{APP_VERSION} se ha instalado correctamente en:\n\n{{dir}}",
         "err_title": "Error de instalación",
@@ -109,7 +118,7 @@ INST_I18N = {
         "st_patches": "Aplicando parches del proxy local...",
         "st_done": "Instalación completada.",
         "st_err": "Error: {err}",
-        "lang_btn": "ES | EN",
+        "lang_btn": "Idioma: ES",
         "pre_wv2_win11": "Incluido en Windows 11",
         "pre_wv2_pend": "Pendiente",
         "pre_node_miss": "No instalado (se instalará con winget)",
@@ -121,14 +130,14 @@ INST_I18N = {
     },
     "en": {
         "win_title": f"Setup · CodeMie AI Hub v{APP_VERSION}",
-        "subtitle": "Guided Windows Installer · Prepares Node.js, CodeMie CLI, Proxy Patches & Setup Wizard",
+        "subtitle": "Guided Windows Installer · Prepares Node.js, CodeMie CLI, Proxy Resilience & Setup Wizard",
         "pre_title": "System prerequisite check:",
         "recheck": "Re-check",
         "checking": "Checking...",
-        "info_title": "Included in CodeMie AI Hub v9.1:",
-        "info_1": "• 8 verified 100% native apps (OpenCode, Hermes, DeepSeek, Claude, VS Code & CLIs).",
-        "info_2": "• Flagship multi-language UI (ES/EN/PT/DE), 3 themes & live Config Inspector.",
-        "info_3": "• Unified MCP Servers, Global Rules, Skills & 1-click Auto-update engine.",
+        "info_title": "Included in CodeMie AI Hub v10.0:",
+        "info_1": "• 8 verified native apps (OpenCode, Hermes, DeepSeek, Claude, VS Code & CLIs).",
+        "info_2": "• 5 themes + 5 accents (ES/EN/PT/DE), Resilience Telemetry & Zero-to-Ready Wizard.",
+        "info_3": "• Unified MCP, Global Rules, Skills, Anonymous Support Bundle & SHA-256 Auto-Update.",
         "dir_title": "Installation folder",
         "browse": "Browse...",
         "chk_desktop": "Create Desktop shortcut",
@@ -143,6 +152,12 @@ INST_I18N = {
         "installing": "Installing...",
         "launch_hub": "Launch CodeMie AI Hub",
         "retry": "Retry",
+        "uninstall": "Uninstall",
+        "uninst_confirm_title": "Uninstall CodeMie AI Hub",
+        "uninst_confirm_msg": "Completely remove CodeMie AI Hub (shortcuts, Windows registry entries and files in {dir})?",
+        "uninst_running": "Removing CodeMie AI Hub from Windows...",
+        "uninst_done_title": "Uninstall complete",
+        "uninst_done_msg": "CodeMie AI Hub was cleanly removed from this PC.",
         "done_title": "Installation complete",
         "done_msg": f"CodeMie AI Hub v{APP_VERSION} was installed successfully in:\n\n{{dir}}",
         "err_title": "Installation error",
@@ -160,7 +175,7 @@ INST_I18N = {
         "st_patches": "Applying local proxy patches...",
         "st_done": "Installation completed.",
         "st_err": "Error: {err}",
-        "lang_btn": "EN | ES",
+        "lang_btn": "Lang: EN",
         "pre_wv2_win11": "Included in Windows 11",
         "pre_wv2_pend": "Pending",
         "pre_node_miss": "Not installed (will install via winget)",
@@ -169,6 +184,120 @@ INST_I18N = {
         "pre_sso_lbl": "SSO Session",
         "pre_sso_ok": "Credentials detected",
         "pre_sso_miss": "Wizard will open after setup",
+    },
+    "pt": {
+        "win_title": f"Instalador · CodeMie AI Hub v{APP_VERSION}",
+        "subtitle": "Instalador guiado para Windows · Prepara Node.js, CodeMie CLI, Resiliência Proxy e Assistente Inicial",
+        "pre_title": "Verificação prévia do computador:",
+        "recheck": "Verificar",
+        "checking": "Verificando...",
+        "info_title": "Componentes incluídos no CodeMie AI Hub v10.0:",
+        "info_1": "• 8 apps nativos verificados (OpenCode, Hermes, DeepSeek, Claude, VS Code e CLIs).",
+        "info_2": "• 5 temas + 5 destaques (ES/EN/PT/DE), Telemetria de Resiliência e Assistente Zero-to-Ready.",
+        "info_3": "• Gestor MCP, Regras Globais, Skills, Pacote Suporte Anônimo e Auto-atualização SHA-256.",
+        "dir_title": "Pasta de instalação",
+        "browse": "Procurar...",
+        "chk_desktop": "Criar atalho na Área de Trabalho",
+        "chk_startmenu": "Criar atalho no Menu Iniciar",
+        "chk_startup": "Iniciar automaticamente com o Windows (recomendado)",
+        "chk_prereq": "Preparar requisitos automaticamente (Node.js, CodeMie CLI e patches proxy)",
+        "chk_launch": "Abrir o CodeMie AI Hub ao concluir a instalação",
+        "ready": "Pronto para instalar.",
+        "cancel": "Cancelar",
+        "close": "Fechar",
+        "install": "Instalar agora",
+        "installing": "Instalando...",
+        "launch_hub": "Iniciar CodeMie AI Hub",
+        "retry": "Tentar novamente",
+        "uninstall": "Desinstalar",
+        "uninst_confirm_title": "Desinstalar CodeMie AI Hub",
+        "uninst_confirm_msg": "Deseja remover o CodeMie AI Hub completamente (atalhos, registro do Windows e arquivos em {dir})?",
+        "uninst_running": "Removendo CodeMie AI Hub do Windows...",
+        "uninst_done_title": "Desinstalação concluída",
+        "uninst_done_msg": "O CodeMie AI Hub foi removido com segurança deste computador.",
+        "done_title": "Instalação concluída",
+        "done_msg": f"CodeMie AI Hub v{APP_VERSION} foi instalado com sucesso em:\n\n{{dir}}",
+        "err_title": "Erro de instalação",
+        "err_msg": "Não foi possível concluir a instalação:\n\n{err}",
+        "st_kill": "Encerrando instâncias anteriores do CodeMie AI Hub...",
+        "st_dir": "Preparando pasta de destino...",
+        "st_extract": f"Extraindo pacote completo v{APP_VERSION}...",
+        "st_files": "Instalando arquivos ({idx}/{total})...",
+        "st_copy": "Copiando executável e módulos locais...",
+        "st_scripts": "Copiando scripts e runtime WebView2...",
+        "st_uninst": "Criando desinstalador e registro do Windows...",
+        "st_shortcuts": "Configurando atalhos...",
+        "st_node": "Instalando Node.js LTS via winget (pode levar 1-2 min)...",
+        "st_cli": "Instalando CodeMie CLI (@codemieai/code)...",
+        "st_patches": "Aplicando patches no proxy local...",
+        "st_done": "Instalação concluída.",
+        "st_err": "Erro: {err}",
+        "lang_btn": "Idioma: PT",
+        "pre_wv2_win11": "Incluído no Windows 11",
+        "pre_wv2_pend": "Pendente",
+        "pre_node_miss": "Não instalado (será instalado via winget)",
+        "pre_cli_ok": "Disponível",
+        "pre_cli_miss": "Não instalado (será instalado via npm)",
+        "pre_sso_lbl": "Sessão SSO",
+        "pre_sso_ok": "Credenciais detectadas",
+        "pre_sso_miss": "Assistente abrirá após instalar",
+    },
+    "de": {
+        "win_title": f"Setup · CodeMie AI Hub v{APP_VERSION}",
+        "subtitle": "Geführtes Windows-Setup · Richtet Node.js, CodeMie CLI, Proxy-Resilienz & Assistenten ein",
+        "pre_title": "Systemvoraussetzungen:",
+        "recheck": "Neu prüfen",
+        "checking": "Prüfe...",
+        "info_title": "Enthalten in CodeMie AI Hub v10.0:",
+        "info_1": "• 8 geprüfte native Apps (OpenCode, Hermes, DeepSeek, Claude, VS Code & CLIs).",
+        "info_2": "• 5 Designs + 5 Akzente (ES/EN/PT/DE), Resilienz-Telemetrie & Zero-to-Ready-Assistent.",
+        "info_3": "• MCP-Manager, Globale Regeln, Skills, Anonymes Support-Paket & SHA-256-Auto-Update.",
+        "dir_title": "Installationsordner",
+        "browse": "Durchsuchen...",
+        "chk_desktop": "Desktop-Verknüpfung erstellen",
+        "chk_startmenu": "Startmenü-Verknüpfung erstellen",
+        "chk_startup": "Automatisch mit Windows starten (empfohlen)",
+        "chk_prereq": "Voraussetzungen automatisch einrichten (Node.js, CodeMie CLI & Proxy-Patches)",
+        "chk_launch": "CodeMie AI Hub nach Abschluss starten",
+        "ready": "Bereit zur Installation.",
+        "cancel": "Abbrechen",
+        "close": "Schließen",
+        "install": "Jetzt installieren",
+        "installing": "Installiere...",
+        "launch_hub": "CodeMie AI Hub starten",
+        "retry": "Wiederholen",
+        "uninstall": "Deinstallieren",
+        "uninst_confirm_title": "CodeMie AI Hub deinstallieren",
+        "uninst_confirm_msg": "CodeMie AI Hub vollständig entfernen (Verknüpfungen, Windows-Registry und Ordner {dir})?",
+        "uninst_running": "Entferne CodeMie AI Hub von Windows...",
+        "uninst_done_title": "Deinstallation abgeschlossen",
+        "uninst_done_msg": "CodeMie AI Hub wurde sauber vom System entfernt.",
+        "done_title": "Installation abgeschlossen",
+        "done_msg": f"CodeMie AI Hub v{APP_VERSION} wurde erfolgreich installiert in:\n\n{{dir}}",
+        "err_title": "Installationsfehler",
+        "err_msg": "Installation konnte nicht abgeschlossen werden:\n\n{err}",
+        "st_kill": "Laufende CodeMie AI Hub-Instanzen werden beendet...",
+        "st_dir": "Zielordner wird vorbereitet...",
+        "st_extract": f"Entpacke Gesamtpaket v{APP_VERSION}...",
+        "st_files": "Installiere Dateien ({idx}/{total})...",
+        "st_copy": "Kopiere Programmdateien und lokale Module...",
+        "st_scripts": "Kopiere Skripte und WebView2-UI...",
+        "st_uninst": "Erstelle Deinstallationsprogramm & Registry-Eintrag...",
+        "st_shortcuts": "Richte Verknüpfungen ein...",
+        "st_node": "Installiere Node.js LTS via winget (ca. 1-2 Min.)...",
+        "st_cli": "Installiere CodeMie CLI (@codemieai/code)...",
+        "st_patches": "Wende lokale Proxy-Patches an...",
+        "st_done": "Installation abgeschlossen.",
+        "st_err": "Fehler: {err}",
+        "lang_btn": "Sprache: DE",
+        "pre_wv2_win11": "In Windows 11 enthalten",
+        "pre_wv2_pend": "Ausstehend",
+        "pre_node_miss": "Nicht installiert (wird via winget installiert)",
+        "pre_cli_ok": "Verfügbar",
+        "pre_cli_miss": "Nicht installiert (wird via npm installiert)",
+        "pre_sso_lbl": "SSO-Sitzung",
+        "pre_sso_ok": "Zugangsdaten erkannt",
+        "pre_sso_miss": "Assistent startet nach Setup",
     },
 }
 
@@ -689,6 +818,21 @@ class CodeMieInstallerApp:
         )
         self.btn_cancel.pack(side=tk.LEFT)
 
+        self.btn_uninstall = tk.Button(
+            bottom_row,
+            text=self.t("uninstall"),
+            font=("Segoe UI", 9),
+            bg=COLORS["btn_sec_bg"],
+            fg=COLORS["accent_warn"],
+            relief=tk.FLAT,
+            cursor="hand2",
+            padx=12,
+            pady=6,
+            command=self.start_uninstall,
+        )
+        if self.has_existing_install():
+            self.btn_uninstall.pack(side=tk.LEFT, padx=(8, 0))
+
         self.btn_install = tk.Button(
             bottom_row,
             text=self.t("install"),
@@ -710,8 +854,22 @@ class CodeMieInstallerApp:
         txt = table.get(key) or INST_I18N["en"].get(key, key)
         return txt.format(**kw) if kw else txt
 
+    def has_existing_install(self):
+        target_dir = os.path.normpath(self.target_dir_var.get() or DEFAULT_INSTALL_DIR)
+        if os.path.exists(os.path.join(target_dir, "CodeMie-AI-Hub.exe")):
+            return True
+        if sys.platform == "win32":
+            try:
+                import winreg
+                with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Uninstall\CodeMieAIHub"):
+                    return True
+            except Exception:
+                pass
+        return False
+
     def toggle_language(self):
-        self.lang = "en" if self.lang == "es" else "es"
+        idx = LANG_ORDER.index(self.lang) if self.lang in LANG_ORDER else 0
+        self.lang = LANG_ORDER[(idx + 1) % len(LANG_ORDER)]
         self.apply_language_ui()
         self.refresh_prereqs_ui()
 
@@ -731,6 +889,8 @@ class CodeMieInstallerApp:
         self.chk_startup.config(text=self.t("chk_startup"))
         self.chk_prereq.config(text=self.t("chk_prereq"))
         self.chk_launch.config(text=self.t("chk_launch"))
+        if hasattr(self, "btn_uninstall"):
+            self.btn_uninstall.config(text=self.t("uninstall"))
         if not self._installing_now and not self._install_finished:
             self.lbl_status.config(text=self.t("ready"))
             self.btn_cancel.config(text=self.t("cancel"))
@@ -768,8 +928,100 @@ class CodeMieInstallerApp:
         self._installing_now = True
         self.btn_install.config(state=tk.DISABLED, text=self.t("installing"))
         self.btn_cancel.config(state=tk.DISABLED)
+        if hasattr(self, "btn_uninstall"):
+            self.btn_uninstall.config(state=tk.DISABLED)
         self.txt_dir.config(state=tk.DISABLED)
         threading.Thread(target=self._installation_worker, daemon=True).start()
+
+    def start_uninstall(self):
+        target_dir = os.path.normpath(self.target_dir_var.get() or DEFAULT_INSTALL_DIR)
+        if not messagebox.askyesno(
+            self.t("uninst_confirm_title"),
+            self.t("uninst_confirm_msg", dir=target_dir),
+        ):
+            return
+        self._installing_now = True
+        self.btn_install.config(state=tk.DISABLED)
+        self.btn_cancel.config(state=tk.DISABLED)
+        if hasattr(self, "btn_uninstall"):
+            self.btn_uninstall.config(state=tk.DISABLED)
+        threading.Thread(target=self._uninstall_worker, args=(target_dir,), daemon=True).start()
+
+    def _uninstall_worker(self, target_dir):
+        try:
+            self.update_status(self.t("uninst_running"), 25)
+            subprocess.run(
+                ["taskkill", "/F", "/IM", "CodeMie-AI-Hub.exe"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                creationflags=CREATE_NO_WINDOW,
+            )
+            time.sleep(0.5)
+
+            home_dir = os.environ.get("USERPROFILE", os.path.expanduser("~"))
+            for d_dir in dict.fromkeys([os.path.join(home_dir, "Desktop")] + glob.glob(os.path.join(home_dir, "OneDrive*", "Desktop"))):
+                lnk = os.path.join(d_dir, "CodeMie AI Hub.lnk")
+                if os.path.exists(lnk):
+                    try:
+                        os.remove(lnk)
+                    except Exception:
+                        pass
+
+            appdata = os.environ.get("APPDATA", "")
+            sm_dir = os.path.join(appdata, "Microsoft", "Windows", "Start Menu", "Programs", "CodeMie AI Hub")
+            if os.path.exists(sm_dir):
+                shutil.rmtree(sm_dir, ignore_errors=True)
+            st_dir = os.path.join(appdata, "Microsoft", "Windows", "Start Menu", "Programs", "Startup")
+            for leg in ("CodeMie AI Hub.lnk", "Codemie Proxy (2).lnk", "CodeMie AI Hub.vbs"):
+                lp = os.path.join(st_dir, leg)
+                if os.path.exists(lp):
+                    try:
+                        os.remove(lp)
+                    except Exception:
+                        pass
+
+            self.update_status(self.t("uninst_running"), 60)
+            if sys.platform == "win32":
+                import winreg
+                for rpath, vname in (
+                    (r"Software\Microsoft\Windows\CurrentVersion\Run", "CodeMie AI Hub"),
+                    (r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run", "CodeMie AI Hub"),
+                ):
+                    try:
+                        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, rpath, 0, winreg.KEY_SET_VALUE) as k:
+                            winreg.DeleteValue(k, vname)
+                    except Exception:
+                        pass
+                try:
+                    winreg.DeleteKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Uninstall\CodeMieAIHub")
+                except Exception:
+                    pass
+
+            if os.path.isdir(target_dir):
+                shutil.rmtree(target_dir, ignore_errors=True)
+            self.update_status(self.t("uninst_done_title"), 100)
+
+            def _done_un():
+                self._installing_now = False
+                if hasattr(self, "btn_uninstall"):
+                    self.btn_uninstall.pack_forget()
+                self.btn_install.config(state=tk.NORMAL, text=self.t("install"))
+                self.btn_cancel.config(state=tk.NORMAL, text=self.t("close"))
+                self.refresh_prereqs_ui()
+                messagebox.showinfo(self.t("uninst_done_title"), self.t("uninst_done_msg"))
+
+            self.root.after(0, _done_un)
+        except Exception as e:
+            def _err_un():
+                self._installing_now = False
+                self.update_status(self.t("st_err", err=e), 0)
+                self.btn_install.config(state=tk.NORMAL)
+                self.btn_cancel.config(state=tk.NORMAL)
+                if hasattr(self, "btn_uninstall"):
+                    self.btn_uninstall.config(state=tk.NORMAL)
+                messagebox.showerror(self.t("err_title"), self.t("err_msg", err=e))
+
+            self.root.after(0, _err_un)
 
     def _find_payload_zip(self):
         for base in (BUNDLE_DIR, SOURCE_DIR):
@@ -872,7 +1124,7 @@ class CodeMieInstallerApp:
                     "sync_claudecode_configs.mjs",
                     "sync_codex_configs.mjs", "sync_aider_configs.mjs",
                     "install_to_system.py", "package.json", "requirements.txt",
-                    "INSTRUCCIONES.md", "QUICKSTART.md", "README.md",
+                    "LICENSE", "CHANGELOG.md", "README.md",
                 ]
                 for fname in files_to_copy:
                     sp = os.path.join(SOURCE_DIR, fname)
@@ -978,7 +1230,7 @@ class CodeMieInstallerApp:
                 node_cmd = shutil.which("node")
                 if node_cmd:
                     self.update_status(self.t("st_patches"), 98)
-                    for pscript in ("patch_proxy_stability.mjs", "patch_claude_proxy.mjs"):
+                    for pscript in ("patch_proxy_stability.mjs", "patch_claude_proxy.mjs", "patch_proxy_resilience.mjs"):
                         sp = os.path.join(target_dir, pscript)
                         if os.path.exists(sp):
                             try:

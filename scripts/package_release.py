@@ -50,8 +50,8 @@ RUNTIME_FILES = [
     "package.json",
     "package-lock.json",
     "requirements.txt",
-    "INSTRUCCIONES.md",
-    "QUICKSTART.md",
+    "LICENSE",
+    "CHANGELOG.md",
     "README.md",
 ]
 
@@ -171,7 +171,7 @@ def write_sha256sums(release_dir: Path, tag: str) -> Path:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Empaqueta payload.zip y el ZIP portátil de Release.")
-    parser.add_argument("--version", default="v9.1.0", help="Etiqueta de versión (ej. v9.1.0)")
+    parser.add_argument("--version", default="v10.0.0", help="Etiqueta de versión (ej. v10.0.0)")
     parser.add_argument("--checksums-only", action="store_true", help="Solo genera dist/releases/SHA256SUMS.txt para la versión")
     args = parser.parse_args()
 

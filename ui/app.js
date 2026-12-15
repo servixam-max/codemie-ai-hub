@@ -1,4 +1,4 @@
-/* CodeMie AI Hub v9.1 - Sculpted Glass Experience (Aurora, Custom Accents, Smooth Sparkline & In-App Update Hints). */
+/* CodeMie AI Hub v10.0 - Public GA Edition (Zero-to-Ready, Local Telemetry, SHA-256 Updater & Support Bundle). */
 'use strict';
 
 const $ = (id) => document.getElementById(id);
@@ -179,6 +179,7 @@ async function setAccentTo(ac) {
   applyAccent(ac);
   if (window.pywebview?.api) await window.pywebview.api.set_accent(ac);
   if ($('settings-modal').classList.contains('open')) renderSettings();
+  if (isOpen('onboarding-modal')) renderOnboardingModal();
 }
 function applyRail(on) {
   document.documentElement.classList.toggle('rail-mode', !!on);
@@ -196,6 +197,7 @@ async function setThemeTo(th) {
   applyTheme(th);
   if (window.pywebview?.api) await window.pywebview.api.set_theme(th);
   if ($('settings-modal').classList.contains('open')) renderSettings();
+  if (isOpen('onboarding-modal')) renderOnboardingModal();
 }
 function cycleTheme() {
   const cur = document.documentElement.getAttribute('data-theme');
@@ -861,12 +863,14 @@ function renderDiagnostics() {
   const bm = state?.model_benchmarks || {};
   const bmRun = !!state?.benchmark_running;
   const resCfg = state?.resilience || {};
+  const tel = state?.telemetry || {};
   const pins = (state?.pinned_models && state.pinned_models.length) ? state.pinned_models : QUICK_MODELS;
-  if (!sigChanged('diag', [checks, backups, bm, bmRun, resCfg, pins, state?.current_model, I18N.lang])) return;
+  if (!sigChanged('diag', [checks, backups, bm, bmRun, resCfg, tel, pins, state?.current_model, I18N.lang])) return;
   $('diag-grid').innerHTML = !checks.length
     ? `<div class="diag-card"><div class="diag-detail">${t('diag.running')}</div></div>`
     : checks.map((c, i) => { const d = diagText(c); return `<div class="diag-card spotlight" style="--i:${i}"><div class="diag-title"><span class="dot ${c.ok ? 'ok' : 'err'}"></span><span>${esc(d.title)}</span></div><div class="diag-detail">${esc(d.detail)}</div></div>`; }).join('');
   renderResiliencePanel(resCfg);
+  renderTelemetry(tel);
   renderBenchGrid(pins, bm, bmRun);
   $('backup-list').innerHTML = !backups.length
     ? `<div class="backup-row"><span class="upd-meta">${t('diag.no_backups')}</span></div>`
@@ -874,6 +878,42 @@ function renderDiagnostics() {
       <div class="backup-row"><div><div style="font-weight:600;font-size:12.5px;">${esc(b.app_name)} · <span style="font-family:var(--font-mono);font-weight:400;">${esc(b.filename)}</span></div>
       <div class="upd-meta">${esc(b.created_at)} · ${esc(b.original_path)}</div></div>
       <button class="mini-btn" onclick="restoreBackup('${escJs(b.backup_path)}')">${t('diag.restore')}</button></div>`).join('');
+}
+function renderTelemetry(tel) {
+  const host = $('telemetry-panel');
+  if (!host) return;
+  const req = Number(tel?.requests_total || 0);
+  const san = Number(tel?.sanitized_count || 0);
+  const fo = Number(tel?.failovers_count || 0);
+  const top = tel?.top_model ? formatModelLabel(tel.top_model) : t('tel.none');
+  const topCnt = tel?.top_model && tel?.by_model ? Number(tel.by_model[tel.top_model] || 0) : 0;
+  host.innerHTML = `
+    <div class="v6-card-hdr">
+      <div>
+        <div class="panel-title">${t('tel.title')}</div>
+        <div class="upd-note">${t('tel.sub')}</div>
+      </div>
+      <button class="mini-btn" onclick="resetTelemetry()">${t('tel.reset')}</button>
+    </div>
+    <div class="tel-grid">
+      <div class="tel-tile"><div class="tel-k">${t('tel.requests')}</div><div class="tel-v">${req}</div></div>
+      <div class="tel-tile"><div class="tel-k">${t('tel.sanitized')}</div><div class="tel-v">${san}</div></div>
+      <div class="tel-tile"><div class="tel-k">${t('tel.failovers')}</div><div class="tel-v">${fo}</div></div>
+      <div class="tel-tile"><div class="tel-k">${t('tel.top_model')}</div><div class="tel-v" title="${esc(tel?.top_model || '')}">${esc(top)}</div>${topCnt ? `<div class="tel-sub">${topCnt} reqs</div>` : ''}</div>
+    </div>`;
+}
+async function resetTelemetry() {
+  const res = await apiCall('reset_proxy_telemetry', 'toast.telemetry_reset');
+  if (res?.telemetry && state) { state.telemetry = res.telemetry; renderTelemetry(res.telemetry); }
+}
+async function exportSupportBundle() {
+  const res = await apiCall('export_support_bundle', null, true);
+  if (res?.ok) {
+    if (res.text) { try { await navigator.clipboard?.writeText(res.text); } catch (e) {} }
+    showToast({ k: 'toast.support_saved', p: { path: res.path || 'clipboard' } });
+  } else if (res?.error) {
+    showToast({ k: 'toast.error', p: { e: res.error } });
+  }
 }
 function renderResiliencePanel(cfg) {
   const host = $('resilience-panel');
@@ -1170,7 +1210,26 @@ function finishOnboardingModal() {
 function renderOnboardingModal() {
   const steps = state?.onboarding_steps || [];
   const ok = steps.filter((s) => s.ok).length;
+  const pct = steps.length ? Math.round((ok / steps.length) * 100) : 0;
+  const curTheme = document.documentElement.getAttribute('data-theme') || state?.theme || 'obsidian';
+  const curAcc = document.documentElement.getAttribute('data-accent') || state?.accent || 'mono';
   $('onb-sub').textContent = t('onb.progress', { a: ok, b: steps.length });
+  const pers = $('onb-personalize');
+  if (pers) {
+    pers.innerHTML = `
+      <div class="onb-prog-bar"><div class="onb-prog-fill" style="width:${pct}%"></div></div>
+      <div class="onb-pref-grid">
+        <div class="onb-pref-row"><span class="onb-pref-lbl">${t('onb.pref_lang')}</span>
+          <div class="onb-chip-row">${LANGS.map((l) => `<button class="onb-chip ${l.c === I18N.lang ? 'active' : ''}" onclick="setLang('${l.c}')">${l.c.toUpperCase()}</button>`).join('')}</div>
+        </div>
+        <div class="onb-pref-row"><span class="onb-pref-lbl">${t('onb.pref_theme')}</span>
+          <div class="onb-chip-row">${THEMES.map((th) => `<button class="onb-chip ${th === curTheme ? 'active' : ''}" onclick="setThemeTo('${th}')">${t('theme.' + th)}</button>`).join('')}</div>
+        </div>
+        <div class="onb-pref-row"><span class="onb-pref-lbl">${t('onb.pref_accent')}</span>
+          <div class="onb-chip-row">${ACCENTS.map((a) => `<button class="onb-acc-dot ${a.id === curAcc ? 'active' : ''}" title="${t('acc.' + a.id)}" onclick="setAccentTo('${a.id}')"><i style="background:${a.hex}"></i></button>`).join('')}</div>
+        </div>
+      </div>`;
+  }
   $('onb-steps-list').innerHTML = steps.map((s, i) => {
     const p = s.p || {};
     const title = tOr(`onb.${s.id}.title`, s.title);
@@ -1546,7 +1605,7 @@ function triggerSyncWave() {
   });
 }
 function renderChrome(s) {
-  const v = String(s.hub_version || '9.1.0').split('.').slice(0, 2).join('.');
+  const v = String(s.hub_version || '10.0.0').split('.').slice(0, 2).join('.');
   $('brand-ver').textContent = 'v' + v; $('splash-ver').textContent = 'v' + v;
   updateMaxUi(!!s.window_maximized);
   const wasQb = document.documentElement.classList.contains('quickbar-mode');

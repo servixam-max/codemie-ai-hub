@@ -46,7 +46,7 @@
         </svg>
       </div>
     </div>
-    <div class="splash-word"><strong>CodeMie AI Hub</strong><span class="ver" id="splash-ver">v9.1</span></div>
+    <div class="splash-word"><strong>CodeMie AI Hub</strong><span class="ver" id="splash-ver">v10.0</span></div>
     <div class="splash-progress">
       <div class="splash-pills">
         <span class="sp-pill" id="sp-cli">CLI</span>
@@ -64,7 +64,7 @@
       <div class="tb-left pywebview-drag-region" ondblclick="winToggleMaximize()">
         <div class="brand-mark" id="brand-mark"></div>
         <span class="brand-title">CodeMie AI Hub</span>
-        <span class="brand-ver" id="brand-ver">v9.1</span>
+        <span class="brand-ver" id="brand-ver">v10.0</span>
         <span class="dot muted" id="tb-proxy-dot" title="127.0.0.1:4001"></span>
       </div>
 
@@ -270,6 +270,7 @@
               <div><div class="section-title" data-i18n="diag.title"></div><div class="section-sub" data-i18n="diag.sub"></div></div>
               <div class="row-gap">
                 <button class="btn-secondary" onclick="openOnboardingModal()" data-i18n="diag.wizard"></button>
+                <button class="btn-secondary" onclick="exportSupportBundle()" data-i18n="diag.support_btn"></button>
                 <button class="btn-secondary" onclick="copyDiagnostics()" data-i18n="diag.copy"></button>
                 <button class="btn-secondary" onclick="apiCall('repair_proxy','toast.repairing')" data-i18n="diag.repair"></button>
                 <button class="btn-primary shine" onclick="apiCall('run_diagnostics','toast.diag_done')" data-i18n="diag.rerun"></button>
@@ -278,6 +279,7 @@
             <div class="diag-scroll">
               <div class="diag-grid" id="diag-grid"></div>
               <div class="resilience-card spotlight" id="resilience-panel"></div>
+              <div class="telemetry-card spotlight" id="telemetry-panel"></div>
               <div class="bench-section" id="bench-section">
                 <div class="v6-card-hdr">
                   <div>
@@ -440,7 +442,7 @@
     </div>
     <div class="qb-list" id="qb-list"></div>
     <div class="qb-ftr">
-      <span>CodeMie AI Hub v9.1 · 127.0.0.1:4001</span>
+      <span>CodeMie AI Hub v10.0 · 127.0.0.1:4001</span>
       <span data-i18n="qb.esc_hide"></span>
     </div>
   </div>
@@ -502,6 +504,7 @@
           <button class="icon-btn" onclick="closeOnboardingModal()"><span data-icon="close" data-size="14"></span></button>
         </div>
       </div>
+      <div class="onb-personalize" id="onb-personalize"></div>
       <div class="model-list" id="onb-steps-list" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px;"></div>
       <div class="modal-ftr">
         <button class="footer-link" onclick="closeOnboardingModal(); switchView('console')" data-i18n="onb.live_console"></button>

@@ -329,13 +329,16 @@ def check_all_updates(active_apps, local_versions, full=False, on_update=None):
             rel_url = str(data.get("html_url", "")).strip() or HUB_RELEASES_URL
             rel_notes = str(data.get("body") or "").strip()[:2400]
             dl_url = rel_url
+            sha_url = ""
             for asset in data.get("assets", []) or []:
                 aname = str(asset.get("name", ""))
-                if aname.startswith("Instalador-CodeMie-AI-Hub") and aname.endswith(".exe"):
-                    dl_url = str(asset.get("browser_download_url", "")).strip() or dl_url
-                    break
+                burl = str(asset.get("browser_download_url", "")).strip()
+                if aname.startswith("Instalador-CodeMie-AI-Hub") and aname.endswith(".exe") and burl:
+                    dl_url = burl
+                elif aname.upper() == "SHA256SUMS.TXT" and burl:
+                    sha_url = burl
             st = "update" if is_remote_newer(latest_v, HUB_VERSION) else ("ok" if latest_v else "unknown")
-            _emit("codemie_hub", local_ver=HUB_VERSION, latest_ver=latest_v or "—", status=st, download_url=dl_url, release_url=rel_url, release_notes=rel_notes)
+            _emit("codemie_hub", local_ver=HUB_VERSION, latest_ver=latest_v or "—", status=st, download_url=dl_url, sha256_url=sha_url, release_url=rel_url, release_notes=rel_notes)
         except Exception:
             _emit("codemie_hub", local_ver=HUB_VERSION, latest_ver="—", status="unknown")
 

@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (e.g. v4.1.1)"
+        description: "Release tag (e.g. v10.0.0)"
         required: true
-        default: "v4.1.1"
+        default: "v10.0.0"
 
 permissions:
   contents: write
@@ -50,17 +50,21 @@ jobs:
           if (-not $tag.StartsWith("v")) { $tag = "v$tag" }
           echo "tag=$tag" >> $env:GITHUB_OUTPUT
 
+      - name: Verify repository & i18n integrity
+        run: python scripts/verify_release.py
+
       - name: Build CodeMie-AI-Hub.exe
         run: pyinstaller --noconfirm --clean CodeMie-AI-Hub.spec
 
       - name: Package portable bundle and installer payload
         run: python scripts/package_release.py --version "${{ steps.meta.outputs.tag }}"
 
-      - name: Build standalone 1-click installer
+      - name: Build standalone 1-click installer & SHA256SUMS
         shell: pwsh
         run: |
           pyinstaller --noconfirm --clean Instalador-CodeMie-AI-Hub.spec
           Copy-Item "dist\Instalador-CodeMie-AI-Hub.exe" "dist\releases\Instalador-CodeMie-AI-Hub-${{ steps.meta.outputs.tag }}.exe" -Force
+          python scripts/package_release.py --version "${{ steps.meta.outputs.tag }}" --checksums-only
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
@@ -71,3 +75,4 @@ jobs:
           files: |
             dist/releases/Instalador-CodeMie-AI-Hub-${{ steps.meta.outputs.tag }}.exe
             dist/releases/CodeMie-AI-Hub-${{ steps.meta.outputs.tag }}-Windows.zip
+            dist/releases/SHA256SUMS.txt

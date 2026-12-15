@@ -7,6 +7,7 @@ import re
 import sys
 import json
 import time
+import hashlib
 import shutil
 import tempfile
 import threading
@@ -301,9 +302,150 @@ class HubBackend:
             return False
         try:
             with open(p, "r", encoding="utf-8", errors="replace") as f:
-                return "CodeMie Hub Resilience Patch" in f.read()
+                txt = f.read()
+            return "CodeMie Hub Resilience Patch v2" in txt or "CodeMie Hub Resilience Patch" in txt
         except Exception:
             return False
+
+    def _telemetry_path(self):
+        return os.path.join(os.path.expanduser("~"), ".codemie", "hub-telemetry.json")
+
+    def _is_telemetry_v2_installed(self):
+        roaming = os.environ.get("APPDATA", os.path.expanduser(r"~\AppData\Roaming"))
+        p = os.path.join(
+            roaming, "npm", "node_modules", "@codemieai", "code", "dist",
+            "providers", "plugins", "sso", "proxy", "plugins", "request-sanitizer.plugin.js",
+        )
+        try:
+            if os.path.exists(p):
+                with open(p, "r", encoding="utf-8", errors="replace") as f:
+                    return "CodeMie Hub Resilience Patch v2" in f.read()
+        except Exception:
+            pass
+        return False
+
+    def get_proxy_telemetry(self):
+        data = {
+            "session_started": "",
+            "last_event_at": "",
+            "requests_total": 0,
+            "sanitized_count": 0,
+            "failovers_count": 0,
+            "errors_total": 0,
+            "by_model": {},
+            "top_model": "",
+            "patch_v2": self._is_telemetry_v2_installed(),
+        }
+        p = self._telemetry_path()
+        try:
+            if os.path.exists(p):
+                with open(p, "r", encoding="utf-8", errors="replace") as f:
+                    raw = json.load(f)
+                if isinstance(raw, dict):
+                    data["session_started"] = str(raw.get("session_started") or "")
+                    data["last_event_at"] = str(raw.get("last_event_at") or "")
+                    data["requests_total"] = int(raw.get("requests_total") or 0)
+                    data["sanitized_count"] = int(raw.get("sanitized_count") or 0)
+                    data["failovers_count"] = int(raw.get("failovers_count") or 0)
+                    data["errors_total"] = int(raw.get("errors_total") or 0)
+                    bm = raw.get("by_model")
+                    if isinstance(bm, dict):
+                        clean_bm = {str(k): int(v or 0) for k, v in bm.items() if str(k).strip()}
+                        data["by_model"] = clean_bm
+                        if clean_bm:
+                            data["top_model"] = max(clean_bm.items(), key=lambda kv: kv[1])[0]
+        except Exception:
+            pass
+        return data
+
+    def reset_proxy_telemetry(self):
+        p = self._telemetry_path()
+        fresh = {
+            "session_started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "last_event_at": "",
+            "requests_total": 0,
+            "sanitized_count": 0,
+            "failovers_count": 0,
+            "errors_total": 0,
+            "by_model": {},
+        }
+        try:
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump(fresh, f, indent=2)
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+        return {"ok": True, "telemetry": self.get_proxy_telemetry()}
+
+    def _scrub_sensitive_text(self, value):
+        if isinstance(value, dict):
+            return {k: self._scrub_sensitive_text(v) for k, v in value.items()}
+        if isinstance(value, list):
+            return [self._scrub_sensitive_text(v) for v in value]
+        if not isinstance(value, str):
+            return value
+        s = value
+        home = os.path.expanduser("~")
+        if home:
+            s = s.replace(home, "<HOME>").replace(home.replace("\\", "/"), "<HOME>")
+        uname = os.environ.get("USERNAME") or os.environ.get("USER") or ""
+        if uname and len(uname) >= 3:
+            s = re.sub(re.escape(uname), "<USER>", s, flags=re.IGNORECASE)
+        s = re.sub(r"OneDrive\s*-\s*[^\\\/\"\s]+", "<ONEDRIVE>", s, flags=re.IGNORECASE)
+        s = re.sub(r"Bearer\s+[A-Za-z0-9._\-]{12,}", "Bearer <REDACTED>", s, flags=re.IGNORECASE)
+        s = re.sub(r"\beyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{6,}", "<JWT_REDACTED>", s)
+        s = re.sub(r"\bsk-[A-Za-z0-9_\-]{12,}", "sk-<REDACTED>", s)
+        return s
+
+    def export_support_bundle(self, save_file=True):
+        """Genera un reporte de diagnóstico 100% sanitizado (sin tokens ni datos personales)."""
+        with self._lock:
+            logs_tail = [f"[{x.get('ts', '')}] {x.get('msg', '')}" for x in self._logs[-60:]]
+            apps_snap = [
+                {
+                    "id": a.get("id"),
+                    "installed": bool(a.get("installed")),
+                    "version": a.get("version"),
+                    "model": a.get("model"),
+                    "synced": bool(a.get("synced")),
+                    "running": bool(a.get("running")),
+                }
+                for a in self._app_states
+            ]
+            diag_snap = list(self._diag_checks)
+
+        raw_bundle = {
+            "hub_version": HUB_VERSION,
+            "platform": sys.platform,
+            "python_version": sys.version.split()[0],
+            "local_versions": dict(self._local_versions),
+            "proxy": {
+                "running": bool(self._proxy_running),
+                "model_count": int(self._proxy_model_count or 0),
+                "latency_ms": int(self._proxy_latency_ms or 0),
+            },
+            "auth_status": self._auth_status,
+            "resilience": self.get_resilience_config(),
+            "telemetry": self.get_proxy_telemetry(),
+            "diag_checks": diag_snap,
+            "active_apps": apps_snap,
+            "recent_logs": logs_tail,
+        }
+        scrubbed = self._scrub_sensitive_text(raw_bundle)
+        report_txt = json.dumps(scrubbed, indent=2, ensure_ascii=False)
+        out_path = ""
+        if save_file:
+            dl_dir = os.path.join(os.path.expanduser("~"), "Downloads")
+            if not os.path.isdir(dl_dir):
+                dl_dir = tempfile.gettempdir()
+            out_path = os.path.join(dl_dir, f"codemie-support-report-v{HUB_VERSION.split('.')[0]}.json")
+            try:
+                with open(out_path, "w", encoding="utf-8") as f:
+                    f.write(report_txt)
+                self._append_log(f"✓ Paquete de soporte anónimo guardado en: {out_path}", "success")
+            except Exception as e:
+                return {"ok": False, "error": str(e)}
+        return {"ok": True, "path": out_path, "text": report_txt}
 
     def _load_saved_model(self):
         state_file = os.path.join(BASE_DIR, "selected_model.json")
@@ -502,6 +644,7 @@ class HubBackend:
                 "last_updates_check_str": self._last_updates_check_str,
                 "diag_checks": list(self._diag_checks),
                 "last_check_str": self._last_check_str,
+                "telemetry": self.get_proxy_telemetry(),
                 "logs": new_logs,
             }
 
@@ -2009,6 +2152,27 @@ class HubBackend:
             with open(part_path, "rb") as f:
                 if f.read(2) != b"MZ":
                     raise RuntimeError("El archivo descargado no es un ejecutable Windows válido.")
+            sha_url = str(item.get("sha256_url") or "").strip()
+            if sha_url:
+                try:
+                    _, sums_txt, _ = http_get_text(sha_url, timeout=8.0, bypass_proxy=False)
+                except Exception as se:
+                    raise RuntimeError(f"No se pudo verificar SHA256SUMS.txt: {se}")
+                expected = ""
+                for line in (sums_txt or "").splitlines():
+                    parts = line.strip().split()
+                    if len(parts) >= 2 and os.path.basename(parts[-1]).lower() == fname.lower():
+                        expected = parts[0].strip().lower()
+                        break
+                if expected:
+                    h = hashlib.sha256()
+                    with open(part_path, "rb") as f:
+                        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+                            h.update(chunk)
+                    actual = h.hexdigest().lower()
+                    if actual != expected:
+                        raise RuntimeError(f"Error de integridad SHA-256 para {fname}")
+                    self._append_log(f"✓ Integridad SHA-256 verificada ({actual[:12]}...)", "success")
             os.replace(part_path, dest)
         except Exception:
             if os.path.exists(part_path):
