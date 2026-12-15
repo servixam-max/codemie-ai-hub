@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Backend principal de CodeMie AI Hub v6.0.0 (pywebview API + pystray + Enrutador/MCP + Guardián 24/7)."""
+"""Backend principal de CodeMie AI Hub v8.0.0 (pywebview API + pystray + MCP + Guardián 24/7 + i18n)."""
 
 import os
 import re
@@ -33,6 +33,7 @@ from hub.win32_utils import (
     get_running_processes,
     GlobalHotkeyListener,
     http_get_json,
+    http_get_text,
     NO_PROXY_OPENER,
     refresh_windows_path,
     silent_subproc_kwargs,
@@ -48,10 +49,26 @@ from hub.registry import (
     read_app_configured_model,
     resolve_app_config_dir,
 )
-from hub.sync_engine import list_backups, restore_backup, sync_app_now
-from hub.updaters import build_initial_update_items, check_all_updates
+from hub.sync_engine import (
+    inspect_app_files,
+    list_backups,
+    restore_backup,
+    restore_latest_app_backup,
+    sync_app_now,
+)
+from hub.updaters import _extract_x64_exe_url, build_initial_update_items, check_all_updates
+from hub.i18n_backend import SUPPORTED_LANGS, detect_os_lang, normalize_lang, tray_text
 from hub.mcp_manager import MCP_TEMPLATES, McpManager
 from hub.agents_sync import InstructionsManager, SkillsManager
+
+
+THEMES = ("obsidian", "graphite", "light")
+# Colores DWM en formato COLORREF (0x00BBGGRR) y fondo CSS equivalente al tema
+THEME_CHROME = {
+    "obsidian": {"caption": 0x000B0909, "text": 0x00FAFAFA, "border": 0x002A2727, "bg_hex": "#09090b"},
+    "graphite": {"caption": 0x00161414, "text": 0x00FAFAFA, "border": 0x00332E2E, "bg_hex": "#141416"},
+    "light": {"caption": 0x00FAFAFA, "text": 0x000B0909, "border": 0x00E7E4E4, "bg_hex": "#fafafa"},
+}
 
 
 class HubBackend:
@@ -67,6 +84,11 @@ class HubBackend:
         self._pinned_models = prefs["pinned_models"]
         self._tour_completed = prefs["tour_completed"]
         self._global_hotkey = prefs["global_hotkey"]
+        self._lang = prefs["lang"]
+        self._density = prefs["density"]
+        self._close_to_tray = prefs["close_to_tray"]
+        self._model_latencies = {}
+        self._started_hidden = False
 
         self._registry = UserRegistry(BASE_DIR)
         self._current_model = self._load_saved_model()
@@ -147,7 +169,10 @@ class HubBackend:
     def _load_prefs(self):
         default_pins = [m["id"] for m in QUICK_MODELS]
         prefs = {
-            "theme": "dark",
+            "theme": "obsidian",
+            "lang": detect_os_lang("en"),
+            "density": "comfortable",
+            "close_to_tray": True,
             "pinned_models": list(default_pins),
             "tour_completed": False,
             "global_hotkey": "ctrl+alt+m",
@@ -157,8 +182,15 @@ class HubBackend:
             if os.path.exists(p):
                 with open(p, "r", encoding="utf-8") as f:
                     raw = json.load(f)
-                if raw.get("theme") in ("dark", "light"):
-                    prefs["theme"] = raw["theme"]
+                th = {"dark": "obsidian"}.get(raw.get("theme"), raw.get("theme"))
+                if th in THEMES:
+                    prefs["theme"] = th
+                if raw.get("lang") in SUPPORTED_LANGS:
+                    prefs["lang"] = raw["lang"]
+                if raw.get("density") in ("comfortable", "compact"):
+                    prefs["density"] = raw["density"]
+                if "close_to_tray" in raw:
+                    prefs["close_to_tray"] = bool(raw["close_to_tray"])
                 pins = raw.get("pinned_models")
                 if isinstance(pins, list):
                     cleaned = [str(x).strip() for x in pins if str(x).strip()][:7]
@@ -178,6 +210,9 @@ class HubBackend:
                 json.dump(
                     {
                         "theme": self._theme,
+                        "lang": self._lang,
+                        "density": self._density,
+                        "close_to_tray": bool(self._close_to_tray),
                         "pinned_models": self._pinned_models,
                         "tour_completed": bool(self._tour_completed),
                         "global_hotkey": self._global_hotkey,
@@ -281,6 +316,9 @@ class HubBackend:
                 "core": bool(app.get("core", False)),
                 "is_custom": bool(app.get("is_custom", False)),
                 "installed": is_app_installed(app),
+                "installable": bool(app.get("install")),
+                "install_source": (app.get("install") or {}).get("source", ""),
+                "install_kind": (app.get("install") or {}).get("kind", ""),
                 "running": any(p.lower() in procs for p in app.get("process_names", [])),
                 "real_model": read_app_configured_model(app, BASE_DIR),
                 "version": self._local_versions.get(aid, ""),
@@ -302,6 +340,9 @@ class HubBackend:
                 "is_custom": bool(app.get("is_custom", False)),
                 "active": aid in active_ids,
                 "installed": is_app_installed(app),
+                "installable": bool(app.get("install")),
+                "install_source": (app.get("install") or {}).get("source", ""),
+                "install_kind": (app.get("install") or {}).get("kind", ""),
                 "version": self._local_versions.get(aid, ""),
             })
 
@@ -325,6 +366,11 @@ class HubBackend:
                 "hub_installer_url": self._hub_installer_url,
                 "bg_subproc_mode": "0 subprocesos en reposo",
                 "theme": self._theme,
+                "lang": self._lang,
+                "density": self._density,
+                "close_to_tray": bool(self._close_to_tray),
+                "started_hidden": bool(self._started_hidden),
+                "model_latencies": dict(self._model_latencies),
                 "tour_completed": bool(self._tour_completed),
                 "global_hotkey": self._global_hotkey,
                 "hotkey_active": bool(self._hotkey_active),
@@ -367,9 +413,40 @@ class HubBackend:
             }
 
     def set_theme(self, theme):
-        self._theme = "light" if theme == "light" else "dark"
+        t = {"dark": "obsidian"}.get(theme, theme)
+        self._theme = t if t in THEMES else "obsidian"
         self._save_prefs()
         self._apply_native_window_chrome()
+        return True
+
+    def set_language(self, lang):
+        self._lang = normalize_lang(lang, self._lang)
+        self._save_prefs()
+        self._refresh_tray_menu()
+        self._update_tray_title()
+        return self._lang
+
+    def set_density(self, density):
+        self._density = "compact" if density == "compact" else "comfortable"
+        self._save_prefs()
+        return self._density
+
+    def set_close_to_tray(self, enabled):
+        self._close_to_tray = bool(enabled)
+        self._save_prefs()
+        return self._close_to_tray
+
+    def minimize_window(self):
+        """Minimiza respetando el ajuste de bandeja."""
+        if self._window is None:
+            return False
+        if self._close_to_tray and HAS_TRAY and self._tray_icon is not None:
+            self._hide_to_tray()
+        else:
+            try:
+                self._window.minimize()
+            except Exception:
+                pass
         return True
 
     def toggle_pin_model(self, model_id):
@@ -424,6 +501,8 @@ class HubBackend:
             res = test_model_live(target)
             with self._lock:
                 self._model_test_result = {"testing": False, **res}
+                if res.get("ok"):
+                    self._model_latencies[target] = int(res.get("latency_ms") or 0)
             if res["ok"]:
                 self._append_log(f"✓ Test [{target}]: OK en {res['latency_ms']}ms ({res['preview']})", "success")
             else:
@@ -431,6 +510,114 @@ class HubBackend:
 
         threading.Thread(target=_worker, daemon=True).start()
         return True
+
+    # ---------------- INSPECTOR DE CONFIGURACIÓN EN VIVO ----------------
+    def inspect_app_config(self, app_id):
+        app = self._registry.get_app(app_id)
+        if not app:
+            return {"ok": False, "error": "app_not_found"}
+        try:
+            files = inspect_app_files(app, BASE_DIR)
+            return {"ok": True, "app_id": app_id, "app_name": app["name"], "files": files}
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
+    def restore_app_backup_latest(self, app_id):
+        app = self._registry.get_app(app_id)
+        if not app:
+            return {"ok": False, "error": "app_not_found"}
+        restored, errors = restore_latest_app_backup(app, BASE_DIR)
+        if restored:
+            self._append_log(f"✓ {app['name']}: restaurado {', '.join(restored)} desde la última copia.", "success")
+        for err in errors:
+            self._append_log(f"✗ Error restaurando {app['name']}: {err}", "error")
+        self._refresh_app_states_sync()
+        return {"ok": bool(restored) and not errors, "restored": restored, "errors": errors, "none": not restored and not errors}
+
+    # ---------------- INSTALACIÓN OFICIAL 1 CLIC DESDE EL CATÁLOGO ----------------
+    def install_catalog_app(self, app_id):
+        app = self._registry.get_app(app_id)
+        spec = (app or {}).get("install")
+        if not app or not spec or is_app_installed(app):
+            return False
+        if spec.get("kind") == "web":
+            webbrowser.open(spec["url"])
+            self._append_log(f"Abriendo la página oficial de {app['name']}: {spec['url']}", "info")
+            return True
+
+        def _job():
+            ok = self._install_app_sync(app, spec)
+            if ok:
+                refresh_windows_path(force=True)
+                self._local_versions = detect_local_versions()
+                self._registry.set_app_active(app_id, True)
+                self._rebuild_update_items()
+                self._refresh_app_states_sync()
+                if is_app_installed(app):
+                    self._append_log(f"→ Configurando {app['name']} con {self._current_model}...", "cmd")
+                    sync_app_now(app, self._current_model, BASE_DIR, self._registry, self._append_log)
+            return ok
+
+        self._run_fn_bg(
+            f"Instalando {app['name']}",
+            _job,
+            on_done=lambda ok: (self._refresh_backups_sync(), self._refresh_app_states_sync(), self.check_updates(full=False)),
+        )
+        return True
+
+    def _install_app_sync(self, app, spec):
+        kind = spec.get("kind")
+        name = app["name"]
+        refresh_windows_path(force=True)
+        if kind == "npm":
+            if not shutil.which("npm"):
+                self._append_log("✗ Se necesita Node.js/npm. Instálalo desde el Asistente inicial.", "error")
+                return False
+            return self._run_shell_cmd_sync(f"npm install -g {spec['pkg']}@latest")
+        if kind == "winget":
+            if shutil.which("winget"):
+                return self._run_shell_cmd_sync(
+                    f"winget install -e --id {spec['id']} --accept-source-agreements --accept-package-agreements --disable-interactivity"
+                )
+            if spec.get("fallback_url"):
+                webbrowser.open(spec["fallback_url"])
+                self._append_log(f"winget no disponible: abriendo descarga oficial de {name}.", "info")
+            return False
+        if kind == "python_tool":
+            pkg = spec["pkg"]
+            if shutil.which("uv"):
+                return self._run_shell_cmd_sync(f"uv tool install {pkg}")
+            if shutil.which("pipx"):
+                return self._run_shell_cmd_sync(f"pipx install {pkg}")
+            if shutil.which("pip"):
+                return self._run_shell_cmd_sync(f"pip install -U {pkg}")
+            self._append_log("✗ Se necesita uv, pipx o pip (Python) para instalar esta herramienta.", "error")
+            return False
+        if kind in ("feed_exe", "vscode"):
+            if kind == "feed_exe":
+                _, yml, _ = http_get_text(spec["feed"], timeout=8.0, bypass_proxy=False)
+                url = _extract_x64_exe_url(yml, base_url=spec.get("base", ""))
+            else:
+                _, data, _ = http_get_json(spec["api"], timeout=8.0, bypass_proxy=False)
+                url = str(data.get("url", "")).strip()
+            if not url.lower().startswith("https://"):
+                self._append_log(f"✗ No se obtuvo una URL de instalador oficial válida para {name}.", "error")
+                return False
+            return self._install_downloaded_exe_sync({"id": app["id"], "name": name}, url)
+        return False
+
+    # ---------------- AJUSTES ----------------
+    def update_settings(self, raw):
+        d = raw or {}
+        if d.get("lang") in SUPPORTED_LANGS:
+            self.set_language(d["lang"])
+        if "theme" in d:
+            self.set_theme(d["theme"])
+        if d.get("density") in ("comfortable", "compact"):
+            self.set_density(d["density"])
+        if "close_to_tray" in d:
+            self.set_close_to_tray(d["close_to_tray"])
+        return {"lang": self._lang, "theme": self._theme, "density": self._density, "close_to_tray": self._close_to_tray}
 
     # ---------------- PERFILES MULTI-MODELO Y BACKUPS ----------------
     def apply_profile(self, profile_id):
@@ -631,6 +818,15 @@ class HubBackend:
             },
         ]
         needs_attn = any(not s["ok"] for s in steps[:4])
+        params = {
+            "node": {"path": node_exe or "", "winget": bool(shutil.which("winget"))},
+            "codemie_cli": {"ver": cli_v or "?"},
+            "sso": {"info": self._auth_info},
+            "proxy_patches": {"cnt": self._proxy_model_count},
+            "apps_sync": {"detected": len(detected), "synced": synced_cnt, "total": len(active_apps)},
+        }
+        for s in steps:
+            s["p"] = params.get(s["id"], {})
         with self._lock:
             self._onboarding_steps = steps
             self._onboarding_needs_attention = needs_attn
@@ -794,6 +990,8 @@ class HubBackend:
             "exported_at": time.strftime("%Y-%m-%d %H:%M:%S"),
             "prefs": {
                 "theme": self._theme,
+                "lang": self._lang,
+                "density": self._density,
                 "pinned_models": list(self._pinned_models),
                 "current_model": self._current_model,
             },
@@ -850,8 +1048,13 @@ class HubBackend:
                 return {"ok": False, "error": "Archivo no reconocido (falta schema 'codemie-ai-hub-config')."}
 
             prefs = data.get("prefs") or {}
-            if prefs.get("theme") in ("dark", "light"):
-                self._theme = prefs["theme"]
+            th = {"dark": "obsidian"}.get(prefs.get("theme"), prefs.get("theme"))
+            if th in THEMES:
+                self._theme = th
+            if prefs.get("lang") in SUPPORTED_LANGS:
+                self._lang = prefs["lang"]
+            if prefs.get("density") in ("comfortable", "compact"):
+                self._density = prefs["density"]
             if isinstance(prefs.get("pinned_models"), list) and prefs["pinned_models"]:
                 self._pinned_models = [str(m).strip() for m in prefs["pinned_models"] if str(m).strip()][:8]
             self._save_prefs()
@@ -1143,8 +1346,8 @@ class HubBackend:
                         if new_v and new_v != self._hub_update_notified_ver:
                             self._hub_update_notified_ver = new_v
                             self._notify_user(
-                                "Nueva versión de CodeMie AI Hub",
-                                f"Disponible {new_v}. Ábrelo desde la bandeja y actualiza en 1 clic.",
+                                tray_text(self._lang, "hub_update_title"),
+                                tray_text(self._lang, "hub_update_msg", v=new_v),
                             )
 
                 self._last_updates_check_str = time.strftime("%H:%M:%S")
@@ -1155,8 +1358,8 @@ class HubBackend:
                 if avail > 0 and not self._update_notified and self._in_tray:
                     self._update_notified = True
                     self._notify_user(
-                        "Actualizaciones disponibles",
-                        f"Hay {avail} actualización(es) lista(s) en CodeMie AI Hub.",
+                        tray_text(self._lang, "update_title"),
+                        tray_text(self._lang, "update_msg", n=avail),
                     )
             finally:
                 self._updates_checking = False
@@ -1531,8 +1734,8 @@ class HubBackend:
             codemie_path = shutil.which("codemie")
             cli_v = self._local_versions.get("codemie_cli", "?")
 
-            checks.append({"ok": bool(node_path), "title": "Node.js", "detail": node_path or "No encontrado en PATH"})
-            checks.append({"ok": bool(codemie_path), "title": f"CodeMie CLI (v{cli_v})", "detail": codemie_path or "No encontrado en PATH"})
+            checks.append({"id": "node", "code": "ok" if node_path else "missing", "p": {"v": node_path or ""}, "ok": bool(node_path), "title": "Node.js", "detail": node_path or "No encontrado en PATH"})
+            checks.append({"id": "cli", "code": "ok" if codemie_path else "missing", "p": {"v": codemie_path or "", "ver": cli_v}, "ok": bool(codemie_path), "title": f"CodeMie CLI (v{cli_v})", "detail": codemie_path or "No encontrado en PATH"})
 
             health_ok = False
             pid_info = ""
@@ -1555,17 +1758,18 @@ class HubBackend:
                 )
                 cnt = len(m_data.get("data", []))
                 checks.append({
+                    "id": "proxy", "code": "ok", "p": {"cnt": cnt, "ms": m_ms, "extra": pid_info},
                     "ok": st_m == 200 or health_ok,
                     "title": "Proxy 127.0.0.1:4001",
                     "detail": f"Activo · {cnt} modelos · {m_ms}ms{pid_info}",
                 })
             except Exception as e:
                 if health_ok:
-                    checks.append({"ok": True, "title": "Proxy 127.0.0.1:4001", "detail": f"Daemon activo{pid_info} (catálogo: {e})"})
+                    checks.append({"id": "proxy", "code": "daemon", "p": {"extra": pid_info, "err": str(e)}, "ok": True, "title": "Proxy 127.0.0.1:4001", "detail": f"Daemon activo{pid_info} (catálogo: {e})"})
                 else:
-                    checks.append({"ok": False, "title": "Proxy 127.0.0.1:4001", "detail": f"Sin respuesta: {e}"})
+                    checks.append({"id": "proxy", "code": "down", "p": {"err": str(e)}, "ok": False, "title": "Proxy 127.0.0.1:4001", "detail": f"Sin respuesta: {e}"})
 
-            checks.append({"ok": self._auth_status == "ok", "title": "Sesión SSO", "detail": self._auth_info})
+            checks.append({"id": "sso", "code": "ok" if self._auth_status == "ok" else "required", "p": {"v": self._auth_info}, "ok": self._auth_status == "ok", "title": "Sesión SSO", "detail": self._auth_info})
 
             roaming = os.environ.get("APPDATA", os.path.expanduser(r"~\AppData\Roaming"))
             proxy_dir = os.path.join(roaming, "npm", "node_modules", "@codemieai", "code", "dist", "providers", "plugins", "sso", "proxy")
@@ -1576,13 +1780,13 @@ class HubBackend:
             if os.path.exists(sso_proxy_js):
                 with open(sso_proxy_js, "r", encoding="utf-8", errors="replace") as f:
                     ok_ka = "CodeMie Hub Keep-Alive Stability Patch" in f.read()
-            checks.append({"ok": ok_ka, "title": "Parche Keep-Alive 120s", "detail": "Aplicado en sso.proxy.js" if ok_ka else "Falta (pulsa Reparar)"})
+            checks.append({"id": "patch_ka", "code": "ok" if ok_ka else "missing", "p": {}, "ok": ok_ka, "title": "Parche Keep-Alive 120s", "detail": "Aplicado en sso.proxy.js" if ok_ka else "Falta (pulsa Reparar)"})
 
             ok_cl = False
             if os.path.exists(norm_js):
                 with open(norm_js, "r", encoding="utf-8", errors="replace") as f:
                     ok_cl = "CodeMie Hub Dynamic Mapping" in f.read()
-            checks.append({"ok": ok_cl, "title": "Parche Claude Dinámico", "detail": "Aplicado en normalizer" if ok_cl else "Falta (pulsa Reparar)"})
+            checks.append({"id": "patch_claude", "code": "ok" if ok_cl else "missing", "p": {}, "ok": ok_cl, "title": "Parche Claude Dinámico", "detail": "Aplicado en normalizer" if ok_cl else "Falta (pulsa Reparar)"})
 
             local_app = os.environ.get("LOCALAPPDATA", os.path.expanduser(r"~\AppData\Local"))
             hermes_auth = os.path.join(local_app, "hermes", "auth.json")
@@ -1598,7 +1802,7 @@ class HubBackend:
                     pool_msg = "Pool custom:codemie sano" if ok_pool else "Requiere resincronizar Hermes"
                 except Exception as e:
                     pool_msg = str(e)
-            checks.append({"ok": ok_pool, "title": "Hermes Auth Pool", "detail": pool_msg})
+            checks.append({"id": "hermes_pool", "code": "ok" if ok_pool else ("bad" if pool_msg in ("Requiere resincronizar Hermes",) else ("missing" if pool_msg == "No encontrado" else "error")), "p": {"err": pool_msg}, "ok": ok_pool, "title": "Hermes Auth Pool", "detail": pool_msg})
 
             dsh_patch = os.path.join(os.path.expanduser("~"), ".dsh", "profiles", "desktop", "cordis.patch.yml")
             ok_dsh, dsh_msg = False, "No encontrado"
@@ -1607,7 +1811,7 @@ class HubBackend:
                     raw = f.read()
                 ok_dsh = "reasoningEfforts:" in raw and "provider: codemie" in raw
                 dsh_msg = "reasoningEfforts + codemie OK" if ok_dsh else "Requiere sincronizar DeepSeek Harness"
-            checks.append({"ok": ok_dsh, "title": "DeepSeek Harness Config", "detail": dsh_msg})
+            checks.append({"id": "dsh", "code": "ok" if ok_dsh else ("missing" if dsh_msg == "No encontrado" else "bad"), "p": {}, "ok": ok_dsh, "title": "DeepSeek Harness Config", "detail": dsh_msg})
 
             startup_dir = os.path.join(os.environ.get("APPDATA", ""), "Microsoft", "Windows", "Start Menu", "Programs", "Startup")
             dup_hub = os.path.exists(os.path.join(startup_dir, "CodeMie AI Hub.lnk"))
@@ -1624,26 +1828,26 @@ class HubBackend:
                     pass
             if legacy_proxy_lnk:
                 checks.append({
-                    "ok": False,
+                    "id": "startup", "code": "legacy", "p": {}, "ok": False,
                     "title": "Arranque limpio (sin duplicados)",
                     "detail": "Detectado 'Codemie Proxy (2).lnk' heredado en Startup (abre PowerShell al iniciar Windows)",
                 })
             elif dup_hub:
                 checks.append({
-                    "ok": False,
+                    "id": "startup", "code": "dup", "p": {}, "ok": False,
                     "title": "Arranque limpio (sin duplicados)",
                     "detail": "Acceso duplicado 'CodeMie AI Hub.lnk' en Startup (desactiva y reactiva Inicio con Windows)",
                 })
             elif approved_disabled:
                 checks.append({
-                    "ok": False,
+                    "id": "startup", "code": "blocked", "p": {}, "ok": False,
                     "title": "Arranque limpio (sin duplicados)",
                     "detail": "Bloqueado en Administrador de tareas (StartupApproved). Reactiva 'Inicio con Windows' para desbloquearlo.",
                 })
             else:
                 ka_info = f" · Keep-Alive {self._last_keepalive_str}" if self._last_keepalive_str else ""
                 checks.append({
-                    "ok": True,
+                    "id": "startup", "code": "ok", "p": {"ka": ka_info}, "ok": True,
                     "title": "Arranque limpio (sin duplicados)",
                     "detail": f"Solo HKCU Run · Mutex + WakeEvent activos{ka_info}",
                 })
@@ -1854,11 +2058,11 @@ class HubBackend:
                 if 0 < mins_left <= 45 and self._sso_warned_exp_at != self._sso_expires_at:
                     self._sso_warned_exp_at = self._sso_expires_at
                     self._append_log(f"⚠ Aviso proactivo: sesión SSO caduca en ~{mins_left} min.", "cmd")
-                    self._notify_user("Sesión SSO próxima a caducar", f"Caduca en ~{mins_left} min. Pulsa SSO en el Hub para renovarla.")
+                    self._notify_user(tray_text(self._lang, "sso_soon_title"), tray_text(self._lang, "sso_soon_msg", m=mins_left))
         elif prev_auth == "ok" and self._auth_status == "required" and not self._sso_expired_notified:
             self._sso_expired_notified = True
             self._append_log("⚠ Sesión SSO caducada detectada. Pulsa SSO para reautenticar.", "error")
-            self._notify_user("Sesión SSO caducada", "Abre CodeMie AI Hub o pulsa 'Renovar SSO' en la bandeja.")
+            self._notify_user(tray_text(self._lang, "sso_exp_title"), tray_text(self._lang, "sso_exp_msg"))
 
     def _classify_model_family(self, model_id):
         ml = str(model_id or "").lower()
@@ -2089,7 +2293,8 @@ class HubBackend:
             self._proxy_pid = pid if is_running else 0
             self._proxy_started_at = started_at if is_running else ""
             self._proxy_uptime = uptime if is_running else ""
-            self._update_tray_title(f"{self._proxy_model_count} modelos" if is_running and self._proxy_model_count else "")
+            models_lbl = tray_text(self._lang, "models")
+            self._update_tray_title(f"{self._proxy_model_count} {models_lbl}" if is_running and self._proxy_model_count else "")
         except Exception:
             pass
 
@@ -2172,11 +2377,16 @@ class HubBackend:
             hwnd = self._find_window_hwnd()
             if not hwnd:
                 return
-            is_dark = 1 if self._theme == "dark" else 0
+            is_dark = 1 if self._theme != "light" else 0
             dark_val = ctypes.c_int(is_dark)
-            ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, 20, ctypes.byref(dark_val), ctypes.sizeof(dark_val))
-            cap_val = ctypes.c_int(0x000b0909 if is_dark else 0x00fafafa)
-            ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, 35, ctypes.byref(cap_val), ctypes.sizeof(cap_val))
+            dwm = ctypes.windll.dwmapi
+            dwm.DwmSetWindowAttribute(hwnd, 20, ctypes.byref(dark_val), ctypes.sizeof(dark_val))
+            pal = THEME_CHROME.get(self._theme, THEME_CHROME["obsidian"])
+            for attr, color in ((35, pal["caption"]), (36, pal["text"]), (34, pal["border"])):
+                v = ctypes.c_uint(color)
+                dwm.DwmSetWindowAttribute(hwnd, attr, ctypes.byref(v), ctypes.sizeof(v))
+            corner = ctypes.c_int(2)  # DWMWCP_ROUND (Windows 11)
+            dwm.DwmSetWindowAttribute(hwnd, 33, ctypes.byref(corner), ctypes.sizeof(corner))
 
             icon_path = os.path.join(BASE_DIR, "app_icon.ico")
             if os.path.exists(icon_path):
@@ -2232,28 +2442,30 @@ class HubBackend:
                 for p in profs
             ]
 
+        L = self._lang
         return pystray.Menu(
-            pystray.MenuItem("Abrir CodeMie AI Hub", lambda icon, item: self._show_window(), default=True),
+            pystray.MenuItem(tray_text(L, "open"), lambda icon, item: self._show_window(), default=True),
             pystray.Menu.SEPARATOR,
-            pystray.MenuItem("Modelo rápido (+ Sincronizar)", pystray.Menu(_model_items)),
-            pystray.MenuItem("Perfiles", pystray.Menu(_profile_items)),
-            pystray.MenuItem("Sincronizar Apps Activas", lambda icon, item: self.sync_all()),
+            pystray.MenuItem(tray_text(L, "quick_model"), pystray.Menu(_model_items)),
+            pystray.MenuItem(tray_text(L, "profiles"), pystray.Menu(_profile_items)),
+            pystray.MenuItem(tray_text(L, "sync"), lambda icon, item: self.sync_all()),
             pystray.Menu.SEPARATOR,
-            pystray.MenuItem("Reiniciar Proxy (4001)", lambda icon, item: self.toggle_proxy()),
-            pystray.MenuItem("Renovar SSO", lambda icon, item: self.run_reauth()),
+            pystray.MenuItem(tray_text(L, "restart_proxy"), lambda icon, item: self.toggle_proxy()),
+            pystray.MenuItem(tray_text(L, "renew_sso"), lambda icon, item: self.run_reauth()),
             pystray.MenuItem(
-                "Guardián 24/7",
+                tray_text(L, "guardian"),
                 lambda icon, item: self.set_guardian(not self._auto_reconnect),
                 checked=lambda item: self._auto_reconnect,
             ),
             pystray.Menu.SEPARATOR,
-            pystray.MenuItem("Salir completamente", lambda icon, item: self._quit_completely()),
+            pystray.MenuItem(tray_text(L, "quit"), lambda icon, item: self._quit_completely()),
         )
 
     def _refresh_tray_menu(self):
         if not HAS_TRAY or self._tray_icon is None:
             return
         try:
+            self._tray_icon.menu = self._build_tray_menu()
             self._tray_icon.update_menu()
         except Exception:
             pass
@@ -2276,7 +2488,8 @@ class HubBackend:
         if not HAS_TRAY or self._tray_icon is None:
             return
         try:
-            state = "Proxy OK" if self._proxy_running else "Proxy detenido"
+            L = self._lang
+            state = tray_text(L, "proxy_ok") if self._proxy_running else tray_text(L, "proxy_down")
             base = f"CodeMie AI Hub · {self._current_model} · {state}"
             if extra:
                 base = f"{base} ({extra})"
@@ -2297,8 +2510,8 @@ class HubBackend:
             self._tray_notified = True
             try:
                 self._tray_icon.notify(
-                    "El Guardián sigue activo manteniendo tu conexión CodeMie estable.",
-                    "CodeMie AI Hub en bandeja",
+                    tray_text(self._lang, "tray_msg"),
+                    tray_text(self._lang, "tray_title"),
                 )
             except Exception:
                 pass
@@ -2361,13 +2574,13 @@ class HubBackend:
         self._window = window
 
         def on_closing():
-            if not self._force_quit and HAS_TRAY and self._tray_icon is not None:
+            if not self._force_quit and self._close_to_tray and HAS_TRAY and self._tray_icon is not None:
                 self._hide_to_tray()
                 return False
             return True
 
         def on_minimized():
-            if HAS_TRAY and self._tray_icon is not None and not self._force_quit:
+            if HAS_TRAY and self._tray_icon is not None and not self._force_quit and self._close_to_tray:
                 self._hide_to_tray()
 
         def on_shown():
@@ -2385,13 +2598,15 @@ def main():
         return
     api = HubBackend()
     ui_path = Path(BASE_DIR) / "ui" / "index.html"
-    bg = "#09090b" if api._theme == "dark" else "#fafafa"
+    bg = THEME_CHROME.get(api._theme, THEME_CHROME["obsidian"])["bg_hex"]
     start_hidden = startup_flag and not any(a in sys.argv for a in ("--auto-auth", "--reauth"))
     api._in_tray = bool(start_hidden)
+    api._started_hidden = bool(start_hidden)
+    url = ui_path.as_uri() + ("?startup=1" if start_hidden else "")
 
     window = webview.create_window(
         "CodeMie AI Hub",
-        url=ui_path.as_uri(),
+        url=url,
         js_api=api,
         width=1280,
         height=850,

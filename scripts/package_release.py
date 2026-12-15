@@ -104,6 +104,8 @@ Get-ChildItem -Path $src -Force | Where-Object {{ $_.Name -notin @('Instalar-Win
         Copy-Item -Path $_.FullName -Destination $dest -Force
     }}
 }}
+$oldPub = Join-Path $target 'public'
+if (Test-Path $oldPub) {{ Remove-Item $oldPub -Recurse -Force -ErrorAction SilentlyContinue }}
 $exe = Join-Path $target 'CodeMie-AI-Hub.exe'
 $ico = Join-Path $target 'app_icon.ico'
 $ws = New-Object -ComObject WScript.Shell
@@ -148,7 +150,7 @@ Start-Process -FilePath $exe -WorkingDirectory $target
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Empaqueta payload.zip y el ZIP portátil de Release.")
-    parser.add_argument("--version", default="v7.0.0", help="Etiqueta de versión (ej. v7.0.0)")
+    parser.add_argument("--version", default="v8.0.0", help="Etiqueta de versión (ej. v8.0.0)")
     args = parser.parse_args()
 
     tag = args.version if args.version.startswith("v") else f"v{args.version}"
@@ -164,7 +166,7 @@ def main() -> int:
     bundle_dir.mkdir(parents=True, exist_ok=True)
 
     shutil.copytree(compiled_dir, bundle_dir, dirs_exist_ok=True)
-    for dname in ("hub", "ui", "public"):
+    for dname in ("hub", "ui"):
         sd = root_dir / dname
         if sd.exists():
             shutil.copytree(sd, bundle_dir / dname, dirs_exist_ok=True)

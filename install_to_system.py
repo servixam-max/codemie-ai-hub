@@ -15,7 +15,7 @@ def install():
         "CodeMie AI Hub"
     )
 
-    print(f"Instalando CodeMie AI Hub v7.0.0 en: {target_dir}")
+    print(f"Instalando CodeMie AI Hub v8.0.0 en: {target_dir}")
     # Cerrar instancia en ejecución para evitar bloqueos al actualizar el ejecutable
     subprocess.run(
         ["taskkill", "/F", "/IM", "CodeMie-AI-Hub.exe"],
@@ -39,6 +39,11 @@ def install():
                 os.remove(old_p)
             except Exception:
                 pass
+
+    for leg_dir in ("public",):
+        leg_p = os.path.join(target_dir, leg_dir)
+        if os.path.isdir(leg_p):
+            shutil.rmtree(leg_p, ignore_errors=True)
 
     # 1. Copiar ejecutable compilado CodeMie-AI-Hub y sus dependencias
     compiled_dir = os.path.join(source_dir, "dist", "CodeMie-AI-Hub")
@@ -113,9 +118,9 @@ def install():
         if os.path.exists(s_path):
             shutil.copy2(s_path, d_path)
 
-    # 4. Copiar directorios web y módulos (hub, ui WebView2, public, node_modules)
+    # 4. Copiar directorios web y módulos (hub, ui WebView2, node_modules)
     print("Copiando runtime y módulos...")
-    for dname in ["hub", "ui", "public", "node_modules"]:
+    for dname in ["hub", "ui", "node_modules"]:
         s_dir = os.path.join(source_dir, dname)
         if os.path.exists(s_dir):
             d_dir = os.path.join(target_dir, dname)
@@ -158,7 +163,7 @@ def install():
         key_path = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\CodeMieAIHub"
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key_path) as key:
             winreg.SetValueEx(key, "DisplayName", 0, winreg.REG_SZ, "CodeMie AI Hub")
-            winreg.SetValueEx(key, "DisplayVersion", 0, winreg.REG_SZ, "7.0.0")
+            winreg.SetValueEx(key, "DisplayVersion", 0, winreg.REG_SZ, "8.0.0")
             winreg.SetValueEx(key, "Publisher", 0, winreg.REG_SZ, "CodeMie")
             winreg.SetValueEx(key, "InstallLocation", 0, winreg.REG_SZ, target_dir)
             icon_file = os.path.join(target_dir, "app_icon.ico")
@@ -217,7 +222,7 @@ def install():
     for d_dir in dict.fromkeys(desktop_dirs):
         if os.path.exists(d_dir):
             desk_lnk = os.path.join(d_dir, "CodeMie AI Hub.lnk")
-            create_shortcut(main_exe, desk_lnk, icon_file, "CodeMie AI Hub v7.0.0 — Suite Multi-App")
+            create_shortcut(main_exe, desk_lnk, icon_file, "CodeMie AI Hub v8.0.0 — Suite Multi-App")
             print(f"✓ Acceso directo creado en: {desk_lnk}")
 
     start_menu = os.path.join(
@@ -226,7 +231,7 @@ def install():
     )
     os.makedirs(start_menu, exist_ok=True)
     sm_lnk = os.path.join(start_menu, "CodeMie AI Hub.lnk")
-    create_shortcut(main_exe, sm_lnk, icon_file, "CodeMie AI Hub v7.0.0")
+    create_shortcut(main_exe, sm_lnk, icon_file, "CodeMie AI Hub v8.0.0")
     print(f"✓ Acceso directo creado en Menú Inicio: {sm_lnk}")
 
     # Limpiar accesos directos duplicados/heredados en Startup (se inicia solo vía HKCU Run)
@@ -261,7 +266,7 @@ def install():
     except Exception as e:
         print(f"Aviso registro HKCU Run: {e}")
 
-    print("\n✨ ¡Instalación v7.0.0 completada con éxito!")
+    print("\n✨ ¡Instalación v8.0.0 completada con éxito!")
 
 if __name__ == "__main__":
     install()

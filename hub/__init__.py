@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Paquete modular de CodeMie AI Hub v7.0.0."""
+"""Paquete modular de CodeMie AI Hub v8.0.0."""
 
 import os
 import sys
 
-HUB_VERSION = "7.0.0"
+HUB_VERSION = "8.0.0"
 HUB_REPO = "servixam-max/codemie-ai-hub"
 HUB_RELEASES_URL = f"https://github.com/{HUB_REPO}/releases/latest"
-HUB_USER_AGENT = "CodeMie-AI-Hub/7.0.0"
+HUB_USER_AGENT = "CodeMie-AI-Hub/8.0.0"
 
 if getattr(sys, "frozen", False):
     BASE_DIR = os.path.dirname(os.path.abspath(sys.executable))

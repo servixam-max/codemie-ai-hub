@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Instalador de CodeMie AI Hub v7.0 para Windows
+Instalador de CodeMie AI Hub v8.0 para Windows
 ==============================================================================
-Asistente nativo autocontenido:
+Asistente nativo autocontenido (ES / EN):
 - Comprueba automáticamente WebView2, Node.js, @codemieai/code y sesión SSO.
-- Extrae el paquete compilado v7.0 (CodeMie-AI-Hub.exe, WebView2 UI y scripts)
+- Extrae el paquete compilado v8.0 (CodeMie-AI-Hub.exe, WebView2 UI y scripts)
   desde payload.zip embebido o desde la carpeta local de distribución.
 - Prepara requisitos (Node.js LTS vía winget, @codemieai/code y parches proxy).
 - Configura accesos directos en Escritorio, Menú Inicio e Inicio con Windows.
-- Registra la entrada oficial de desinstalación en Windows (DisplayVersion 7.0.0).
+- Registra la entrada oficial de desinstalación en Windows (DisplayVersion 8.0.0).
 ==============================================================================
 """
 
@@ -45,7 +45,7 @@ if sys.platform == "win32":
         pass
 
 CREATE_NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
-APP_VERSION = "7.0.0"
+APP_VERSION = "8.0.0"
 
 PRESERVED_USER_FILES = {
     "user_apps.json",
@@ -53,6 +53,123 @@ PRESERVED_USER_FILES = {
     "selected_model.json",
     "mcp_servers.json",
     "global_instructions.json",
+}
+
+
+def detect_installer_lang():
+    """Detecta el idioma de Windows (es / en) para iniciar el instalador localizado."""
+    if sys.platform != "win32":
+        return "en"
+    try:
+        import ctypes
+        return "es" if (ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF) == 0x0A else "en"
+    except Exception:
+        return "en"
+
+
+INST_I18N = {
+    "es": {
+        "win_title": f"Instalador · CodeMie AI Hub v{APP_VERSION}",
+        "subtitle": "Instalador guiado para Windows · Prepara Node.js, CodeMie CLI, Parches Proxy y Asistente Inicial",
+        "pre_title": "Comprobación previa del equipo:",
+        "recheck": "Re-comprobar",
+        "checking": "Comprobando...",
+        "info_title": "Componentes incluidos en CodeMie AI Hub v8.0:",
+        "info_1": "• 8 aplicaciones 100% nativas verificadas (OpenCode, Hermes, DeepSeek, Claude, VS Code y CLIs).",
+        "info_2": "• Interfaz Flagship multi-idioma (ES/EN/PT/DE), 3 temas e Inspector de configuración en vivo.",
+        "info_3": "• Gestor unificado de Servidores MCP, Reglas Globales, Skills y Auto-actualización 1 clic.",
+        "dir_title": "Carpeta de instalación",
+        "browse": "Examinar...",
+        "chk_desktop": "Crear acceso directo en el Escritorio",
+        "chk_startmenu": "Crear acceso directo en el Menú Inicio",
+        "chk_startup": "Iniciar automáticamente con Windows (recomendado)",
+        "chk_prereq": "Preparar requisitos automáticamente (Node.js, CodeMie CLI y parches proxy)",
+        "chk_launch": "Abrir CodeMie AI Hub al terminar la instalación",
+        "ready": "Listo para instalar.",
+        "cancel": "Cancelar",
+        "close": "Cerrar",
+        "install": "Instalar ahora",
+        "installing": "Instalando...",
+        "launch_hub": "Iniciar CodeMie AI Hub",
+        "retry": "Reintentar",
+        "done_title": "Instalación completada",
+        "done_msg": f"CodeMie AI Hub v{APP_VERSION} se ha instalado correctamente en:\n\n{{dir}}",
+        "err_title": "Error de instalación",
+        "err_msg": "No se pudo completar la instalación:\n\n{err}",
+        "st_kill": "Cerrando instancias previas de CodeMie AI Hub...",
+        "st_dir": "Preparando carpeta de destino...",
+        "st_extract": f"Extrayendo paquete completo v{APP_VERSION}...",
+        "st_files": "Instalando archivos ({idx}/{total})...",
+        "st_copy": "Copiando ejecutable y módulos locales...",
+        "st_scripts": "Copiando scripts y runtime WebView2...",
+        "st_uninst": "Creando desinstalador y registro de Windows...",
+        "st_shortcuts": "Configurando accesos directos...",
+        "st_node": "Instalando Node.js LTS vía winget (puede tardar 1-2 min)...",
+        "st_cli": "Instalando CodeMie CLI (@codemieai/code)...",
+        "st_patches": "Aplicando parches del proxy local...",
+        "st_done": "Instalación completada.",
+        "st_err": "Error: {err}",
+        "lang_btn": "ES | EN",
+        "pre_wv2_win11": "Incluido en Windows 11",
+        "pre_wv2_pend": "Pendiente",
+        "pre_node_miss": "No instalado (se instalará con winget)",
+        "pre_cli_ok": "Disponible",
+        "pre_cli_miss": "No instalado (se instalará vía npm)",
+        "pre_sso_lbl": "Sesión SSO",
+        "pre_sso_ok": "Credenciales detectadas",
+        "pre_sso_miss": "Se abrirá asistente tras instalar",
+    },
+    "en": {
+        "win_title": f"Setup · CodeMie AI Hub v{APP_VERSION}",
+        "subtitle": "Guided Windows Installer · Prepares Node.js, CodeMie CLI, Proxy Patches & Setup Wizard",
+        "pre_title": "System prerequisite check:",
+        "recheck": "Re-check",
+        "checking": "Checking...",
+        "info_title": "Included in CodeMie AI Hub v8.0:",
+        "info_1": "• 8 verified 100% native apps (OpenCode, Hermes, DeepSeek, Claude, VS Code & CLIs).",
+        "info_2": "• Flagship multi-language UI (ES/EN/PT/DE), 3 themes & live Config Inspector.",
+        "info_3": "• Unified MCP Servers, Global Rules, Skills & 1-click Auto-update engine.",
+        "dir_title": "Installation folder",
+        "browse": "Browse...",
+        "chk_desktop": "Create Desktop shortcut",
+        "chk_startmenu": "Create Start Menu shortcut",
+        "chk_startup": "Start automatically with Windows (recommended)",
+        "chk_prereq": "Automatically prepare prerequisites (Node.js, CodeMie CLI & proxy patches)",
+        "chk_launch": "Launch CodeMie AI Hub when setup finishes",
+        "ready": "Ready to install.",
+        "cancel": "Cancel",
+        "close": "Close",
+        "install": "Install now",
+        "installing": "Installing...",
+        "launch_hub": "Launch CodeMie AI Hub",
+        "retry": "Retry",
+        "done_title": "Installation complete",
+        "done_msg": f"CodeMie AI Hub v{APP_VERSION} was installed successfully in:\n\n{{dir}}",
+        "err_title": "Installation error",
+        "err_msg": "Could not complete installation:\n\n{err}",
+        "st_kill": "Closing running CodeMie AI Hub instances...",
+        "st_dir": "Preparing target folder...",
+        "st_extract": f"Extracting full package v{APP_VERSION}...",
+        "st_files": "Installing files ({idx}/{total})...",
+        "st_copy": "Copying executable and local modules...",
+        "st_scripts": "Copying scripts and WebView2 UI runtime...",
+        "st_uninst": "Creating uninstaller & Windows registry entry...",
+        "st_shortcuts": "Configuring shortcuts...",
+        "st_node": "Installing Node.js LTS via winget (may take 1-2 min)...",
+        "st_cli": "Installing CodeMie CLI (@codemieai/code)...",
+        "st_patches": "Applying local proxy patches...",
+        "st_done": "Installation completed.",
+        "st_err": "Error: {err}",
+        "lang_btn": "EN | ES",
+        "pre_wv2_win11": "Included in Windows 11",
+        "pre_wv2_pend": "Pending",
+        "pre_node_miss": "Not installed (will install via winget)",
+        "pre_cli_ok": "Available",
+        "pre_cli_miss": "Not installed (will install via npm)",
+        "pre_sso_lbl": "SSO Session",
+        "pre_sso_ok": "Credentials detected",
+        "pre_sso_miss": "Wizard will open after setup",
+    },
 }
 
 
@@ -107,15 +224,16 @@ def refresh_process_path_from_registry():
         os.environ["PATH"] = ";".join(clean)
 
 
-def detect_environment_prereqs():
+def detect_environment_prereqs(lang="es"):
     """Comprueba requisitos del sistema destino (WebView2, Node.js, CodeMie CLI y SSO)."""
+    S = INST_I18N.get(lang, INST_I18N["en"])
     refresh_process_path_from_registry()
     home = os.path.expanduser("~")
     appdata = os.environ.get("APPDATA", os.path.join(home, "AppData", "Roaming"))
 
     # 1. Edge WebView2 Runtime
     wv2_ok = False
-    wv2_detail = "Incluido en Windows 11"
+    wv2_detail = S["pre_wv2_win11"]
     if sys.platform == "win32":
         try:
             ver_info = sys.getwindowsversion()
@@ -177,10 +295,10 @@ def detect_environment_prereqs():
     sso_ok = bool(sso_files)
 
     return {
-        "webview2": {"ok": wv2_ok, "label": "Edge WebView2", "detail": wv2_detail if wv2_ok else "Pendiente"},
-        "node": {"ok": node_ok, "label": "Node.js", "detail": node_ver if node_ok else "No instalado (se intentará instalar con winget)"},
-        "codemie_cli": {"ok": cli_ok, "label": "CodeMie CLI", "detail": f"v{cli_ver}" if cli_ver else ("Disponible" if cli_ok else "No instalado (se instalará vía npm)")},
-        "sso": {"ok": sso_ok, "label": "Sesión SSO", "detail": "Credenciales detectadas" if sso_ok else "Se abrirá asistente tras instalar"},
+        "webview2": {"ok": wv2_ok, "label": "Edge WebView2", "detail": wv2_detail if wv2_ok else S["pre_wv2_pend"]},
+        "node": {"ok": node_ok, "label": "Node.js", "detail": node_ver if node_ok else S["pre_node_miss"]},
+        "codemie_cli": {"ok": cli_ok, "label": "CodeMie CLI", "detail": f"v{cli_ver}" if cli_ver else (S["pre_cli_ok"] if cli_ok else S["pre_cli_miss"])},
+        "sso": {"ok": sso_ok, "label": S["pre_sso_lbl"], "detail": S["pre_sso_ok"] if sso_ok else S["pre_sso_miss"]},
         "winget_available": bool(shutil.which("winget")),
     }
 
@@ -276,9 +394,12 @@ def register_uninstall_entry(install_dir, uninstaller_bat, icon_path):
 class CodeMieInstallerApp:
     def __init__(self, root):
         self.root = root
-        self.root.title(f"Instalador · CodeMie AI Hub v{APP_VERSION}")
+        self.lang = detect_installer_lang()
+        self._installing_now = False
+        self._install_finished = False
+        self.root.title(self.t("win_title"))
         self.root.configure(bg=COLORS["bg"])
-        self.setup_geometry(760, 690)
+        self.setup_geometry(760, 700)
 
         for base in (BUNDLE_DIR, SOURCE_DIR):
             icon_path = os.path.join(base, "app_icon.ico")
@@ -334,7 +455,7 @@ class CodeMieInstallerApp:
         header.pack(fill=tk.X, pady=(0, 16))
 
         h_top = tk.Frame(header, bg=COLORS["bg"])
-        h_top.pack(anchor="w")
+        h_top.pack(fill=tk.X)
 
         tk.Label(
             h_top,
@@ -356,13 +477,30 @@ class CodeMieInstallerApp:
             pady=2,
         ).pack(side=tk.LEFT, padx=(10, 0))
 
-        tk.Label(
+        self.btn_lang = tk.Button(
+            h_top,
+            text=self.t("lang_btn"),
+            font=("Consolas", 8.8, "bold"),
+            bg=COLORS["btn_sec_bg"],
+            fg=COLORS["text_main"],
+            activebackground=COLORS["card_border"],
+            activeforeground=COLORS["text_main"],
+            relief=tk.FLAT,
+            cursor="hand2",
+            padx=10,
+            pady=3,
+            command=self.toggle_language,
+        )
+        self.btn_lang.pack(side=tk.RIGHT)
+
+        self.lbl_subtitle = tk.Label(
             header,
-            text="Instalador guiado para Windows · Prepara Node.js, CodeMie CLI, Parches Proxy y Asistente Inicial",
+            text=self.t("subtitle"),
             font=("Segoe UI", 9.5),
             fg=COLORS["text_muted"],
             bg=COLORS["bg"],
-        ).pack(anchor="w", pady=(4, 0))
+        )
+        self.lbl_subtitle.pack(anchor="w", pady=(4, 0))
 
         pre_card = tk.Frame(
             self.main_frame,
@@ -376,16 +514,17 @@ class CodeMieInstallerApp:
 
         pre_hdr = tk.Frame(pre_card, bg=COLORS["card_bg"])
         pre_hdr.pack(fill=tk.X, pady=(0, 6))
-        tk.Label(
+        self.lbl_pre_title = tk.Label(
             pre_hdr,
-            text="Comprobación previa del equipo:",
+            text=self.t("pre_title"),
             font=("Segoe UI", 9.5, "bold"),
             fg=COLORS["text_main"],
             bg=COLORS["card_bg"],
-        ).pack(side=tk.LEFT)
-        tk.Button(
+        )
+        self.lbl_pre_title.pack(side=tk.LEFT)
+        self.btn_recheck = tk.Button(
             pre_hdr,
-            text="Re-comprobar",
+            text=self.t("recheck"),
             font=("Segoe UI", 8.5),
             bg=COLORS["btn_sec_bg"],
             fg=COLORS["text_main"],
@@ -394,7 +533,8 @@ class CodeMieInstallerApp:
             padx=9,
             pady=2,
             command=self.refresh_prereqs_ui,
-        ).pack(side=tk.RIGHT)
+        )
+        self.btn_recheck.pack(side=tk.RIGHT)
 
         for key in ("webview2", "node", "codemie_cli", "sso"):
             row = tk.Frame(pre_card, bg=COLORS["card_bg"])
@@ -403,7 +543,7 @@ class CodeMieInstallerApp:
             lbl_st.pack(side=tk.LEFT)
             lbl_name = tk.Label(row, text=key, font=("Segoe UI", 9, "bold"), fg=COLORS["text_main"], bg=COLORS["card_bg"], width=15, anchor="w")
             lbl_name.pack(side=tk.LEFT)
-            lbl_det = tk.Label(row, text="Comprobando...", font=("Consolas", 8.6), fg=COLORS["text_muted"], bg=COLORS["card_bg"], anchor="w")
+            lbl_det = tk.Label(row, text=self.t("checking"), font=("Consolas", 8.6), fg=COLORS["text_muted"], bg=COLORS["card_bg"], anchor="w")
             lbl_det.pack(side=tk.LEFT, fill=tk.X, expand=True)
             self.prereq_labels[key] = (lbl_st, lbl_name, lbl_det)
 
@@ -417,27 +557,26 @@ class CodeMieInstallerApp:
         )
         info_card.pack(fill=tk.X, pady=(0, 12))
 
-        tk.Label(
+        self.lbl_info_title = tk.Label(
             info_card,
-            text="Componentes incluidos en CodeMie AI Hub v7.0:",
+            text=self.t("info_title"),
             font=("Segoe UI", 9.3, "bold"),
             fg=COLORS["text_main"],
             bg=COLORS["card_bg"],
-        ).pack(anchor="w")
+        )
+        self.lbl_info_title.pack(anchor="w")
 
-        items = [
-            "• 8 aplicaciones 100% nativas verificadas (OpenCode, Hermes, DeepSeek, Claude, VS Code y CLIs).",
-            "• Gestor unificado de Servidores MCP, Instrucciones Globales (CLAUDE.md/AGENTS.md) y Skills.",
-            "• Guía paso a paso en el primer arranque y Auto-actualización verificada en 1 clic.",
-        ]
-        for it in items:
-            tk.Label(
+        self.info_item_labels = []
+        for k in ("info_1", "info_2", "info_3"):
+            lbl = tk.Label(
                 info_card,
-                text=it,
+                text=self.t(k),
                 font=("Segoe UI", 8.8),
                 fg=COLORS["text_muted"],
                 bg=COLORS["card_bg"],
-            ).pack(anchor="w", pady=(3, 0))
+            )
+            lbl.pack(anchor="w", pady=(3, 0))
+            self.info_item_labels.append((k, lbl))
 
         dir_frame = tk.Frame(
             self.main_frame,
@@ -449,13 +588,14 @@ class CodeMieInstallerApp:
         )
         dir_frame.pack(fill=tk.X, pady=(0, 14))
 
-        tk.Label(
+        self.lbl_dir_title = tk.Label(
             dir_frame,
-            text="Carpeta de instalación",
+            text=self.t("dir_title"),
             font=("Segoe UI", 9.5, "bold"),
             fg=COLORS["text_main"],
             bg=COLORS["card_bg"],
-        ).pack(anchor="w")
+        )
+        self.lbl_dir_title.pack(anchor="w")
 
         dir_input_row = tk.Frame(dir_frame, bg=COLORS["card_bg"])
         dir_input_row.pack(fill=tk.X, pady=(7, 0))
@@ -473,9 +613,9 @@ class CodeMieInstallerApp:
         )
         self.txt_dir.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=5, padx=(0, 8))
 
-        btn_browse = tk.Button(
+        self.btn_browse = tk.Button(
             dir_input_row,
-            text="Examinar...",
+            text=self.t("browse"),
             font=("Segoe UI", 9),
             bg=COLORS["btn_sec_bg"],
             fg=COLORS["text_main"],
@@ -487,7 +627,7 @@ class CodeMieInstallerApp:
             pady=4,
             command=self.browse_target_dir,
         )
-        btn_browse.pack(side=tk.RIGHT)
+        self.btn_browse.pack(side=tk.RIGHT)
 
         opts_frame = tk.Frame(self.main_frame, bg=COLORS["bg"])
         opts_frame.pack(fill=tk.X, pady=(0, 14))
@@ -500,18 +640,23 @@ class CodeMieInstallerApp:
             activebackground=COLORS["bg"],
             activeforeground=COLORS["text_main"],
         )
-        tk.Checkbutton(opts_frame, text="Crear acceso directo en el Escritorio", variable=self.chk_desktop_var, **chk_opts).pack(anchor="w", pady=(0, 2))
-        tk.Checkbutton(opts_frame, text="Crear acceso directo en el Menú Inicio", variable=self.chk_start_menu_var, **chk_opts).pack(anchor="w", pady=(0, 2))
-        tk.Checkbutton(opts_frame, text="Iniciar automáticamente con Windows (recomendado)", variable=self.chk_startup_var, **chk_opts).pack(anchor="w", pady=(0, 2))
-        tk.Checkbutton(opts_frame, text="Preparar requisitos automáticamente (Node.js, CodeMie CLI y parches proxy)", variable=self.chk_prep_env_var, **chk_opts).pack(anchor="w", pady=(0, 2))
-        tk.Checkbutton(opts_frame, text="Abrir CodeMie AI Hub al terminar la instalación", variable=self.chk_launch_var, **chk_opts).pack(anchor="w")
+        self.chk_desktop = tk.Checkbutton(opts_frame, text=self.t("chk_desktop"), variable=self.chk_desktop_var, **chk_opts)
+        self.chk_desktop.pack(anchor="w", pady=(0, 2))
+        self.chk_startmenu = tk.Checkbutton(opts_frame, text=self.t("chk_startmenu"), variable=self.chk_start_menu_var, **chk_opts)
+        self.chk_startmenu.pack(anchor="w", pady=(0, 2))
+        self.chk_startup = tk.Checkbutton(opts_frame, text=self.t("chk_startup"), variable=self.chk_startup_var, **chk_opts)
+        self.chk_startup.pack(anchor="w", pady=(0, 2))
+        self.chk_prereq = tk.Checkbutton(opts_frame, text=self.t("chk_prereq"), variable=self.chk_prep_env_var, **chk_opts)
+        self.chk_prereq.pack(anchor="w", pady=(0, 2))
+        self.chk_launch = tk.Checkbutton(opts_frame, text=self.t("chk_launch"), variable=self.chk_launch_var, **chk_opts)
+        self.chk_launch.pack(anchor="w")
 
         self.progress_frame = tk.Frame(self.main_frame, bg=COLORS["bg"])
         self.progress_frame.pack(fill=tk.X, pady=(0, 12))
 
         self.lbl_status = tk.Label(
             self.progress_frame,
-            text="Listo para instalar.",
+            text=self.t("ready"),
             font=("Consolas", 8.8),
             fg=COLORS["text_muted"],
             bg=COLORS["bg"],
@@ -532,7 +677,7 @@ class CodeMieInstallerApp:
 
         self.btn_cancel = tk.Button(
             bottom_row,
-            text="Cancelar",
+            text=self.t("cancel"),
             font=("Segoe UI", 9),
             bg=COLORS["btn_sec_bg"],
             fg=COLORS["text_muted"],
@@ -546,7 +691,7 @@ class CodeMieInstallerApp:
 
         self.btn_install = tk.Button(
             bottom_row,
-            text="Instalar ahora",
+            text=self.t("install"),
             font=("Segoe UI", 10, "bold"),
             bg=COLORS["btn_primary_bg"],
             fg=COLORS["btn_primary_fg"],
@@ -560,9 +705,44 @@ class CodeMieInstallerApp:
         )
         self.btn_install.pack(side=tk.RIGHT)
 
+    def t(self, key, **kw):
+        table = INST_I18N.get(self.lang, INST_I18N["en"])
+        txt = table.get(key) or INST_I18N["en"].get(key, key)
+        return txt.format(**kw) if kw else txt
+
+    def toggle_language(self):
+        self.lang = "en" if self.lang == "es" else "es"
+        self.apply_language_ui()
+        self.refresh_prereqs_ui()
+
+    def apply_language_ui(self):
+        self.root.title(self.t("win_title"))
+        self.btn_lang.config(text=self.t("lang_btn"))
+        self.lbl_subtitle.config(text=self.t("subtitle"))
+        self.lbl_pre_title.config(text=self.t("pre_title"))
+        self.btn_recheck.config(text=self.t("recheck"))
+        self.lbl_info_title.config(text=self.t("info_title"))
+        for k, lbl in self.info_item_labels:
+            lbl.config(text=self.t(k))
+        self.lbl_dir_title.config(text=self.t("dir_title"))
+        self.btn_browse.config(text=self.t("browse"))
+        self.chk_desktop.config(text=self.t("chk_desktop"))
+        self.chk_startmenu.config(text=self.t("chk_startmenu"))
+        self.chk_startup.config(text=self.t("chk_startup"))
+        self.chk_prereq.config(text=self.t("chk_prereq"))
+        self.chk_launch.config(text=self.t("chk_launch"))
+        if not self._installing_now and not self._install_finished:
+            self.lbl_status.config(text=self.t("ready"))
+            self.btn_cancel.config(text=self.t("cancel"))
+            self.btn_install.config(text=self.t("install"))
+        elif self._install_finished:
+            self.btn_cancel.config(text=self.t("close"))
+            self.btn_install.config(text=self.t("launch_hub"))
+
     def refresh_prereqs_ui(self):
+        lang_snap = self.lang
         def _chk():
-            res = detect_environment_prereqs()
+            res = detect_environment_prereqs(lang=lang_snap)
             def _apply():
                 for k, (lbl_st, lbl_name, lbl_det) in self.prereq_labels.items():
                     item = res.get(k, {})
@@ -585,7 +765,8 @@ class CodeMieInstallerApp:
         self.root.after(0, _update)
 
     def start_installation(self):
-        self.btn_install.config(state=tk.DISABLED, text="Instalando...")
+        self._installing_now = True
+        self.btn_install.config(state=tk.DISABLED, text=self.t("installing"))
         self.btn_cancel.config(state=tk.DISABLED)
         self.txt_dir.config(state=tk.DISABLED)
         threading.Thread(target=self._installation_worker, daemon=True).start()
@@ -600,7 +781,7 @@ class CodeMieInstallerApp:
     def _installation_worker(self):
         target_dir = os.path.normpath(self.target_dir_var.get())
         try:
-            self.update_status("Cerrando instancias previas de CodeMie AI Hub...", 5)
+            self.update_status(self.t("st_kill"), 5)
             subprocess.run(
                 ["taskkill", "/F", "/IM", "CodeMie-AI-Hub.exe"],
                 stdout=subprocess.DEVNULL,
@@ -619,12 +800,15 @@ class CodeMieInstallerApp:
                 except OSError:
                     pass
 
-            self.update_status("Preparando carpeta de destino...", 10)
+            self.update_status(self.t("st_dir"), 10)
             os.makedirs(target_dir, exist_ok=True)
+            stale_pub = os.path.join(target_dir, "public")
+            if os.path.isdir(stale_pub):
+                shutil.rmtree(stale_pub, ignore_errors=True)
 
             payload_zip = self._find_payload_zip()
             if payload_zip:
-                self.update_status(f"Extrayendo paquete completo v{APP_VERSION}...", 15)
+                self.update_status(self.t("st_extract"), 15)
                 with zipfile.ZipFile(payload_zip, "r") as zf:
                     members = zf.infolist()
                     total = max(1, len(members))
@@ -643,9 +827,9 @@ class CodeMieInstallerApp:
                         zf.extract(member, target_dir)
                         if idx % 25 == 0 or idx == total:
                             pct = 15 + int((idx / total) * 62)
-                            self.update_status(f"Instalando archivos ({idx}/{total})...", pct)
+                            self.update_status(self.t("st_files", idx=idx, total=total), pct)
             else:
-                self.update_status("Copiando ejecutable y módulos locales...", 25)
+                self.update_status(self.t("st_copy"), 25)
                 compiled_dir = os.path.join(SOURCE_DIR, "dist", "CodeMie-AI-Hub")
                 if os.path.exists(compiled_dir):
                     for item in os.listdir(compiled_dir):
@@ -672,7 +856,7 @@ class CodeMieInstallerApp:
                                 continue
                             shutil.copy2(s_item, d_item)
 
-                self.update_status("Copiando scripts y runtime WebView2...", 55)
+                self.update_status(self.t("st_scripts"), 55)
                 files_to_copy = [
                     "app_icon.ico", "launcher_gui.py", "launcher_gui.pyw",
                     "Launcher.vbs", "Launcher.bat",
@@ -698,7 +882,7 @@ class CodeMieInstallerApp:
                     if os.path.exists(sp):
                         shutil.copy2(sp, dp)
 
-                for dname in ("hub", "ui", "public", "node_modules"):
+                for dname in ("hub", "ui", "node_modules"):
                     sd = os.path.join(SOURCE_DIR, dname)
                     if os.path.exists(sd):
                         shutil.copytree(sd, os.path.join(target_dir, dname), dirs_exist_ok=True)
@@ -708,12 +892,12 @@ class CodeMieInstallerApp:
                 main_exe = os.path.join(target_dir, "Launcher.vbs")
             icon_file = os.path.join(target_dir, "app_icon.ico")
 
-            self.update_status("Creando desinstalador y registro de Windows...", 82)
+            self.update_status(self.t("st_uninst"), 82)
             uninstaller_bat = os.path.join(target_dir, "Desinstalar-CodeMie-AI-Hub.bat")
             self.create_uninstaller(target_dir, uninstaller_bat)
             register_uninstall_entry(target_dir, uninstaller_bat, icon_file)
 
-            self.update_status("Configurando accesos directos...", 92)
+            self.update_status(self.t("st_shortcuts"), 92)
             if self.chk_desktop_var.get():
                 home_dir = os.environ.get("USERPROFILE", "")
                 desktop_dirs = [os.path.join(home_dir, "Desktop")]
@@ -766,9 +950,9 @@ class CodeMieInstallerApp:
                     pass
 
             if self.chk_prep_env_var.get():
-                pre = detect_environment_prereqs()
+                pre = detect_environment_prereqs(lang=self.lang)
                 if not pre["node"]["ok"] and pre.get("winget_available"):
-                    self.update_status("Instalando Node.js LTS vía winget (puede tardar 1-2 min)...", 94)
+                    self.update_status(self.t("st_node"), 94)
                     try:
                         subprocess.run(
                             ["winget", "install", "-e", "--id", "OpenJS.NodeJS.LTS", "--silent", "--accept-source-agreements", "--accept-package-agreements"],
@@ -778,10 +962,10 @@ class CodeMieInstallerApp:
                     except Exception:
                         pass
 
-                pre = detect_environment_prereqs()
+                pre = detect_environment_prereqs(lang=self.lang)
                 npm_cmd = shutil.which("npm")
                 if not pre["codemie_cli"]["ok"] and npm_cmd:
-                    self.update_status("Instalando CodeMie CLI (@codemieai/code)...", 96)
+                    self.update_status(self.t("st_cli"), 96)
                     try:
                         subprocess.run(
                             f'"{npm_cmd}" install -g @codemieai/code@latest',
@@ -793,7 +977,7 @@ class CodeMieInstallerApp:
 
                 node_cmd = shutil.which("node")
                 if node_cmd:
-                    self.update_status("Aplicando parches del proxy local...", 98)
+                    self.update_status(self.t("st_patches"), 98)
                     for pscript in ("patch_proxy_stability.mjs", "patch_claude_proxy.mjs"):
                         sp = os.path.join(target_dir, pscript)
                         if os.path.exists(sp):
@@ -802,38 +986,41 @@ class CodeMieInstallerApp:
                             except Exception:
                                 pass
 
-            final_pre = detect_environment_prereqs()
+            final_pre = detect_environment_prereqs(lang=self.lang)
             needs_onboarding = not (
                 final_pre["node"]["ok"] and final_pre["codemie_cli"]["ok"] and final_pre["sso"]["ok"]
             )
             launch_args = ["--onboarding"] if needs_onboarding else []
 
-            self.update_status("Instalación completada.", 100)
+            self.update_status(self.t("st_done"), 100)
             time.sleep(0.4)
 
             def _on_success():
+                self._installing_now = False
+                self._install_finished = True
                 self.refresh_prereqs_ui()
                 self.btn_install.config(
                     state=tk.NORMAL,
-                    text="Iniciar CodeMie AI Hub",
+                    text=self.t("launch_hub"),
                     command=lambda: self.launch_and_close(main_exe, launch_args),
                 )
-                self.btn_cancel.config(state=tk.NORMAL, text="Cerrar")
+                self.btn_cancel.config(state=tk.NORMAL, text=self.t("close"))
                 if self.chk_launch_var.get():
                     self.launch_and_close(main_exe, launch_args)
                 else:
                     messagebox.showinfo(
-                        "Instalación completada",
-                        f"CodeMie AI Hub v{APP_VERSION} se ha instalado correctamente en:\n\n{target_dir}",
+                        self.t("done_title"),
+                        self.t("done_msg", dir=target_dir),
                     )
 
             self.root.after(0, _on_success)
 
         except Exception as e:
             def _on_error():
-                self.update_status(f"Error: {e}", 0)
-                messagebox.showerror("Error de instalación", f"No se pudo completar la instalación:\n\n{e}")
-                self.btn_install.config(state=tk.NORMAL, text="Reintentar")
+                self._installing_now = False
+                self.update_status(self.t("st_err", err=e), 0)
+                messagebox.showerror(self.t("err_title"), self.t("err_msg", err=e))
+                self.btn_install.config(state=tk.NORMAL, text=self.t("retry"))
                 self.btn_cancel.config(state=tk.NORMAL)
             self.root.after(0, _on_error)
 

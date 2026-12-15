@@ -92,6 +92,7 @@ BUILTIN_APP_CATALOG = [
         "desc": "Editor de código inteligente con app Electron y CLI sincronizados.",
         "sync_mode": "script",
         "sync_script": "sync_opencode_configs.mjs",
+        "install": {"kind": "feed_exe", "feed": "https://opencode.ai/update/api/latest/desktop/opencode/latest.yml", "base": "https://opencode.ai/update/api/latest/desktop/opencode/", "source": "opencode.ai"},
         "sync_bat": "Sincronizar-OpenCode.bat",
         "open_bat": "Abrir-OpenCode.bat",
         "desktop_exe": os.path.expandvars(r"%LOCALAPPDATA%\Programs\@opencode-aidesktop\OpenCode.exe"),
@@ -109,6 +110,7 @@ BUILTIN_APP_CATALOG = [
         "desc": "Agente autónomo multi-paso con Keep-Alive 120s y pool saneado.",
         "sync_mode": "script",
         "sync_script": "sync_hermes_configs.mjs",
+        "install": {"kind": "web", "url": "https://github.com/NousResearch/hermes-agent/releases/latest", "source": "GitHub (NousResearch)"},
         "sync_bat": "Sincronizar-Hermes.bat",
         "open_bat": "Abrir-Hermes.bat",
         "desktop_exe": os.path.expandvars(r"%LOCALAPPDATA%\hermes\hermes-agent\apps\desktop\release\win-unpacked\Hermes.exe"),
@@ -126,6 +128,7 @@ BUILTIN_APP_CATALOG = [
         "desc": "Agente autónomo DeepSeek Harness conectado al gateway local.",
         "sync_mode": "script",
         "sync_script": "sync_deepseek_harness_configs.mjs",
+        "install": {"kind": "feed_exe", "feed": "https://download.deepseek.com/dsh-desk/feeds/win-x64/stable.yml", "base": "https://download.deepseek.com/dsh-desk/feeds/win-x64/", "source": "download.deepseek.com"},
         "sync_bat": "Sincronizar-DeepSeekHarness.bat",
         "open_bat": "Abrir-DeepSeekHarness.bat",
         "desktop_exe": os.path.expandvars(r"%LOCALAPPDATA%\Programs\DeepSeek Harness\DeepSeek Harness.exe"),
@@ -143,6 +146,7 @@ BUILTIN_APP_CATALOG = [
         "desc": "App oficial de Windows enrutada al proxy CodeMie en 127.0.0.1:4001.",
         "sync_mode": "script",
         "sync_script": "sync_claude_configs.mjs",
+        "install": {"kind": "winget", "id": "Anthropic.Claude", "fallback_url": "https://claude.ai/download", "source": "winget"},
         "sync_bat": "Sincronizar-ClaudeDesktop.bat",
         "open_bat": "Abrir-ClaudeDesktop.bat",
         "desktop_uri": "shell:AppsFolder\\Claude_pzs8sxrjxfjjc!Claude",
@@ -160,6 +164,7 @@ BUILTIN_APP_CATALOG = [
         "desc": "Integración Copilot Chat & BYOK con modelos corporativos CodeMie.",
         "sync_mode": "script",
         "sync_script": "sync_vscode_configs.mjs",
+        "install": {"kind": "vscode", "api": "https://update.code.visualstudio.com/api/update/win32-x64-user/stable/latest", "source": "code.visualstudio.com"},
         "sync_bat": "Sincronizar-VSCode.bat",
         "open_bat": "Abrir-VSCode.bat",
         "desktop_exe": next(
@@ -183,6 +188,7 @@ BUILTIN_APP_CATALOG = [
         "desc": "Agente oficial Claude Code en terminal conectado vía ~/.claude/.env.",
         "sync_mode": "script",
         "sync_script": "sync_claudecode_configs.mjs",
+        "install": {"kind": "npm", "pkg": "@anthropic-ai/claude-code", "source": "npm"},
         "cli_cmd": "claude",
         "process_names": [],
         "can_restart": False,
@@ -196,6 +202,7 @@ BUILTIN_APP_CATALOG = [
         "desc": "CLI de OpenAI Codex configurado mediante ~/.codex/config.toml.",
         "sync_mode": "script",
         "sync_script": "sync_codex_configs.mjs",
+        "install": {"kind": "npm", "pkg": "@openai/codex", "source": "npm"},
         "cli_cmd": "codex",
         "process_names": [],
         "can_restart": False,
@@ -209,6 +216,7 @@ BUILTIN_APP_CATALOG = [
         "desc": "Programación en pareja en terminal mediante ~/.aider.conf.yml.",
         "sync_mode": "script",
         "sync_script": "sync_aider_configs.mjs",
+        "install": {"kind": "python_tool", "pkg": "aider-chat", "source": "PyPI"},
         "cli_cmd": "aider",
         "process_names": ["aider.exe"],
         "can_restart": False,
@@ -393,7 +401,28 @@ def is_app_installed(app):
         if os.path.exists(os.path.expandvars(r"%LOCALAPPDATA%\Claude-3p")) or os.path.exists(os.path.expandvars(r"%APPDATA%\Claude")):
             return True
     if "desktop_uri" in app:
-        return True
+        return _msix_package_installed("Claude_") if aid == "claude" else True
+    return False
+
+
+def _msix_package_installed(prefix):
+    """Comprueba en el Registro de Windows si existe un paquete MSIX/Store con ese prefijo."""
+    if sys.platform != "win32":
+        return False
+    try:
+        import winreg
+        reg_path = r"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages"
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, reg_path, 0, winreg.KEY_READ) as k:
+            idx = 0
+            while True:
+                try:
+                    if winreg.EnumKey(k, idx).startswith(prefix):
+                        return True
+                    idx += 1
+                except OSError:
+                    break
+    except Exception:
+        pass
     return False
 
 

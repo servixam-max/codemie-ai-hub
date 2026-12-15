@@ -168,6 +168,84 @@ def restore_backup(backup_path):
         return False, str(e)
 
 
+_SECRET_LINE = re.compile(
+    r"""(?ix)
+    (["']?[\w.\-]*(?:api[_-]?key|token|secret|password|passwd|authorization|bearer|credential)[\w.\-]*["']?\s*[:=]\s*)
+    (["']?)([^"'\r\n,}\]#]+)(["']?)
+    """
+)
+_HIDDEN_FILES = {"auth.json"}
+_SAFE_SECRET_VALUES = {"codemie-proxy", "true", "false", "null", "none", ""}
+MAX_PREVIEW_BYTES = 16 * 1024
+
+
+def redact_secrets(text):
+    """Enmascara valores de claves sensibles (api_key, token, secret...) salvo el placeholder local."""
+    def _sub(m):
+        val = m.group(3).strip()
+        if val.lower() in _SAFE_SECRET_VALUES:
+            return m.group(0)
+        return f"{m.group(1)}{m.group(2)}••••••••{m.group(4)}"
+
+    return _SECRET_LINE.sub(_sub, text)
+
+
+def inspect_app_files(app, base_dir):
+    """Devuelve los archivos de configuración reales de una app con vista previa segura."""
+    backups = list_backups(limit=200)
+    out = []
+    for path in _app_primary_config_files(app, base_dir):
+        info = {
+            "path": path,
+            "name": os.path.basename(path),
+            "exists": os.path.isfile(path),
+            "size_bytes": 0,
+            "modified_at": "",
+            "content": "",
+            "truncated": False,
+            "hidden": False,
+            "latest_backup": "",
+        }
+        if info["exists"]:
+            try:
+                st = os.stat(path)
+                info["size_bytes"] = st.st_size
+                info["modified_at"] = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(st.st_mtime))
+                if os.path.basename(path).lower() in _HIDDEN_FILES:
+                    info["hidden"] = True
+                else:
+                    with open(path, "r", encoding="utf-8", errors="replace") as f:
+                        raw = f.read(MAX_PREVIEW_BYTES + 1)
+                    info["truncated"] = len(raw) > MAX_PREVIEW_BYTES
+                    info["content"] = redact_secrets(raw[:MAX_PREVIEW_BYTES])
+            except Exception as e:
+                info["content"] = f"<error: {e}>"
+        norm = os.path.normcase(os.path.abspath(path))
+        for b in backups:  # ya ordenados por fecha descendente
+            if os.path.normcase(os.path.abspath(b.get("original_path", ""))) == norm:
+                info["latest_backup"] = b["created_at"]
+                break
+        out.append(info)
+    return out
+
+
+def restore_latest_app_backup(app, base_dir):
+    """Restaura la copia más reciente de cada archivo de configuración de la app."""
+    backups = list_backups(limit=400)
+    restored, errors = [], []
+    for path in _app_primary_config_files(app, base_dir):
+        norm = os.path.normcase(os.path.abspath(path))
+        hit = next(
+            (b for b in backups if os.path.normcase(os.path.abspath(b.get("original_path", ""))) == norm),
+            None,
+        )
+        if not hit:
+            continue
+        ok, msg = restore_backup(hit["backup_path"])
+        (restored if ok else errors).append(os.path.basename(path) if ok else msg)
+    return restored, errors
+
+
 def sync_app_now(app, model_id, base_dir, registry, log_cb):
     """Sincroniza una aplicación nativa (script .mjs directo sin consola) con backup previo."""
     backup_app_configs(app, base_dir=base_dir)

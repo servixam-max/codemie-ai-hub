@@ -12,6 +12,7 @@ hiddenimports = [
     'hub.mcp_manager',
     'hub.agents_sync',
     'hub.backend',
+    'hub.i18n_backend',
     'pystray._win32',
     'PIL.Image',
     'PIL.ImageDraw',
