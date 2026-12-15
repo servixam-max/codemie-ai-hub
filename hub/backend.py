@@ -13,6 +13,7 @@ import threading
 import subprocess
 import webbrowser
 import urllib.error
+import concurrent.futures
 from pathlib import Path
 
 import webview
@@ -56,6 +57,7 @@ from hub.registry import (
 from hub.sync_engine import (
     inspect_app_files,
     list_backups,
+    redact_secrets,
     restore_backup,
     restore_latest_app_backup,
     sync_app_now,
@@ -92,7 +94,10 @@ class HubBackend:
         self._density = prefs["density"]
         self._close_to_tray = prefs["close_to_tray"]
         self._model_latencies = {}
+        self._model_benchmarks = {}
+        self._benchmark_running = False
         self._latency_history = []
+        self._resilience_cfg = self._load_resilience_config()
         self._started_hidden = False
         self._is_maximized = False
         self._restore_bounds = None
@@ -229,6 +234,59 @@ class HubBackend:
                 )
         except Exception:
             pass
+
+    def _resilience_path(self):
+        return os.path.join(os.path.expanduser("~"), ".codemie", "hub-resilience.json")
+
+    def _default_resilience_config(self):
+        return {
+            "sanitize_reasoning_on_error": True,
+            "failover_enabled": True,
+            "fallback_chain": ["claude-sonnet-5-5", "gemini-3.8-flash", "gpt-6-luna"],
+        }
+
+    def _load_resilience_config(self):
+        cfg = self._default_resilience_config()
+        p = self._resilience_path()
+        try:
+            if os.path.exists(p):
+                with open(p, "r", encoding="utf-8") as f:
+                    raw = json.load(f)
+                if isinstance(raw, dict):
+                    cfg["sanitize_reasoning_on_error"] = bool(raw.get("sanitize_reasoning_on_error", True))
+                    cfg["failover_enabled"] = bool(raw.get("failover_enabled", True))
+                    chain = []
+                    for item in raw.get("fallback_chain") or []:
+                        m = str(item or "").strip()
+                        if m and m not in chain:
+                            chain.append(m)
+                    if chain:
+                        cfg["fallback_chain"] = chain[:4]
+            else:
+                self._save_resilience_config(cfg)
+        except Exception:
+            pass
+        return cfg
+
+    def _save_resilience_config(self, cfg):
+        p = self._resilience_path()
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, "w", encoding="utf-8") as f:
+            json.dump(cfg, f, indent=2, ensure_ascii=False)
+
+    def _is_resilience_patch_installed(self):
+        roaming = os.environ.get("APPDATA", os.path.expanduser(r"~\AppData\Roaming"))
+        p = os.path.join(
+            roaming, "npm", "node_modules", "@codemieai", "code", "dist",
+            "providers", "plugins", "sso", "proxy", "plugins", "request-sanitizer.plugin.js",
+        )
+        if not os.path.exists(p):
+            return False
+        try:
+            with open(p, "r", encoding="utf-8", errors="replace") as f:
+                return "CodeMie Hub Resilience Patch" in f.read()
+        except Exception:
+            return False
 
     def _load_saved_model(self):
         state_file = os.path.join(BASE_DIR, "selected_model.json")
@@ -380,6 +438,12 @@ class HubBackend:
                 "window_maximized": bool(self._is_maximized),
                 "latency_history": list(self._latency_history),
                 "model_latencies": dict(self._model_latencies),
+                "model_benchmarks": dict(self._model_benchmarks),
+                "benchmark_running": bool(self._benchmark_running),
+                "resilience": {
+                    **self._resilience_cfg,
+                    "patch_installed": self._is_resilience_patch_installed(),
+                },
                 "tour_completed": bool(self._tour_completed),
                 "global_hotkey": self._global_hotkey,
                 "hotkey_active": bool(self._hotkey_active),
@@ -488,6 +552,51 @@ class HubBackend:
         set_dwm_corner_preference(hwnd, rounded=True)
         return True
 
+    def win_snap(self, side):
+        """Acopla la ventana en el área útil del monitor sin tapar la barra de tareas."""
+        hwnd = self._find_window_hwnd()
+        if not hwnd:
+            return {"ok": False, "maximized": self._is_maximized}
+        s = str(side or "").strip().lower()
+        if s == "max":
+            if not self._is_maximized:
+                return self.win_toggle_maximize()
+            return {"ok": True, "maximized": True}
+        if s == "restore":
+            if self._is_maximized:
+                return self.win_toggle_maximize()
+            return {"ok": True, "maximized": False}
+
+        if not self._is_maximized:
+            cur = get_window_rect_and_scale(hwnd)
+            if cur["w"] > 200 and cur["h"] > 200:
+                self._restore_bounds = cur
+
+        wx, wy, ww, wh = get_monitor_work_area(hwnd)
+        cur = get_window_rect_and_scale(hwnd)
+        scale = float(cur.get("scale") or 1.0)
+        if s == "left":
+            nx, ny, nw, nh = wx, wy, max(540, ww // 2), wh
+        elif s == "right":
+            half = ww // 2
+            nx, ny, nw, nh = wx + half, wy, max(540, ww - half), wh
+        elif s == "top":
+            nx, ny, nw, nh = wx, wy, ww, max(420, wh // 2)
+        elif s == "bottom":
+            half_h = wh // 2
+            nx, ny, nw, nh = wx, wy + half_h, ww, max(420, wh - half_h)
+        elif s == "center":
+            cw = min(ww, int(1300 * scale))
+            ch = min(wh, int(860 * scale))
+            nx, ny, nw, nh = wx + (ww - cw) // 2, wy + (wh - ch) // 2, cw, ch
+        else:
+            return {"ok": False, "maximized": self._is_maximized}
+
+        set_window_rect_phys(hwnd, nx, ny, nw, nh)
+        self._is_maximized = False
+        set_dwm_corner_preference(hwnd, rounded=True)
+        return {"ok": True, "maximized": False}
+
     def set_language(self, lang):
         self._lang = normalize_lang(lang, self._lang)
         self._save_prefs()
@@ -579,6 +688,87 @@ class HubBackend:
 
         threading.Thread(target=_worker, daemon=True).start()
         return True
+
+    def benchmark_models(self, model_ids=None):
+        """Mide latencia y disponibilidad real en paralelo de los modelos favoritos."""
+        targets = []
+        if isinstance(model_ids, (list, tuple)) and model_ids:
+            raw_list = model_ids
+        else:
+            raw_list = [self._current_model] + list(self._pinned_models)
+        for mid in raw_list:
+            m = str(mid or "").strip()
+            if m and m not in targets:
+                targets.append(m)
+        targets = targets[:6]
+        if not targets:
+            return False
+
+        with self._lock:
+            if self._benchmark_running:
+                return False
+            self._benchmark_running = True
+            for m in targets:
+                self._model_benchmarks[m] = {"model": m, "status": "testing", "latency_ms": 0, "ok": False, "error": ""}
+
+        def _worker():
+            ts = time.strftime("%H:%M:%S")
+            self._append_log(f"▶ Midiendo velocidad real de {len(targets)} modelos favoritos...", "cmd")
+            try:
+                def _run_one(mid):
+                    res = test_model_live(mid)
+                    ms = int(res.get("latency_ms") or 0)
+                    if res.get("ok"):
+                        st = "fast" if ms <= 1500 else ("ok" if ms <= 4000 else "slow")
+                        entry = {"model": mid, "ok": True, "status": st, "latency_ms": ms, "error": "", "checked_at": ts}
+                    else:
+                        entry = {"model": mid, "ok": False, "status": "error", "latency_ms": 0, "error": str(res.get("error") or "Error")[:120], "checked_at": ts}
+                    with self._lock:
+                        self._model_benchmarks[mid] = entry
+                        if res.get("ok"):
+                            self._model_latencies[mid] = ms
+                    return entry
+
+                with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+                    results = list(pool.map(_run_one, targets))
+                ok_cnt = sum(1 for r in results if r.get("ok"))
+                self._append_log(f"✓ Benchmark completado ({ok_cnt}/{len(results)} OK).", "success" if ok_cnt else "error")
+            finally:
+                with self._lock:
+                    self._benchmark_running = False
+                self._refresh_tray_menu()
+
+        threading.Thread(target=_worker, daemon=True).start()
+        return True
+
+    def get_resilience_config(self):
+        return {**self._resilience_cfg, "patch_installed": self._is_resilience_patch_installed()}
+
+    def set_resilience_config(self, cfg):
+        if not isinstance(cfg, dict):
+            return {"ok": False, "error": "Invalid config"}
+        chain = []
+        for item in cfg.get("fallback_chain") or []:
+            m = str(item or "").strip()
+            if m and m not in chain:
+                chain.append(m)
+        if not chain:
+            chain = list(self._default_resilience_config()["fallback_chain"])
+        updated = {
+            "sanitize_reasoning_on_error": bool(cfg.get("sanitize_reasoning_on_error", True)),
+            "failover_enabled": bool(cfg.get("failover_enabled", True)),
+            "fallback_chain": chain[:4],
+        }
+        try:
+            self._save_resilience_config(updated)
+            self._resilience_cfg = updated
+            self._append_log(
+                f"✓ Resiliencia Proxy guardada (Sanitizar={updated['sanitize_reasoning_on_error']}, Failover={updated['failover_enabled']} -> {', '.join(updated['fallback_chain'])})",
+                "success",
+            )
+            return {"ok": True, "resilience": {**updated, "patch_installed": self._is_resilience_patch_installed()}}
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
 
     # ---------------- INSPECTOR DE CONFIGURACIÓN EN VIVO ----------------
     def inspect_app_config(self, app_id):
@@ -1045,17 +1235,54 @@ class HubBackend:
             self._append_log(f"⚠ No se pudo registrar {self._global_hotkey.upper()} (quizá lo usa otra app).", "error")
         return {"ok": True, "global_hotkey": self._global_hotkey, "hotkey_active": self._hotkey_active}
 
-    # ---------------- PORTABILIDAD: EXPORTAR / IMPORTAR ----------------
-    def build_export_payload(self, include_mcp_env=False):
+    # ---------------- PORTABILIDAD: TEAM BLUEPRINTS (EXPORTAR / IMPORTAR) ----------------
+    def _sanitize_blueprint_str(self, val):
+        if not isinstance(val, str):
+            return val
+        home = os.path.expanduser("~")
+        if home and val:
+            val = val.replace(home, "%USERPROFILE%").replace(home.replace("\\", "/"), "%USERPROFILE%")
+        return redact_secrets(val)
+
+    def _collect_shared_skills_for_blueprint(self):
+        out = []
+        shared_root = os.path.join(os.path.expanduser("~"), ".agents", "skills")
+        if not os.path.isdir(shared_root):
+            return out
+        try:
+            for entry in sorted(os.listdir(shared_root))[:20]:
+                sdir = os.path.join(shared_root, entry)
+                sfile = os.path.join(sdir, "SKILL.md")
+                if os.path.isdir(sdir) and os.path.isfile(sfile):
+                    try:
+                        with open(sfile, "r", encoding="utf-8", errors="replace") as f:
+                            raw = f.read(32768)
+                        out.append({
+                            "id": entry,
+                            "name": entry,
+                            "content": self._sanitize_blueprint_str(raw),
+                        })
+                    except Exception:
+                        pass
+        except Exception:
+            pass
+        return out
+
+    def build_export_payload(self, include_mcp_env=False, blueprint_name=""):
         reg_data = self._registry.export_state()
         mcp_list = self._mcp.get_servers()
         if not include_mcp_env:
             for s in mcp_list:
                 s["env"] = {k: "" for k in (s.get("env") or {}).keys()}
                 s["headers"] = {k: "" for k in (s.get("headers") or {}).keys()}
+                if s.get("command"):
+                    s["command"] = self._sanitize_blueprint_str(s["command"])
+                if isinstance(s.get("args"), list):
+                    s["args"] = [self._sanitize_blueprint_str(a) for a in s["args"]]
         return {
             "schema": "codemie-ai-hub-config",
             "version": HUB_VERSION,
+            "blueprint_name": str(blueprint_name or f"CodeMie Team Blueprint v{HUB_VERSION}").strip(),
             "exported_at": time.strftime("%Y-%m-%d %H:%M:%S"),
             "prefs": {
                 "theme": self._theme,
@@ -1064,20 +1291,23 @@ class HubBackend:
                 "pinned_models": list(self._pinned_models),
                 "current_model": self._current_model,
             },
+            "resilience": dict(self._resilience_cfg),
+            "global_instructions": self._sanitize_blueprint_str(self._instructions.get_text()),
+            "shared_skills": self._collect_shared_skills_for_blueprint(),
             "registry": reg_data,
             "mcp_servers": mcp_list,
         }
 
-    def export_hub_config(self, include_mcp_env=False):
+    def export_hub_config(self, include_mcp_env=False, blueprint_name=""):
         try:
-            payload = self.build_export_payload(include_mcp_env=bool(include_mcp_env))
+            payload = self.build_export_payload(include_mcp_env=bool(include_mcp_env), blueprint_name=blueprint_name)
             json_text = json.dumps(payload, indent=2, ensure_ascii=False)
             saved_path = ""
             if self._window is not None:
                 save_dlg = getattr(getattr(webview, "FileDialog", None), "SAVE", getattr(webview, "SAVE_DIALOG", 30))
                 res = self._window.create_file_dialog(
                     save_dlg,
-                    save_filename=f"codemie-hub-config-v{HUB_VERSION}.json",
+                    save_filename=f"codemie-team-blueprint-v{HUB_VERSION}.json",
                     file_types=("JSON (*.json)", "Todos (*.*)"),
                 )
                 if res:
@@ -1087,13 +1317,61 @@ class HubBackend:
             if saved_path:
                 with open(saved_path, "w", encoding="utf-8") as f:
                     f.write(json_text)
-                self._append_log(f"✓ Configuración exportada a: {saved_path}", "success")
+                self._append_log(f"✓ Team Blueprint exportado a: {saved_path}", "success")
             return {"ok": True, "path": saved_path, "json_text": json_text}
         except Exception as e:
-            self._append_log(f"Error exportando configuración: {e}", "error")
+            self._append_log(f"Error exportando Team Blueprint: {e}", "error")
             return {"ok": False, "error": str(e)}
 
-    def import_hub_config(self, raw_json=None):
+    def preview_hub_config(self, raw_json=None):
+        """Valida un Team Blueprint (.json) y devuelve su resumen antes de importarlo."""
+        try:
+            text = str(raw_json or "").strip()
+            src_name = ""
+            if not text:
+                if self._window is None:
+                    return {"ok": False, "error": "No se proporcionó JSON."}
+                open_dlg = getattr(getattr(webview, "FileDialog", None), "OPEN", getattr(webview, "OPEN_DIALOG", 10))
+                res = self._window.create_file_dialog(
+                    open_dlg,
+                    allow_multiple=False,
+                    file_types=("JSON (*.json)", "Todos (*.*)"),
+                )
+                if not res:
+                    return {"ok": False, "cancelled": True}
+                src_path = res[0] if isinstance(res, (list, tuple)) else str(res)
+                src_name = os.path.basename(src_path)
+                with open(src_path, "r", encoding="utf-8") as f:
+                    text = f.read()
+
+            data = json.loads(text)
+            if not isinstance(data, dict) or data.get("schema") != "codemie-ai-hub-config":
+                return {"ok": False, "error": "Archivo no reconocido (falta schema 'codemie-ai-hub-config')."}
+
+            prefs = data.get("prefs") or {}
+            reg = data.get("registry") or {}
+            mcps = data.get("mcp_servers") or []
+            skills = data.get("shared_skills") or []
+            rules_txt = str(data.get("global_instructions") or "").strip()
+            res_cfg = data.get("resilience") if isinstance(data.get("resilience"), dict) else None
+            return {
+                "ok": True,
+                "raw_json": text,
+                "filename": src_name,
+                "version": str(data.get("version") or "?"),
+                "blueprint_name": str(data.get("blueprint_name") or src_name or "Team Blueprint"),
+                "current_model": str(prefs.get("current_model") or ""),
+                "apps_count": len(reg.get("active_apps") or []),
+                "profiles_count": len(reg.get("profiles") or []),
+                "mcp_count": len(mcps) if isinstance(mcps, list) else 0,
+                "has_rules": bool(rules_txt),
+                "skills_count": len(skills) if isinstance(skills, list) else 0,
+                "has_resilience": bool(res_cfg),
+            }
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
+    def import_hub_config(self, raw_json=None, options=None):
         try:
             text = str(raw_json or "").strip()
             src_path = ""
@@ -1116,6 +1394,13 @@ class HubBackend:
             if not isinstance(data, dict) or data.get("schema") != "codemie-ai-hub-config":
                 return {"ok": False, "error": "Archivo no reconocido (falta schema 'codemie-ai-hub-config')."}
 
+            opts = options if isinstance(options, dict) else {}
+            apply_models = opts.get("apply_models", True)
+            apply_mcps = opts.get("apply_mcps", True)
+            apply_rules = opts.get("apply_rules", True)
+            apply_skills = opts.get("apply_skills", True)
+            apply_res = opts.get("apply_resilience", True)
+
             prefs = data.get("prefs") or {}
             th = {"dark": "obsidian"}.get(prefs.get("theme"), prefs.get("theme"))
             if th in THEMES:
@@ -1124,23 +1409,44 @@ class HubBackend:
                 self._lang = prefs["lang"]
             if prefs.get("density") in ("comfortable", "compact"):
                 self._density = prefs["density"]
-            if isinstance(prefs.get("pinned_models"), list) and prefs["pinned_models"]:
+            if apply_models and isinstance(prefs.get("pinned_models"), list) and prefs["pinned_models"]:
                 self._pinned_models = [str(m).strip() for m in prefs["pinned_models"] if str(m).strip()][:8]
             self._save_prefs()
-            if prefs.get("current_model"):
+            if apply_models and prefs.get("current_model"):
                 self._persist_model(str(prefs["current_model"]).strip())
 
-            if isinstance(data.get("registry"), dict):
+            if apply_models and isinstance(data.get("registry"), dict):
                 self._registry.import_state(data["registry"])
-            if isinstance(data.get("mcp_servers"), list):
+            if apply_mcps and isinstance(data.get("mcp_servers"), list):
                 self._mcp.replace_all_servers(data["mcp_servers"])
+            if apply_res and isinstance(data.get("resilience"), dict):
+                self.set_resilience_config(data["resilience"])
+            if apply_rules and isinstance(data.get("global_instructions"), str) and data["global_instructions"].strip():
+                self._instructions.save_text(data["global_instructions"])
+            if apply_skills and isinstance(data.get("shared_skills"), list):
+                shared_root = os.path.join(os.path.expanduser("~"), ".agents", "skills")
+                os.makedirs(shared_root, exist_ok=True)
+                for sk in data["shared_skills"][:20]:
+                    if not isinstance(sk, dict):
+                        continue
+                    slug = re.sub(r"[^a-zA-Z0-9._-]+", "-", str(sk.get("id") or sk.get("name") or "").strip()).strip("-.")
+                    body = str(sk.get("content") or "").strip()
+                    if not slug or not body:
+                        continue
+                    sdir = os.path.join(shared_root, slug)
+                    os.makedirs(sdir, exist_ok=True)
+                    with open(os.path.join(sdir, "SKILL.md"), "w", encoding="utf-8") as sf:
+                        sf.write(body + "\n")
+                self._skills_cache = self._skills.scan_skills()
 
             self._rebuild_update_items()
             self._refresh_app_states_sync()
             self._apply_native_window_chrome()
             self._update_tray_title()
             self._refresh_tray_menu()
-            msg = f"Configuración importada ({len(self._registry.get_active_apps())} apps, {len(self._mcp.get_servers())} MCPs)."
+            if opts.get("sync_after"):
+                self.sync_all()
+            msg = f"Blueprint importado ({len(self._registry.get_active_apps())} apps, {len(self._mcp.get_servers())} MCPs)."
             self._append_log(f"✓ {msg}", "success")
             return {"ok": True, "path": src_path, "summary": msg}
         except Exception as e:
@@ -1532,7 +1838,7 @@ class HubBackend:
         refresh_windows_path(force=True)
         node_exe = shutil.which("node") or "node"
         all_ok = True
-        for script_name in ("patch_proxy_stability.mjs", "patch_claude_proxy.mjs"):
+        for script_name in ("patch_proxy_stability.mjs", "patch_claude_proxy.mjs", "patch_proxy_resilience.mjs"):
             script_path = os.path.join(BASE_DIR, script_name)
             if not os.path.exists(script_path):
                 self._append_log(f"⚠ Parche omitido (no existe): {script_name}", "muted")
@@ -1856,6 +2162,9 @@ class HubBackend:
                 with open(norm_js, "r", encoding="utf-8", errors="replace") as f:
                     ok_cl = "CodeMie Hub Dynamic Mapping" in f.read()
             checks.append({"id": "patch_claude", "code": "ok" if ok_cl else "missing", "p": {}, "ok": ok_cl, "title": "Parche Claude Dinámico", "detail": "Aplicado en normalizer" if ok_cl else "Falta (pulsa Reparar)"})
+
+            ok_res = self._is_resilience_patch_installed()
+            checks.append({"id": "patch_resilience", "code": "ok" if ok_res else "missing", "p": {}, "ok": ok_res, "title": "Parche Resiliencia (Failover)", "detail": "Failover + sanitizado activos" if ok_res else "Falta (pulsa Reparar)"})
 
             local_app = os.environ.get("LOCALAPPDATA", os.path.expanduser(r"~\AppData\Local"))
             hermes_auth = os.path.join(local_app, "hermes", "auth.json")
@@ -2503,10 +2812,12 @@ class HubBackend:
             for mid in [self._current_model] + list(self._pinned_models):
                 if mid and mid not in seen:
                     seen.append(mid)
-            return [
-                pystray.MenuItem(m, _pick_model_fn(m), checked=_is_model_checked(m))
-                for m in seen[:8]
-            ] or [pystray.MenuItem(self._current_model, _pick_model_fn(self._current_model), checked=lambda i: True)]
+            items = []
+            for m in seen[:8] or [self._current_model]:
+                ms = self._model_latencies.get(m)
+                lbl = f"{m} ({ms}ms)" if ms else m
+                items.append(pystray.MenuItem(lbl, _pick_model_fn(m), checked=_is_model_checked(m)))
+            return items
 
         def _profile_items():
             profs = self._registry.get_profiles()
@@ -2516,12 +2827,17 @@ class HubBackend:
             ]
 
         L = self._lang
+        px_lbl = tray_text(L, "proxy_ok") if self._proxy_running else tray_text(L, "proxy_down")
+        sso_lbl = tray_text(L, "sso_ok") if self._auth_status == "ok" else tray_text(L, "sso_req")
+        status_line = f"{px_lbl} · {self._proxy_model_count} {tray_text(L, 'models')} · {sso_lbl}"
         return pystray.Menu(
+            pystray.MenuItem(status_line, None, enabled=False),
             pystray.MenuItem(tray_text(L, "open"), lambda icon, item: self._show_window(), default=True),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem(tray_text(L, "quick_model"), pystray.Menu(_model_items)),
             pystray.MenuItem(tray_text(L, "profiles"), pystray.Menu(_profile_items)),
             pystray.MenuItem(tray_text(L, "sync"), lambda icon, item: self.sync_all()),
+            pystray.MenuItem(tray_text(L, "benchmark"), lambda icon, item: self.benchmark_models()),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem(tray_text(L, "restart_proxy"), lambda icon, item: self.toggle_proxy()),
             pystray.MenuItem(tray_text(L, "renew_sso"), lambda icon, item: self.run_reauth()),

@@ -1,4 +1,4 @@
-/* CodeMie AI Hub v8.1 - Lógica Flagship (Frameless, Spotlight, Hero Sparkline, i18n 4 idiomas). */
+/* CodeMie AI Hub v8.2 - Lógica (Resiliencia Failover, Benchmark, Team Blueprints, Snap Win11, i18n 4 idiomas). */
 'use strict';
 
 const $ = (id) => document.getElementById(id);
@@ -37,6 +37,15 @@ async function winToggleMaximize() {
   if (res) updateMaxUi(!!res.maximized);
 }
 function winClose() { window.pywebview?.api?.win_close(); }
+let snapHideTimer = null;
+function showSnapPopover() { clearTimeout(snapHideTimer); $('snap-popover')?.classList.add('open'); }
+function hideSnapPopoverSoon() { clearTimeout(snapHideTimer); snapHideTimer = setTimeout(() => $('snap-popover')?.classList.remove('open'), 180); }
+async function winSnap(side) {
+  hideSnapPopoverSoon();
+  $('snap-popover')?.classList.remove('open');
+  const res = await window.pywebview?.api?.win_snap(side);
+  if (res) updateMaxUi(!!res.maximized);
+}
 
 (function setupEdgeResize() {
   let active = null, rafPending = false, latestBounds = null;
@@ -376,9 +385,14 @@ function renderHero() {
 function renderQuickPills() {
   const cur = state?.current_model || 'gpt-6-luna';
   const pins = ((state?.pinned_models && state.pinned_models.length) ? state.pinned_models : QUICK_MODELS).slice(0, 5);
-  if (!sigChanged('quick', [cur, pins, state?.models_catalog?.length])) return;
-  $('quick-pills').innerHTML = pins.map((id) =>
-    `<button class="q-pill ${cur === id ? 'active' : ''}" title="${esc(id)}" onclick="apiCall('set_global_model',{k:'toast.hub_model',p:{m:'${escJs(id)}'}},'${escJs(id)}')">${esc(formatModelLabel(id))}</button>`).join('');
+  const bm = state?.model_benchmarks || {};
+  const lat = state?.model_latencies || {};
+  if (!sigChanged('quick', [cur, pins, state?.models_catalog?.length, bm, lat])) return;
+  $('quick-pills').innerHTML = pins.map((id) => {
+    const ms = bm[id]?.ok ? bm[id].latency_ms : lat[id];
+    const msTag = ms ? `<span class="pill-ms">${ms}ms</span>` : '';
+    return `<button class="q-pill ${cur === id ? 'active' : ''}" title="${esc(id)}" onclick="apiCall('set_global_model',{k:'toast.hub_model',p:{m:'${escJs(id)}'}},'${escJs(id)}')"><span>${esc(formatModelLabel(id))}</span>${msTag}</button>`;
+  }).join('');
 }
 
 /* ---- métricas ---- */
@@ -580,7 +594,7 @@ function renderUpdates() {
       <div class="upd-card spotlight" style="--i:${idx++}"><div class="upd-card-left"><div class="app-tile">${Icons.brandMark(20)}</div><div>
         <div class="upd-title-row"><span>${t('updname.codemie_hub')}</span><span class="upd-tag">${esc(hub.source)}</span></div>
         <div class="upd-meta">${t('upd.installed')}: <strong>v${esc(hub.local_ver)}</strong> <span class="ver-arrow">→</span> ${t('upd.latest')}: <strong>${esc(trLatest(hub.latest_ver))}</strong></div>
-        <div class="upd-note">${t('updnote.codemie_hub')}</div></div></div>
+        <div class="upd-note">${t('updnote.codemie_hub')}</div>${renderReleaseNotesBox(hub)}</div></div>
         <div class="upd-right"><span class="state-chip"><span class="dot ${st.dot}"></span>${st.label}</span>${btn}</div></div>`;
   }
   html += `<div class="upd-section-label">${t('upd.active_apps', { n: apps.length })}</div>`;
@@ -608,12 +622,24 @@ function renderUpdates() {
       <div class="upd-card spotlight" data-app="${esc(it.id)}" style="--i:${idx++}"><div class="upd-card-left"><div class="app-tile">${Icons.app(it.id, 19)}</div><div>
         <div class="upd-title-row"><span>${esc(it.name)}</span><span class="upd-tag">${esc(it.source)}</span></div>
         <div class="upd-meta">${t('upd.installed')}: <strong>${esc(it.local_ver)}</strong> <span class="ver-arrow">→</span> ${t('upd.latest')}: <strong>${esc(trLatest(it.latest_ver))}</strong></div>
-        <div class="upd-note">${esc(tOr('updnote.' + it.id, it.note))}</div></div></div>
+        <div class="upd-note">${esc(tOr('updnote.' + it.id, it.note))}</div>${renderReleaseNotesBox(it)}</div></div>
         <div class="upd-right"><span class="state-chip"><span class="dot ${st.dot}"></span>${st.label}</span>${act}</div></div>`;
   }).join('');
   $('updates-list').innerHTML = html;
 }
 function runUpdate(id, name) { switchView('console'); apiCall('run_update', { k: 'toast.updating', p: { name } }, id); }
+function formatReleaseNotes(md) {
+  const lines = String(md || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, 18);
+  return lines.map((l) => {
+    if (/^#{1,3}\s+/.test(l)) return `<div class="rn-h">${esc(l.replace(/^#+\s+/, ''))}</div>`;
+    if (/^[-*]\s+/.test(l)) return `<div class="rn-li">• ${esc(l.replace(/^[-*]\s+/, '').replace(/[*`]/g, ''))}</div>`;
+    return `<div>${esc(l.replace(/[*`]/g, ''))}</div>`;
+  }).join('');
+}
+function renderReleaseNotesBox(it) {
+  if (!it?.release_notes) return '';
+  return `<details class="upd-notes-box"><summary>${ic('chevron', 11, 2)} ${t('upd.release_notes')}</summary><div class="upd-notes-body">${formatReleaseNotes(it.release_notes)}</div></details>`;
+}
 function downloadInstallUpdate(id, name) { switchView('console'); apiCall('download_and_install_update', { k: 'toast.downloading', p: { name } }, id); }
 function updateAll() { switchView('console'); apiCall('update_all', 'toast.updating_all'); }
 function repatchCli() { switchView('console'); apiCall('repatch_cli', 'toast.repatching'); }
@@ -629,16 +655,96 @@ function diagText(c) {
 function renderDiagnostics() {
   const checks = state?.diag_checks || [];
   const backups = state?.backups || [];
-  if (!sigChanged('diag', [checks, backups, I18N.lang])) return;
+  const bm = state?.model_benchmarks || {};
+  const bmRun = !!state?.benchmark_running;
+  const resCfg = state?.resilience || {};
+  const pins = (state?.pinned_models && state.pinned_models.length) ? state.pinned_models : QUICK_MODELS;
+  if (!sigChanged('diag', [checks, backups, bm, bmRun, resCfg, pins, state?.current_model, I18N.lang])) return;
   $('diag-grid').innerHTML = !checks.length
     ? `<div class="diag-card"><div class="diag-detail">${t('diag.running')}</div></div>`
     : checks.map((c, i) => { const d = diagText(c); return `<div class="diag-card spotlight" style="--i:${i}"><div class="diag-title"><span class="dot ${c.ok ? 'ok' : 'err'}"></span><span>${esc(d.title)}</span></div><div class="diag-detail">${esc(d.detail)}</div></div>`; }).join('');
+  renderResiliencePanel(resCfg);
+  renderBenchGrid(pins, bm, bmRun);
   $('backup-list').innerHTML = !backups.length
     ? `<div class="backup-row"><span class="upd-meta">${t('diag.no_backups')}</span></div>`
     : backups.slice(0, 12).map((b) => `
       <div class="backup-row"><div><div style="font-weight:600;font-size:12.5px;">${esc(b.app_name)} · <span style="font-family:var(--font-mono);font-weight:400;">${esc(b.filename)}</span></div>
       <div class="upd-meta">${esc(b.created_at)} · ${esc(b.original_path)}</div></div>
       <button class="mini-btn" onclick="restoreBackup('${escJs(b.backup_path)}')">${t('diag.restore')}</button></div>`).join('');
+}
+function renderResiliencePanel(cfg) {
+  const host = $('resilience-panel');
+  if (!host) return;
+  const chain = cfg.fallback_chain || ['claude-sonnet-5-5', 'gemini-3.8-flash', 'gpt-6-luna'];
+  const catalog = (state?.models_catalog || []).filter((m) => (m.mode || m.type) !== 'embedding');
+  const allIds = [...new Set([...chain, ...QUICK_MODELS, ...catalog.map((m) => m.id)])];
+  const optsHtml = (sel) => allIds.map((id) => `<option value="${esc(id)}" ${id === sel ? 'selected' : ''}>${esc(id)}</option>`).join('');
+  const stDot = cfg.patch_installed ? 'ok' : 'warn';
+  const stTxt = cfg.patch_installed ? t('res.patch_ok') : t('res.patch_missing');
+  host.innerHTML = `
+    <div class="v6-card-hdr">
+      <div>
+        <div class="panel-title">${t('res.title')}</div>
+        <div class="upd-note">${t('res.sub')}</div>
+      </div>
+      <span class="state-chip"><span class="dot ${stDot}"></span>${stTxt}</span>
+    </div>
+    <div class="res-grid">
+      <div class="switch-row"><div><div style="font-size:12.5px;font-weight:500;">${t('res.sanitize')}</div><div class="upd-note">${t('res.sanitize_sub')}</div></div>
+        <button class="switch ${cfg.sanitize_reasoning_on_error !== false ? 'on' : ''}" onclick="toggleResilience('sanitize_reasoning_on_error')"></button></div>
+      <div class="switch-row"><div><div style="font-size:12.5px;font-weight:500;">${t('res.failover')}</div><div class="upd-note">${t('res.failover_sub')}</div></div>
+        <button class="switch ${cfg.failover_enabled !== false ? 'on' : ''}" onclick="toggleResilience('failover_enabled')"></button></div>
+    </div>
+    <div class="res-chain-row">
+      <span style="font-size:12px;color:var(--text-2);">${t('res.chain')}</span>
+      <div class="res-chain-selects">
+        <select class="select-mono" id="res-fb-0">${optsHtml(chain[0] || 'claude-sonnet-5-5')}</select>
+        <span class="ver-arrow">→</span>
+        <select class="select-mono" id="res-fb-1">${optsHtml(chain[1] || 'gemini-3.8-flash')}</select>
+        <button class="btn-secondary btn-sm" onclick="saveResilienceChain()">${t('common.save')}</button>
+      </div>
+    </div>`;
+}
+async function toggleResilience(key) {
+  const cur = { ...(state?.resilience || {}) };
+  cur[key] = cur[key] === false;
+  const res = await apiCall('set_resilience_config', null, cur);
+  if (res?.ok) showToast('toast.resilience_saved');
+}
+async function saveResilienceChain() {
+  const fb0 = $('res-fb-0')?.value;
+  const fb1 = $('res-fb-1')?.value;
+  const cur = { ...(state?.resilience || {}) };
+  cur.fallback_chain = [...new Set([fb0, fb1, 'gpt-6-luna'].filter(Boolean))];
+  const res = await apiCall('set_resilience_config', null, cur);
+  if (res?.ok) showToast('toast.resilience_saved');
+}
+function renderBenchGrid(pins, bm, running) {
+  const ico = $('bench-ico'), txt = $('bench-btn-txt'), btn = $('btn-bench-run');
+  if (btn) btn.disabled = running;
+  if (txt) txt.textContent = running ? t('bench.running') : t('bench.run');
+  if (ico) ico.classList.toggle('spin', running);
+  const targets = [...new Set([state?.current_model || 'gpt-6-luna', ...pins])].slice(0, 6);
+  const grid = $('bench-grid');
+  if (!grid) return;
+  grid.innerHTML = targets.map((id) => {
+    const r = bm[id];
+    const isCur = state?.current_model === id;
+    let dot = 'muted', msTxt = '-- ms', stTxt = t('bench.idle');
+    if (r) {
+      if (r.status === 'testing') { dot = 'pulse'; msTxt = '…'; stTxt = t('bench.testing'); }
+      else if (r.ok) { dot = r.status === 'slow' ? 'warn' : 'ok'; msTxt = `${r.latency_ms} ms`; stTxt = r.status === 'fast' ? t('bench.fast') : (r.status === 'slow' ? t('bench.slow') : t('bench.ok')); }
+      else { dot = 'err'; msTxt = 'ERR'; stTxt = r.error || t('bench.err'); }
+    }
+    return `<button class="bench-card ${isCur ? 'active' : ''}" title="${esc(id)}" onclick="apiCall('set_global_model',{k:'toast.hub_model',p:{m:'${escJs(id)}'}},'${escJs(id)}')">
+      <div class="bench-card-top"><span>${esc(formatModelLabel(id))}</span><span class="dot ${dot}"></span></div>
+      <div class="bench-ms">${esc(msTxt)}</div>
+      <div class="bench-sub">${esc(stTxt)}</div>
+    </button>`;
+  }).join('');
+}
+function runBenchmark() {
+  apiCall('benchmark_models', 'toast.bench_started');
 }
 async function restoreBackup(path) {
   const res = await apiCall('restore_backup', 'toast.restoring', path);
@@ -874,14 +980,43 @@ function renderOnboardingModal() {
 }
 function runOnbStepAction(m) { if (m) apiCall(m, 'toast.running_step'); }
 
-/* ---- exportar / importar ---- */
+/* ---- exportar / importar (Team Blueprints) ---- */
+let pendingBlueprintRaw = null;
 async function exportHubConfig() {
   const res = await apiCall('export_hub_config', null, false);
   if (res?.ok && res.path) showToast({ k: 'toast.exported', p: { path: res.path } });
   else if (res?.error) showToast({ k: 'toast.error', p: { e: res.error } });
 }
 async function importHubConfig(text) {
-  const res = await apiCall('import_hub_config', null, text || null);
+  const prev = await window.pywebview?.api?.preview_hub_config(text || null);
+  if (!prev || prev.cancelled) return;
+  if (!prev.ok) return showToast({ k: 'toast.error', p: { e: prev.error || 'Error' } });
+  pendingBlueprintRaw = prev.raw_json;
+  $('bp-sub').textContent = prev.blueprint_name || prev.filename || 'Team Blueprint';
+  $('bp-foot-ver').textContent = `Hub v${prev.version}`;
+  $('bp-summary-grid').innerHTML = `
+    <div class="bp-stat"><div class="bp-stat-k">${t('bp.s_model')}</div><div class="bp-stat-v">${esc(prev.current_model || '—')}</div></div>
+    <div class="bp-stat"><div class="bp-stat-k">${t('bp.s_apps')}</div><div class="bp-stat-v">${prev.apps_count}</div></div>
+    <div class="bp-stat"><div class="bp-stat-k">MCP</div><div class="bp-stat-v">${prev.mcp_count}</div></div>
+    <div class="bp-stat"><div class="bp-stat-k">${t('mcp.tab_rules')}</div><div class="bp-stat-v">${prev.has_rules ? 'OK' : '—'}</div></div>
+    <div class="bp-stat"><div class="bp-stat-k">${t('mcp.tab_skills')}</div><div class="bp-stat-v">${prev.skills_count}</div></div>
+    <div class="bp-stat"><div class="bp-stat-k">${t('bp.s_res')}</div><div class="bp-stat-v">${prev.has_resilience ? 'OK' : '—'}</div></div>`;
+  openModal('blueprint-modal');
+}
+function closeBlueprintModal() { closeModal('blueprint-modal'); pendingBlueprintRaw = null; }
+async function confirmBlueprintImport() {
+  if (!pendingBlueprintRaw) return closeBlueprintModal();
+  const opts = {
+    apply_models: $('bp-opt-models').checked,
+    apply_mcps: $('bp-opt-mcps').checked,
+    apply_rules: $('bp-opt-rules').checked,
+    apply_skills: $('bp-opt-skills').checked,
+    apply_resilience: $('bp-opt-res').checked,
+    sync_after: $('bp-opt-sync').checked,
+  };
+  const raw = pendingBlueprintRaw;
+  closeBlueprintModal();
+  const res = await apiCall('import_hub_config', null, raw, opts);
   if (res?.ok) {
     showToast({ k: 'toast.imported', p: { s: res.summary || '' } });
     setTimeout(async () => { await pollState(true); if (state) { applyTheme(state.theme); applyDensity(state.density); if (state.lang !== I18N.lang) setLang(state.lang, false); } }, 400);
@@ -902,6 +1037,8 @@ function buildCmdkEntries() {
     { kind: K.a, label: t('cmdk.sync_all'), sub: state?.current_model || '', run: () => syncAll() },
     { kind: K.a, label: t('cmdk.pick_model'), sub: `${(state?.models_catalog || []).length}`, run: () => openModelModal(null) },
     { kind: K.a, label: t('cmdk.test_model'), sub: state?.current_model || '', run: () => testCurrentModel() },
+    { kind: K.a, label: t('cmdk.benchmark'), sub: '', run: () => runBenchmark() },
+    { kind: K.a, label: t('cmdk.export_bp'), sub: '.json', run: () => exportHubConfig() },
     { kind: K.a, label: t('cmdk.copy_proxy'), sub: '127.0.0.1:4001', run: () => copyProxyInfo() },
     { kind: K.a, label: t('cmdk.profiles'), sub: `${(state?.profiles || []).length}`, run: () => openProfilesModal() },
     { kind: K.a, label: t('cmdk.sync_mcp'), sub: `${(state?.mcp_servers || []).length} MCP`, run: () => apiCall('sync_mcps', 'toast.mcp_syncing') },
@@ -959,6 +1096,11 @@ function renderModelList() {
   const q = $('model-search').value.toLowerCase().trim();
   const pins = new Set(state?.pinned_models || []);
   const lat = state?.model_latencies || {};
+  const bm = state?.model_benchmarks || {};
+  const bmBtn = $('btn-bench-modal'), bmTxt = $('bench-modal-txt'), bmIco = $('bench-modal-ico');
+  if (bmBtn) bmBtn.disabled = !!state?.benchmark_running;
+  if (bmTxt) bmTxt.textContent = state?.benchmark_running ? t('bench.running') : t('bench.run');
+  if (bmIco) bmIco.classList.toggle('spin', !!state?.benchmark_running);
   filteredModels = (state?.models_catalog || []).filter((m) => {
     if (!modalShowAll && !q && (m.mode || m.type) === 'embedding') return false;
     if (modalFamily !== 'all' && m.family !== modalFamily) return false;
@@ -969,7 +1111,10 @@ function renderModelList() {
   $('model-list').innerHTML = filteredModels.map((m) => {
     const ctx = formatTokensBadge(m), pinned = pins.has(m.id);
     const caps = modelCaps(m).map((c) => `<span class="cap-badge">${t('cap.' + c)}</span>`).join('');
-    const ms = lat[m.id] ? `<span class="lat-badge">${lat[m.id]}ms</span>` : '';
+    const b = bm[m.id];
+    const msVal = b?.ok ? b.latency_ms : lat[m.id];
+    const msCls = b ? (b.ok ? (b.status === 'slow' ? 'slow' : 'fast') : 'err') : '';
+    const ms = b && !b.ok ? `<span class="lat-badge err">ERR</span>` : (msVal ? `<span class="lat-badge ${msCls}">${msVal}ms</span>` : '');
     return `<div class="model-row ${m.id === modalSelectedId ? 'selected' : ''}" data-model-id="${esc(m.id)}" onclick="selectModalModel('${escJs(m.id)}')" ondblclick="selectModalModel('${escJs(m.id)}'); confirmModelModal(true)">
       <div class="model-row-left"><div class="prov-tile">${Icons.provider(m.family, 14)}</div><div style="min-width:0;"><div class="model-row-id">${esc(m.id)}</div><div class="model-row-name">${esc(m.name)}</div></div></div>
       <div class="model-row-right">${caps}${ms}${ctx ? `<span class="ctx-badge">${esc(ctx)}</span>` : ''}
@@ -1043,6 +1188,12 @@ async function restoreFromInspector() {
 /* ---- ajustes ---- */
 function openSettings() { renderSettings(); openModal('settings-modal'); }
 function closeSettings() { closeModal('settings-modal'); }
+const PS_ONELINER = 'irm https://raw.githubusercontent.com/servixam-max/codemie-ai-hub/main/scripts/install.ps1 | iex';
+function copyPsOneliner(btn) {
+  navigator.clipboard?.writeText(PS_ONELINER);
+  flashCopied(btn);
+  showToast('toast.ps_copied');
+}
 function renderSettings() {
   if (!state) return;
   const th = document.documentElement.getAttribute('data-theme');
@@ -1066,6 +1217,8 @@ function renderSettings() {
     <div class="set-group"><div class="set-title">${t('set.data')}</div>
       <div class="set-row"><div><div class="set-row-t">${t('set.export_import')}</div><div class="set-row-s">${t('set.export_sub')}</div></div>
         <div class="row-gap"><button class="btn-secondary" onclick="importHubConfig()">${t('set.import')}</button><button class="btn-primary" onclick="exportHubConfig()">${t('set.export')}</button></div></div>
+      <div class="set-row" style="flex-direction:column;align-items:stretch;gap:4px;"><div><div class="set-row-t">${t('set.share_pc')}</div><div class="set-row-s">${t('set.share_pc_sub')}</div></div>
+        <div class="ps-oneliner-box"><code>${PS_ONELINER}</code><button class="mini-btn" onclick="copyPsOneliner(this)">${t('common.copy')}</button></div></div>
       <div class="set-row"><div><div class="set-row-t">${t('set.tour')}</div><div class="set-row-s">${t('set.tour_sub')}</div></div><button class="btn-secondary" onclick="closeSettings(); setTimeout(()=>startTour(true),260)">${t('set.tour_btn')}</button></div></div>
     <div class="set-group"><div class="set-title">${t('set.about')}</div>
       <div class="set-row"><div><div class="set-row-t">CodeMie AI Hub v${esc(state.hub_version)}</div><div class="set-row-s">${t('set.about_sub')}</div></div><button class="btn-secondary" onclick="apiCall('open_hub_release','toast.opening_releases')">${ic('external', 12)} ${t('upd.view_releases')}</button></div></div>`;
@@ -1122,11 +1275,16 @@ window.addEventListener('resize', () => { placeNavIndicator(); if ($('tour-overl
 
 /* ========================================================= ESTADO / CHROME */
 function renderChrome(s) {
-  const v = String(s.hub_version || '8.1.0').split('.').slice(0, 2).join('.');
+  const v = String(s.hub_version || '8.2.0').split('.').slice(0, 2).join('.');
   $('brand-ver').textContent = 'v' + v; $('splash-ver').textContent = 'v' + v;
   updateMaxUi(!!s.window_maximized);
   $('tb-proxy-dot').className = 'dot ' + (s.proxy_running ? 'ok live' : 'err');
-  $('sso-alert-banner').style.display = s.auth_status === 'required' ? 'flex' : 'none';
+  const ssoSoon = s.auth_status === 'ok' && typeof s.sso_expires_in_min === 'number' && s.sso_expires_in_min > 0 && s.sso_expires_in_min <= 45;
+  const ssoBanner = $('sso-alert-banner');
+  ssoBanner.style.display = (s.auth_status === 'required' || ssoSoon) ? 'flex' : 'none';
+  ssoBanner.classList.toggle('warn', ssoSoon);
+  $('sso-alert-dot').className = 'dot ' + (ssoSoon ? 'warn' : 'err');
+  $('sso-alert-msg').textContent = ssoSoon ? t('apps.sso_soon', { m: s.sso_expires_in_min }) : t('apps.sso_banner');
   $('sso-dot').className = 'dot ' + (s.auth_status === 'ok' ? 'ok' : (s.auth_status === 'required' ? 'err' : 'warn'));
   $('sso-text').textContent = ssoText();
   const mcpOn = (s.mcp_servers || []).filter((x) => x.enabled).length;
@@ -1244,10 +1402,13 @@ window.addEventListener('drop', (e) => {
 /* ============================================================== TECLADO */
 document.addEventListener('keydown', (e) => {
   const cmdk = isOpen('cmdk-modal'), model = isOpen('model-modal'), tour = $('tour-overlay').classList.contains('open');
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); closeModelModal(); closeProfilesModal(); openCmdPalette(); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); closeModelModal(); closeProfilesModal(); closeBlueprintModal(); openCmdPalette(); }
   else if (e.key === 'Escape') {
     if (tour) endTour(true);
-    closeLangMenu(); closeOnboardingModal(); closeCmdPalette(); closeModelModal(); closeProfilesModal(); closeInspector(); closeSettings();
+    closeLangMenu(); closeOnboardingModal(); closeCmdPalette(); closeModelModal(); closeProfilesModal(); closeInspector(); closeSettings(); closeBlueprintModal();
+  } else if (e.altKey && !cmdk && !model && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+    const snapMap = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'max', ArrowDown: 'restore' };
+    if (snapMap[e.key]) { e.preventDefault(); winSnap(snapMap[e.key]); }
   } else if (cmdk && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && cmdkItems.length) {
     e.preventDefault(); cmdkIdx = (cmdkIdx + (e.key === 'ArrowDown' ? 1 : -1) + cmdkItems.length) % cmdkItems.length; renderCmdPalette();
     document.querySelector('#cmdk-list .cmdk-row.selected')?.scrollIntoView({ block: 'nearest' });

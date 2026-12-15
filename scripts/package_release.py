@@ -7,6 +7,7 @@ Prepara los artefactos distribuibles para GitHub Releases / Windows:
 """
 
 import argparse
+import hashlib
 import os
 import shutil
 import subprocess
@@ -45,6 +46,7 @@ RUNTIME_FILES = [
     "sync_aider_configs.mjs",
     "patch_claude_proxy.mjs",
     "patch_proxy_stability.mjs",
+    "patch_proxy_resilience.mjs",
     "package.json",
     "package-lock.json",
     "requirements.txt",
@@ -148,13 +150,39 @@ Start-Process -FilePath $exe -WorkingDirectory $target
     out_path.write_text(ps, encoding="utf-8")
 
 
+def write_sha256sums(release_dir: Path, tag: str) -> Path:
+    """Genera SHA256SUMS.txt para todos los binarios de una tag en dist/releases."""
+    lines = []
+    files = sorted(
+        [p for p in release_dir.iterdir() if p.is_file() and tag in p.name and p.suffix.lower() in (".exe", ".zip")],
+        key=lambda x: x.name.lower(),
+    )
+    for fp in files:
+        h = hashlib.sha256()
+        with fp.open("rb") as f:
+            for chunk in iter(lambda: f.read(1024 * 1024), b""):
+                h.update(chunk)
+        lines.append(f"{h.hexdigest().lower()}  {fp.name}")
+    out_file = release_dir / "SHA256SUMS.txt"
+    out_file.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+    print(f"[OK] SHA256SUMS.txt -> {out_file} ({len(lines)} archivo(s))")
+    return out_file
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Empaqueta payload.zip y el ZIP portátil de Release.")
-    parser.add_argument("--version", default="v8.1.0", help="Etiqueta de versión (ej. v8.1.0)")
+    parser.add_argument("--version", default="v8.2.0", help="Etiqueta de versión (ej. v8.2.0)")
+    parser.add_argument("--checksums-only", action="store_true", help="Solo genera dist/releases/SHA256SUMS.txt para la versión")
     args = parser.parse_args()
 
     tag = args.version if args.version.startswith("v") else f"v{args.version}"
     root_dir = Path(__file__).resolve().parent.parent
+    release_dir = root_dir / "dist" / "releases"
+    if args.checksums_only:
+        release_dir.mkdir(parents=True, exist_ok=True)
+        write_sha256sums(release_dir, tag)
+        return 0
+
     compiled_dir = root_dir / "dist" / "CodeMie-AI-Hub"
     if not (compiled_dir / "CodeMie-AI-Hub.exe").exists():
         raise FileNotFoundError(f"No se encontró {compiled_dir / 'CodeMie-AI-Hub.exe'}. Ejecuta PyInstaller CodeMie-AI-Hub.spec primero.")
@@ -183,9 +211,10 @@ def main() -> int:
     write_zip_from_dir(bundle_dir, payload_zip)
     print(f"[OK] payload.zip -> {payload_zip} ({payload_zip.stat().st_size / (1024*1024):.2f} MB)")
 
-    portable_zip = root_dir / "dist" / "releases" / f"CodeMie-AI-Hub-{tag}-Windows.zip"
+    portable_zip = release_dir / f"CodeMie-AI-Hub-{tag}-Windows.zip"
     write_zip_from_dir(bundle_dir, portable_zip, top_folder=f"CodeMie-AI-Hub-{tag}-Windows")
     print(f"[OK] Portable ZIP -> {portable_zip} ({portable_zip.stat().st_size / (1024*1024):.2f} MB)")
+    write_sha256sums(release_dir, tag)
     return 0
 
 

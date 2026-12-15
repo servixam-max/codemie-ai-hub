@@ -45,7 +45,7 @@
         </svg>
       </div>
     </div>
-    <div class="splash-word"><strong>CodeMie AI Hub</strong><span class="ver" id="splash-ver">v8.1</span></div>
+    <div class="splash-word"><strong>CodeMie AI Hub</strong><span class="ver" id="splash-ver">v8.2</span></div>
     <div class="splash-progress">
       <div class="splash-pills">
         <span class="sp-pill" id="sp-cli">CLI</span>
@@ -63,7 +63,7 @@
       <div class="tb-left pywebview-drag-region" ondblclick="winToggleMaximize()">
         <div class="brand-mark" id="brand-mark"></div>
         <span class="brand-title">CodeMie AI Hub</span>
-        <span class="brand-ver" id="brand-ver">v8.1</span>
+        <span class="brand-ver" id="brand-ver">v8.2</span>
         <span class="dot muted" id="tb-proxy-dot" title="127.0.0.1:4001"></span>
       </div>
 
@@ -84,7 +84,23 @@
         <div class="tb-sep"></div>
         <div class="tb-win-group">
           <button class="win-btn" id="win-btn-min" onclick="winMinimize()" data-i18n-title="tb.min"><span data-icon="winMin" data-size="13" data-sw="1.6"></span></button>
-          <button class="win-btn" id="win-btn-max" onclick="winToggleMaximize()" data-i18n-title="tb.max"><span id="win-max-ico" data-icon="winMax" data-size="12" data-sw="1.6"></span></button>
+          <div class="snap-wrap" onmouseenter="showSnapPopover()" onmouseleave="hideSnapPopoverSoon()">
+            <button class="win-btn" id="win-btn-max" onclick="winToggleMaximize()" data-i18n-title="tb.max"><span id="win-max-ico" data-icon="winMax" data-size="12" data-sw="1.6"></span></button>
+            <div class="snap-popover" id="snap-popover" onmouseenter="showSnapPopover()" onmouseleave="hideSnapPopoverSoon()">
+              <button class="snap-tile" onclick="winSnap('left')" data-i18n-title="tb.snap_left">
+                <svg viewBox="0 0 24 16" fill="none"><rect x="1" y="1" width="22" height="14" rx="2" stroke="currentColor" stroke-opacity=".35"/><rect x="2.5" y="2.5" width="9.5" height="11" rx="1" fill="currentColor"/></svg>
+              </button>
+              <button class="snap-tile" onclick="winSnap('right')" data-i18n-title="tb.snap_right">
+                <svg viewBox="0 0 24 16" fill="none"><rect x="1" y="1" width="22" height="14" rx="2" stroke="currentColor" stroke-opacity=".35"/><rect x="12" y="2.5" width="9.5" height="11" rx="1" fill="currentColor"/></svg>
+              </button>
+              <button class="snap-tile" onclick="winSnap('max')" data-i18n-title="tb.max">
+                <svg viewBox="0 0 24 16" fill="none"><rect x="1" y="1" width="22" height="14" rx="2" stroke="currentColor" stroke-opacity=".35"/><rect x="2.5" y="2.5" width="19" height="11" rx="1" fill="currentColor"/></svg>
+              </button>
+              <button class="snap-tile" onclick="winSnap('center')" data-i18n-title="tb.snap_center">
+                <svg viewBox="0 0 24 16" fill="none"><rect x="1" y="1" width="22" height="14" rx="2" stroke="currentColor" stroke-opacity=".35"/><rect x="5.5" y="3" width="13" height="10" rx="1" fill="currentColor"/></svg>
+              </button>
+            </div>
+          </div>
           <button class="win-btn close" id="win-btn-close" onclick="winClose()" data-i18n-title="tb.close"><span data-icon="winClose" data-size="13" data-sw="1.6"></span></button>
         </div>
       </div>
@@ -153,7 +169,7 @@
           <!-- APPS -->
           <section class="view active" id="view-apps">
             <div class="sso-alert-banner" id="sso-alert-banner">
-              <div class="sso-alert-left"><span class="dot err"></span><span data-i18n="apps.sso_banner"></span></div>
+              <div class="sso-alert-left"><span class="dot err" id="sso-alert-dot"></span><span id="sso-alert-msg" data-i18n="apps.sso_banner"></span></div>
               <button class="btn-primary btn-sm" onclick="apiCall('run_reauth','toast.sso_renewing')" data-i18n="apps.sso_renew"></button>
             </div>
 
@@ -248,6 +264,19 @@
             </div>
             <div class="diag-scroll">
               <div class="diag-grid" id="diag-grid"></div>
+              <div class="resilience-card spotlight" id="resilience-panel"></div>
+              <div class="bench-section" id="bench-section">
+                <div class="v6-card-hdr">
+                  <div>
+                    <div class="panel-title" data-i18n="bench.title"></div>
+                    <div class="upd-note" data-i18n="bench.sub"></div>
+                  </div>
+                  <button class="btn-secondary btn-sm" id="btn-bench-run" onclick="runBenchmark()">
+                    <span id="bench-ico" data-icon="pulse" data-size="13"></span><span id="bench-btn-txt" data-i18n="bench.run"></span>
+                  </button>
+                </div>
+                <div class="bench-grid" id="bench-grid"></div>
+              </div>
               <div class="upd-section-label" data-i18n="diag.backups"></div>
               <div class="backup-list" id="backup-list"></div>
             </div>
@@ -392,7 +421,10 @@
         <button class="icon-btn" onclick="closeModelModal()"><span data-icon="close" data-size="14"></span></button>
       </div>
       <div class="modal-search-wrap">
-        <div class="search-box"><span data-icon="search" data-size="14"></span><input class="search-input" id="model-search" data-i18n-ph="model.search" oninput="renderModelList()" /></div>
+        <div class="row-gap" style="flex-wrap:nowrap;">
+          <div class="search-box" style="flex:1;"><span data-icon="search" data-size="14"></span><input class="search-input" id="model-search" data-i18n-ph="model.search" oninput="renderModelList()" /></div>
+          <button class="btn-secondary btn-sm" id="btn-bench-modal" onclick="runBenchmark()" data-i18n-title="bench.sub"><span id="bench-modal-ico" data-icon="pulse" data-size="13"></span><span id="bench-modal-txt" data-i18n="bench.run"></span></button>
+        </div>
         <div class="fam-tabs" id="fam-tabs"></div>
       </div>
       <div class="model-list" id="model-list"></div>
@@ -474,6 +506,35 @@
         <button class="icon-btn" onclick="closeSettings()"><span data-icon="close" data-size="14"></span></button>
       </div>
       <div class="model-list" style="padding:4px 16px 12px;" id="settings-body"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Team Blueprint preview -->
+  <div class="modal-backdrop" id="blueprint-modal" onclick="if(event.target===this) closeBlueprintModal()">
+    <div class="modal" style="width:580px;">
+      <div class="modal-hdr">
+        <div><div class="modal-title" id="bp-title" data-i18n="bp.title"></div><div class="modal-sub" id="bp-sub"></div></div>
+        <button class="icon-btn" onclick="closeBlueprintModal()"><span data-icon="close" data-size="14"></span></button>
+      </div>
+      <div class="model-list" style="padding:14px 16px;display:flex;flex-direction:column;gap:12px;">
+        <div class="bp-summary-grid" id="bp-summary-grid"></div>
+        <div class="bp-checks" id="bp-checks">
+          <label class="bp-check-row"><input type="checkbox" id="bp-opt-models" checked /><span data-i18n="bp.opt_models"></span></label>
+          <label class="bp-check-row"><input type="checkbox" id="bp-opt-mcps" checked /><span data-i18n="bp.opt_mcps"></span></label>
+          <label class="bp-check-row"><input type="checkbox" id="bp-opt-rules" checked /><span data-i18n="bp.opt_rules"></span></label>
+          <label class="bp-check-row"><input type="checkbox" id="bp-opt-skills" checked /><span data-i18n="bp.opt_skills"></span></label>
+          <label class="bp-check-row"><input type="checkbox" id="bp-opt-res" checked /><span data-i18n="bp.opt_res"></span></label>
+          <div class="divider" style="margin:2px 0;"></div>
+          <label class="bp-check-row"><input type="checkbox" id="bp-opt-sync" checked /><span data-i18n="bp.opt_sync"></span></label>
+        </div>
+      </div>
+      <div class="modal-ftr">
+        <span class="upd-meta" id="bp-foot-ver"></span>
+        <div class="row-gap">
+          <button class="btn-secondary" onclick="closeBlueprintModal()" data-i18n="common.cancel"></button>
+          <button class="btn-primary" onclick="confirmBlueprintImport()" data-i18n="bp.apply"></button>
+        </div>
+      </div>
     </div>
   </div>
 

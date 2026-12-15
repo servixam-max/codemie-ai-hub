@@ -141,6 +141,7 @@ def build_initial_update_items(active_apps, local_versions):
             "has_update_cmd": False,
             "download_url": HUB_RELEASES_URL,
             "release_url": HUB_RELEASES_URL,
+            "release_notes": "",
             "note": "Aplicación principal WebView2. Permite descarga y actualización automática en 1 clic.",
         },
         {
@@ -326,6 +327,7 @@ def check_all_updates(active_apps, local_versions, full=False, on_update=None):
             tag = str(data.get("tag_name", "")).strip()
             latest_v = tag.lstrip("v") if tag else ""
             rel_url = str(data.get("html_url", "")).strip() or HUB_RELEASES_URL
+            rel_notes = str(data.get("body") or "").strip()[:2400]
             dl_url = rel_url
             for asset in data.get("assets", []) or []:
                 aname = str(asset.get("name", ""))
@@ -333,7 +335,7 @@ def check_all_updates(active_apps, local_versions, full=False, on_update=None):
                     dl_url = str(asset.get("browser_download_url", "")).strip() or dl_url
                     break
             st = "update" if is_remote_newer(latest_v, HUB_VERSION) else ("ok" if latest_v else "unknown")
-            _emit("codemie_hub", local_ver=HUB_VERSION, latest_ver=latest_v or "—", status=st, download_url=dl_url, release_url=rel_url)
+            _emit("codemie_hub", local_ver=HUB_VERSION, latest_ver=latest_v or "—", status=st, download_url=dl_url, release_url=rel_url, release_notes=rel_notes)
         except Exception:
             _emit("codemie_hub", local_ver=HUB_VERSION, latest_ver="—", status="unknown")
 
@@ -391,14 +393,16 @@ def check_all_updates(active_apps, local_versions, full=False, on_update=None):
         loc = vers.get("hermes", "?")
         lat = ""
         rel_url = "https://github.com/NousResearch/hermes-agent/releases/latest"
+        rel_notes = ""
         try:
             _, data, _ = http_get_json("https://api.github.com/repos/NousResearch/hermes-agent/releases/latest", timeout=6.0, bypass_proxy=False)
             lat = str(data.get("tag_name", "")).strip().lstrip("v")
             rel_url = str(data.get("html_url", "")).strip() or rel_url
+            rel_notes = str(data.get("body") or "").strip()[:2400]
         except Exception:
             pass
         st = "update" if is_remote_newer(lat, loc) else ("ok" if lat else "unknown")
-        _emit("hermes", local_ver=loc, latest_ver=lat or "—", status=st, release_url=rel_url)
+        _emit("hermes", local_ver=loc, latest_ver=lat or "—", status=st, release_url=rel_url, release_notes=rel_notes)
 
     def _chk_deepseek():
         loc = vers.get("deepseek_harness", "?")
