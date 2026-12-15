@@ -39,8 +39,10 @@ from hub.win32_utils import (
     http_get_text,
     NO_PROXY_OPENER,
     refresh_windows_path,
+    set_dwm_backdrop,
     set_dwm_corner_preference,
     set_window_rect_phys,
+    set_window_topmost,
     silent_subproc_kwargs,
     SingleInstanceWakeListener,
     test_model_live,
@@ -68,10 +70,11 @@ from hub.mcp_manager import MCP_TEMPLATES, McpManager
 from hub.agents_sync import InstructionsManager, SkillsManager
 
 
-THEMES = ("obsidian", "graphite", "light")
+THEMES = ("obsidian", "midnight", "graphite", "light")
 # Colores DWM en formato COLORREF (0x00BBGGRR) y fondo CSS equivalente al tema
 THEME_CHROME = {
     "obsidian": {"caption": 0x000B0909, "text": 0x00FAFAFA, "border": 0x002A2727, "bg_hex": "#09090b"},
+    "midnight": {"caption": 0x00140E0A, "text": 0x00FAF6F2, "border": 0x0032241D, "bg_hex": "#070a12"},
     "graphite": {"caption": 0x00161414, "text": 0x00FAFAFA, "border": 0x00332E2E, "bg_hex": "#141416"},
     "light": {"caption": 0x00FAFAFA, "text": 0x000B0909, "border": 0x00E7E4E4, "bg_hex": "#fafafa"},
 }
@@ -90,6 +93,7 @@ class HubBackend:
         self._pinned_models = prefs["pinned_models"]
         self._tour_completed = prefs["tour_completed"]
         self._global_hotkey = prefs["global_hotkey"]
+        self._hotkey_mode = prefs["hotkey_mode"]
         self._lang = prefs["lang"]
         self._density = prefs["density"]
         self._close_to_tray = prefs["close_to_tray"]
@@ -100,7 +104,9 @@ class HubBackend:
         self._resilience_cfg = self._load_resilience_config()
         self._started_hidden = False
         self._is_maximized = False
+        self._quickbar_mode = False
         self._restore_bounds = None
+        self._normal_bounds = None
 
         self._registry = UserRegistry(BASE_DIR)
         self._current_model = self._load_saved_model()
@@ -188,6 +194,7 @@ class HubBackend:
             "pinned_models": list(default_pins),
             "tour_completed": False,
             "global_hotkey": "ctrl+alt+m",
+            "hotkey_mode": "quickbar",
         }
         try:
             p = self._prefs_file()
@@ -212,6 +219,8 @@ class HubBackend:
                     prefs["tour_completed"] = bool(raw["tour_completed"])
                 if "global_hotkey" in raw:
                     prefs["global_hotkey"] = str(raw.get("global_hotkey") or "off").strip().lower()
+                if raw.get("hotkey_mode") in ("quickbar", "window"):
+                    prefs["hotkey_mode"] = raw["hotkey_mode"]
         except Exception:
             pass
         return prefs
@@ -228,6 +237,7 @@ class HubBackend:
                         "pinned_models": self._pinned_models,
                         "tour_completed": bool(self._tour_completed),
                         "global_hotkey": self._global_hotkey,
+                        "hotkey_mode": self._hotkey_mode,
                     },
                     f,
                     indent=2,
@@ -436,6 +446,8 @@ class HubBackend:
                 "close_to_tray": bool(self._close_to_tray),
                 "started_hidden": bool(self._started_hidden),
                 "window_maximized": bool(self._is_maximized),
+                "quickbar_mode": bool(self._quickbar_mode),
+                "hotkey_mode": self._hotkey_mode,
                 "latency_history": list(self._latency_history),
                 "model_latencies": dict(self._model_latencies),
                 "model_benchmarks": dict(self._model_benchmarks),
@@ -596,6 +608,71 @@ class HubBackend:
         self._is_maximized = False
         set_dwm_corner_preference(hwnd, rounded=True)
         return {"ok": True, "maximized": False}
+
+    def win_set_quickbar_mode(self, enabled):
+        """Alterna entre la barra flotante compacta estilo Raycast y la ventana completa."""
+        hwnd = self._find_window_hwnd()
+        want = bool(enabled)
+        if want:
+            if hwnd and not self._quickbar_mode:
+                cur = get_window_rect_and_scale(hwnd)
+                if cur["w"] > 760 and cur["h"] > 500 and not self._is_maximized:
+                    self._normal_bounds = cur
+            wx, wy, ww, wh = get_monitor_work_area(hwnd)
+            scale = float((get_window_rect_and_scale(hwnd) or {}).get("scale") or 1.0)
+            qw = min(ww - 32, int(680 * scale))
+            qh = min(wh - 32, int(450 * scale))
+            qx = wx + (ww - qw) // 2
+            qy = wy + max(24, int(wh * 0.14))
+            self._quickbar_mode = True
+            self._is_maximized = False
+            try:
+                if self._window and getattr(self._window, "native", None):
+                    import System.Drawing
+                    self._window.native.MinimumSize = System.Drawing.Size(540, 320)
+            except Exception:
+                pass
+            self._show_window_raw()
+            hwnd = hwnd or self._find_window_hwnd()
+            if hwnd:
+                set_window_rect_phys(hwnd, qx, qy, qw, qh)
+                set_window_topmost(hwnd, True)
+                set_dwm_corner_preference(hwnd, rounded=True)
+                self._apply_native_window_chrome()
+        else:
+            self._quickbar_mode = False
+            try:
+                if self._window and getattr(self._window, "native", None):
+                    import System.Drawing
+                    self._window.native.MinimumSize = System.Drawing.Size(1060, 720)
+            except Exception:
+                pass
+            if hwnd:
+                set_window_topmost(hwnd, False)
+                wx, wy, ww, wh = get_monitor_work_area(hwnd)
+                scale = float((get_window_rect_and_scale(hwnd) or {}).get("scale") or 1.0)
+                b = self._normal_bounds or {
+                    "x": wx + max(0, (ww - int(1300 * scale)) // 2),
+                    "y": wy + max(0, (wh - int(860 * scale)) // 2),
+                    "w": min(ww, int(1300 * scale)),
+                    "h": min(wh, int(860 * scale)),
+                }
+                set_window_rect_phys(hwnd, b["x"], b["y"], b["w"], b["h"])
+                set_dwm_corner_preference(hwnd, rounded=True)
+                self._apply_native_window_chrome()
+        return {"quickbar_mode": bool(self._quickbar_mode), "maximized": bool(self._is_maximized)}
+
+    def win_hide_quickbar(self):
+        """Oculta la Quick Bar a la bandeja (o restaura si la bandeja no está disponible)."""
+        if self._quickbar_mode and self._close_to_tray and HAS_TRAY and self._tray_icon is not None:
+            self._hide_to_tray(silent=True)
+            return True
+        return self.win_set_quickbar_mode(False)
+
+    def set_hotkey_mode(self, mode):
+        self._hotkey_mode = "quickbar" if mode == "quickbar" else "window"
+        self._save_prefs()
+        return self._hotkey_mode
 
     def set_language(self, lang):
         self._lang = normalize_lang(lang, self._lang)
@@ -876,7 +953,15 @@ class HubBackend:
             self.set_density(d["density"])
         if "close_to_tray" in d:
             self.set_close_to_tray(d["close_to_tray"])
-        return {"lang": self._lang, "theme": self._theme, "density": self._density, "close_to_tray": self._close_to_tray}
+        if d.get("hotkey_mode") in ("quickbar", "window"):
+            self.set_hotkey_mode(d["hotkey_mode"])
+        return {
+            "lang": self._lang,
+            "theme": self._theme,
+            "density": self._density,
+            "close_to_tray": self._close_to_tray,
+            "hotkey_mode": self._hotkey_mode,
+        }
 
     # ---------------- PERFILES MULTI-MODELO Y BACKUPS ----------------
     def apply_profile(self, profile_id):
@@ -2768,6 +2853,7 @@ class HubBackend:
             for attr, color in ((35, pal["caption"]), (36, pal["text"]), (34, pal["border"])):
                 v = ctypes.c_uint(color)
                 dwm.DwmSetWindowAttribute(hwnd, attr, ctypes.byref(v), ctypes.sizeof(v))
+            set_dwm_backdrop(hwnd, "mica")
             set_dwm_corner_preference(hwnd, rounded=not self._is_maximized)
 
             icon_path = os.path.join(BASE_DIR, "app_icon.ico")
@@ -2905,11 +2991,20 @@ class HubBackend:
             except Exception:
                 pass
 
+    def _on_global_hotkey(self):
+        if self._hotkey_mode == "quickbar":
+            if not self._in_tray and self._quickbar_mode:
+                self.win_hide_quickbar()
+            else:
+                self.win_set_quickbar_mode(True)
+        else:
+            self._show_window()
+
     def _setup_global_hotkey(self):
         if self._global_hotkey in ("", "off", "none"):
             self._hotkey_active = False
             return False
-        listener = GlobalHotkeyListener(self._global_hotkey, self._show_window)
+        listener = GlobalHotkeyListener(self._global_hotkey, self._on_global_hotkey)
         ok = listener.start()
         self._hotkey_listener = listener if ok else None
         self._hotkey_active = bool(ok)
@@ -2924,13 +3019,13 @@ class HubBackend:
             self._hotkey_listener = None
         self._hotkey_active = False
 
-    def _show_window(self):
+    def _show_window_raw(self):
         if not self._window:
             return
         self._in_tray = False
         try:
             self._window.show()
-            if not self._is_maximized:
+            if not self._is_maximized and not self._quickbar_mode:
                 self._window.restore()
             self._apply_native_window_chrome()
             hwnd = self._find_window_hwnd()
@@ -2939,6 +3034,13 @@ class HubBackend:
                 ctypes.windll.user32.SetForegroundWindow(hwnd)
         except Exception:
             pass
+
+    def _show_window(self):
+        if not self._window:
+            return
+        if self._quickbar_mode:
+            self.win_set_quickbar_mode(False)
+        self._show_window_raw()
 
     def _quit_completely(self):
         self._force_quit = True

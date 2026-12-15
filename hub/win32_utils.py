@@ -204,7 +204,7 @@ def parse_ver_tuple(v):
 
 
 def get_pe_file_version(exe_path):
-    """Lee ProductVersion/FileVersion de un ejecutable Windows vía Win32 API."""
+    """Lee ProductVersion/FileVersion (StringFileInfo con fallback VS_FIXEDFILEINFO) vía Win32 API."""
     if sys.platform != "win32" or not exe_path or not os.path.exists(exe_path):
         return ""
     try:
@@ -217,6 +217,38 @@ def get_pe_file_version(exe_path):
         buf = ctypes.create_string_buffer(size)
         if not ver.GetFileVersionInfoW(exe_path, 0, size, buf):
             return ""
+
+        # 1. Preferir StringFileInfo para conservar sufijos semver (-rc.1, -beta) cuando existan
+        try:
+            trans_ptr = ctypes.c_void_p()
+            trans_len = wintypes.UINT()
+            pairs = []
+            if ver.VerQueryValueW(buf, "\\VarFileInfo\\Translation", ctypes.byref(trans_ptr), ctypes.byref(trans_len)) and trans_len.value >= 4:
+                cnt = trans_len.value // 4
+                arr = ctypes.cast(trans_ptr, ctypes.POINTER(wintypes.WORD))
+                for i in range(cnt):
+                    pairs.append((arr[i * 2], arr[i * 2 + 1]))
+            pairs.append((0x0409, 0x04B0))
+            ver_re = re.compile(r"^v?(\d+\.\d+(?:\.\d+)?(?:-[A-Za-z0-9._-]+)?)$")
+            for lang_id, cp in pairs:
+                for key_name in ("FileVersion", "ProductVersion"):
+                    sub = f"\\StringFileInfo\\{lang_id:04x}{cp:04x}\\{key_name}"
+                    sp_ptr = ctypes.c_void_p()
+                    sp_len = wintypes.UINT()
+                    if ver.VerQueryValueW(buf, sub, ctypes.byref(sp_ptr), ctypes.byref(sp_len)) and sp_ptr.value and sp_len.value > 1:
+                        raw = ctypes.wstring_at(sp_ptr.value).strip()
+                        raw_clean = raw.split()[0].split(",")[0].strip()
+                        m = ver_re.match(raw_clean)
+                        if m and not m.group(1).startswith("0.0.0"):
+                            cand = m.group(1)
+                            # Normalizar 4 segmentos tipo 2.5.1.0 -> 2.5.1 si acaba en .0
+                            if re.match(r"^\d+\.\d+\.\d+\.0$", cand):
+                                cand = cand[:-2]
+                            return cand
+        except Exception:
+            pass
+
+        # 2. Fallback numérico VS_FIXEDFILEINFO
         p_val = ctypes.c_void_p()
         l_val = wintypes.UINT()
         if not ver.VerQueryValueW(buf, "\\", ctypes.byref(p_val), ctypes.byref(l_val)):
@@ -628,5 +660,37 @@ def set_dwm_corner_preference(hwnd, rounded=True):
         val = ctypes.c_int(2 if rounded else 1)
         ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, 33, ctypes.byref(val), ctypes.sizeof(val))
         return True
+    except Exception:
+        return False
+
+
+def set_dwm_backdrop(hwnd, mode="mica"):
+    """Aplica material nativo Win11 22H2+ (DWMWA_SYSTEMBACKDROP_TYPE=38: 2=Mica, 4=Tabbed, 1=None)."""
+    if sys.platform != "win32" or not hwnd:
+        return False
+    try:
+        import ctypes
+        code = {"none": 1, "mica": 2, "acrylic": 3, "tabbed": 4}.get(str(mode or "").lower(), 2)
+        val = ctypes.c_int(code)
+        ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, 38, ctypes.byref(val), ctypes.sizeof(val))
+        return True
+    except Exception:
+        return False
+
+
+def set_window_topmost(hwnd, topmost=True):
+    """Activa o desactiva Always-On-Top sin robar foco al calcular la Quick Bar."""
+    if sys.platform != "win32" or not hwnd:
+        return False
+    try:
+        import ctypes
+        from ctypes import wintypes
+        insert_after = wintypes.HWND(-1 if topmost else -2)
+        return bool(ctypes.windll.user32.SetWindowPos(
+            wintypes.HWND(hwnd),
+            insert_after,
+            0, 0, 0, 0,
+            0x0003 | 0x0010,  # SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE
+        ))
     except Exception:
         return False

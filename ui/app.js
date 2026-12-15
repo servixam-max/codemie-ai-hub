@@ -1,4 +1,4 @@
-/* CodeMie AI Hub v8.2 - Lógica (Resiliencia Failover, Benchmark, Team Blueprints, Snap Win11, i18n 4 idiomas). */
+/* CodeMie AI Hub v9.0 - Flagship Experience (Aura, Topología, QuickBar Raycast, Rail & Versiones exactas). */
 'use strict';
 
 const $ = (id) => document.getElementById(id);
@@ -10,11 +10,13 @@ let state = null;
 let lastLogSeq = 0;
 let currentView = 'apps';
 let firstStateApplied = false;
+let appsViewMode = 'grid';
+try { const av = localStorage.getItem('cm.appsView'); if (['grid', 'list', 'flow'].includes(av)) appsViewMode = av; } catch (e) {}
 const sigs = {};
 const QUICK_MODELS = ['gpt-6-luna', 'claude-sonnet-4-5-20250929', 'claude-opus-5-5', 'gemini-3.8-flash', 'deepseek-v4-pro'];
 const FAMILIES = ['all', 'Claude / Anthropic', 'OpenAI / GPT', 'Google Gemini', 'DeepSeek / Otros'];
 const CAT_FILTERS = ['all', 'detected', 'active', 'Desktop', 'IDE', 'CLI'];
-const THEMES = ['obsidian', 'graphite', 'light'];
+const THEMES = ['obsidian', 'midnight', 'graphite', 'light'];
 const LANGS = [{ c: 'es', n: 'Español' }, { c: 'en', n: 'English' }, { c: 'pt', n: 'Português' }, { c: 'de', n: 'Deutsch' }];
 const HOTKEYS = ['ctrl+alt+m', 'ctrl+alt+h', 'ctrl+shift+m', 'ctrl+alt+c', 'off'];
 const NO_SPLASH = document.documentElement.classList.contains('no-splash');
@@ -158,8 +160,15 @@ function applyTheme(th) {
   if (!THEMES.includes(th)) th = 'obsidian';
   document.documentElement.setAttribute('data-theme', th);
   try { localStorage.setItem('cm.theme', th); } catch (e) {}
-  $('btn-theme').innerHTML = ic(th === 'light' ? 'sun' : (th === 'graphite' ? 'contrast' : 'moon'), 14, 1.7);
+  const icoName = th === 'light' ? 'sun' : (th === 'graphite' ? 'contrast' : (th === 'midnight' ? 'layers' : 'moon'));
+  $('btn-theme').innerHTML = ic(icoName, 14, 1.7);
 }
+function applyRail(on) {
+  document.documentElement.classList.toggle('rail-mode', !!on);
+  try { localStorage.setItem('cm.rail', on ? '1' : '0'); } catch (e) {}
+  setTimeout(() => { placeNavIndicator(); if (appsViewMode === 'flow') drawTopologyWires(); }, 230);
+}
+function toggleRail() { applyRail(!document.documentElement.classList.contains('rail-mode')); }
 function applyDensity(d) {
   d = d === 'compact' ? 'compact' : 'comfortable';
   document.documentElement.setAttribute('data-density', d);
@@ -191,6 +200,7 @@ function placeNavIndicator() {
   ind.style.opacity = '1';
 }
 function switchView(view) {
+  if (document.documentElement.classList.contains('quickbar-mode')) exitQuickbarMode();
   currentView = view;
   document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
   document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + view));
@@ -200,6 +210,7 @@ function switchView(view) {
   if (view === 'updates' && api && (!state?.update_items || !state.update_items.length)) api.check_updates(false);
   if (view === 'catalog') renderCatalog();
   if (view === 'mcp') renderMcp(true);
+  if (view === 'apps' && appsViewMode === 'flow') requestAnimationFrame(drawTopologyWires);
 }
 async function apiCall(method, toast, ...args) {
   if (!window.pywebview?.api) return;
@@ -213,6 +224,7 @@ async function apiCall(method, toast, ...args) {
 
 /* --------------------------------------------------------------- modales */
 function openModal(id) {
+  if (document.documentElement.classList.contains('quickbar-mode')) exitQuickbarMode();
   const m = $(id);
   m.classList.add('open');
   requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add('shown')));
@@ -260,6 +272,32 @@ function modelFamily(id) {
   if (ml.includes('gemini')) return 'Google Gemini';
   if (ml.includes('gpt') || /^o[134]/.test(ml)) return 'OpenAI / GPT';
   return 'DeepSeek / Otros';
+}
+function familySlug(id) {
+  const f = modelFamily(id);
+  if (f.includes('OpenAI')) return 'openai';
+  if (f.includes('Claude')) return 'claude';
+  if (f.includes('Gemini')) return 'gemini';
+  if (f.includes('DeepSeek')) return 'deepseek';
+  return 'other';
+}
+const numTweens = new WeakMap();
+function animateNumber(el, target, suffix = '') {
+  if (!el) return;
+  const end = Math.max(0, Math.round(Number(target) || 0));
+  const prev = Number(el.dataset.val);
+  if (!Number.isFinite(prev)) { el.dataset.val = String(end); el.textContent = `${end}${suffix}`; return; }
+  if (prev === end) return;
+  if (numTweens.has(el)) cancelAnimationFrame(numTweens.get(el));
+  const t0 = performance.now(), dur = 260;
+  const step = (now) => {
+    const p = Math.min(1, (now - t0) / dur);
+    const e = 1 - Math.pow(1 - p, 3);
+    el.textContent = `${Math.round(prev + (end - prev) * e)}${suffix}`;
+    if (p < 1) numTweens.set(el, requestAnimationFrame(step));
+    else { el.dataset.val = String(end); numTweens.delete(el); }
+  };
+  numTweens.set(el, requestAnimationFrame(step));
 }
 
 /* ============================================================ ACCIONES */
@@ -357,6 +395,9 @@ function renderSparkline(values, ok) {
 function renderHero() {
   if (!state) return;
   const cur = state.current_model || 'gpt-6-luna';
+  document.documentElement.setAttribute('data-family', familySlug(cur));
+  const busyNow = !!(state.busy || state.benchmark_running || state.model_test_result?.testing);
+  $('gw-hero')?.classList.toggle('is-busy', busyNow);
   const pxOk = !!state.proxy_running;
   const ssoDot = state.auth_status === 'ok' ? 'ok' : (state.auth_status === 'required' ? 'err' : 'warn');
   const hist = state.latency_history || [];
@@ -377,7 +418,9 @@ function renderHero() {
   if (ctx) caps.push(`<span class="ctx-badge">${esc(ctx)}</span>`);
   $('hero-model-caps').innerHTML = caps.join('') + ic('chevron', 13, 1.8);
 
-  $('hero-spark-ms').textContent = pxOk ? `${state.proxy_latency_ms || hist[hist.length - 1] || 0} ms` : '-- ms';
+  const msVal = state.proxy_latency_ms || hist[hist.length - 1] || 0;
+  if (pxOk) animateNumber($('hero-spark-ms'), msVal, ' ms');
+  else { $('hero-spark-ms').dataset.val = ''; $('hero-spark-ms').textContent = '-- ms'; }
   renderSparkline(hist, pxOk);
 }
 
@@ -440,15 +483,104 @@ function ssoText() {
   return t('sso.checking');
 }
 
-/* ---- tarjetas de apps ---- */
+/* ---- tarjetas de apps + modos Tarjetas / Lista / Topología ---- */
+function setAppsViewMode(mode) {
+  appsViewMode = ['grid', 'list', 'flow'].includes(mode) ? mode : 'grid';
+  try { localStorage.setItem('cm.appsView', appsViewMode); } catch (e) {}
+  delete sigs.apps;
+  renderApps();
+}
+function applyAppsViewUi() {
+  $('av-grid')?.classList.toggle('active', appsViewMode === 'grid');
+  $('av-list')?.classList.toggle('active', appsViewMode === 'list');
+  $('av-flow')?.classList.toggle('active', appsViewMode === 'flow');
+  const grid = $('apps-grid'), topo = $('topo-stage');
+  if (grid) {
+    grid.style.display = appsViewMode === 'flow' ? 'none' : 'grid';
+    grid.classList.toggle('view-list', appsViewMode === 'list');
+  }
+  if (topo) topo.style.display = appsViewMode === 'flow' ? 'flex' : 'none';
+}
+function renderTopology() {
+  const host = $('topo-stage');
+  if (!host || !state) return;
+  const apps = state.apps || [];
+  const pxOk = !!state.proxy_running;
+  const ssoOk = state.auth_status === 'ok';
+  const resCfg = state.resilience || {};
+  const fbTxt = resCfg.failover_enabled !== false
+    ? `${t('topo.failover_on')}: ${(resCfg.fallback_chain || []).slice(0, 2).join(' -> ')}`
+    : t('topo.failover_off');
+  host.innerHTML = `
+    <div class="topo-head">
+      <div><div class="panel-title">${t('topo.title')}</div><div class="upd-note">${t('topo.sub')}</div></div>
+      <span class="upd-tag">${esc(fbTxt)}</span>
+    </div>
+    <div class="topo-canvas" id="topo-canvas">
+      <svg class="topo-svg" id="topo-svg"></svg>
+      <div class="topo-col">
+        <button class="topo-node ${ssoOk ? 'ok' : 'err'}" id="topo-sso" onclick="apiCall('run_reauth','toast.sso_started')" title="${esc(t('topo.click_sso'))}">
+          <div class="topo-node-top"><span>${t('topo.sso')}</span><span class="dot ${ssoOk ? 'ok live' : 'err'}"></span></div>
+          <div class="topo-node-sub">${esc(ssoText())}</div>
+        </button>
+      </div>
+      <div class="topo-col">
+        <button class="topo-node center ${pxOk ? 'ok' : 'err'}" id="topo-proxy" onclick="apiCall('toggle_proxy','toast.proxy_working')" title="${esc(t('topo.click_proxy'))}">
+          <div class="topo-node-top"><span>${t('topo.proxy')}</span><span class="dot ${pxOk ? 'ok live' : 'err'}"></span></div>
+          <div class="topo-node-sub">${pxOk ? `${state.proxy_model_count} ${t('hero.live')} · ${state.proxy_latency_ms}ms` : t('hero.offline')}</div>
+          <div class="topo-node-sub" style="color:var(--text-3);">${esc(state.current_model || 'gpt-6-luna')}</div>
+        </button>
+      </div>
+      <div class="topo-apps-col">
+        ${apps.map((a) => `
+          <button class="topo-app-node ${a.running ? 'is-running' : ''}" data-app="${esc(a.id)}" id="topo-app-${esc(a.id)}" onclick="appAct('open','${escJs(a.id)}')" title="${esc(t('topo.click_app', { name: a.name }))}">
+            <div class="app-tile" style="width:32px;height:32px;">${Icons.app(a.id, 16)}</div>
+            <div style="min-width:0;flex:1;">
+              <div class="topo-node-top"><span class="trunc" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(a.name)}</span><span class="dot ${a.running ? 'ok live' : (a.installed ? 'muted' : 'warn')}"></span></div>
+              <div class="topo-node-sub">${esc(a.real_model || t('app.not_configured'))}</div>
+            </div>
+          </button>`).join('')}
+      </div>
+    </div>`;
+  requestAnimationFrame(drawTopologyWires);
+}
+function drawTopologyWires() {
+  const canvas = $('topo-canvas'), svg = $('topo-svg');
+  const nSso = $('topo-sso'), nPx = $('topo-proxy');
+  if (!canvas || !svg || !nSso || !nPx || appsViewMode !== 'flow') return;
+  const cr = canvas.getBoundingClientRect();
+  if (!cr.width || !cr.height) return;
+  const pt = (el, side) => {
+    const r = el.getBoundingClientRect();
+    return { x: (side === 'r' ? r.right : r.left) - cr.left, y: r.top + r.height / 2 - cr.top };
+  };
+  const curve = (a, b, cls) => {
+    const dx = Math.max(28, Math.abs(b.x - a.x) * 0.5);
+    return `<path class="topo-wire ${cls}" d="M ${a.x.toFixed(1)} ${a.y.toFixed(1)} C ${(a.x + dx).toFixed(1)} ${a.y.toFixed(1)}, ${(b.x - dx).toFixed(1)} ${b.y.toFixed(1)}, ${b.x.toFixed(1)} ${b.y.toFixed(1)}" />`;
+  };
+  const pxOk = !!state?.proxy_running, ssoOk = state?.auth_status === 'ok';
+  let paths = curve(pt(nSso, 'r'), pt(nPx, 'l'), (ssoOk && pxOk) ? 'live' : 'err');
+  const pxOut = pt(nPx, 'r');
+  for (const a of (state?.apps || [])) {
+    const el = $(`topo-app-${a.id}`);
+    if (!el) continue;
+    const cls = !pxOk ? 'err' : (a.running ? 'active-app' : (a.installed ? 'live' : 'idle'));
+    paths += curve(pxOut, pt(el, 'l'), cls);
+  }
+  svg.setAttribute('viewBox', `0 0 ${cr.width} ${cr.height}`);
+  svg.innerHTML = paths;
+}
+
 function appDesc(a) { return tOr('appdesc.' + a.id, a.desc); }
 function renderApps() {
   const apps = state?.apps || [];
   const cur = state?.current_model || 'gpt-6-luna';
-  const sigVal = [cur, apps, state?.proxy_running, state?.proxy_model_count, state?.proxy_latency_ms, state?.proxy_uptime, state?.auth_status, state?.auth_info, state?.last_keepalive_str, state?.auto_reconnect, state?.updates_checking, state?.local_versions?.codemie_cli, state?.update_items?.length, I18N.lang];
+  const sigVal = [appsViewMode, cur, apps, state?.proxy_running, state?.proxy_model_count, state?.proxy_latency_ms, state?.proxy_uptime, state?.auth_status, state?.auth_info, state?.resilience, state?.last_keepalive_str, state?.auto_reconnect, state?.updates_checking, state?.local_versions?.codemie_cli, state?.update_items?.length, I18N.lang];
   if (!sigChanged('apps', sigVal)) return;
   renderMetricsStrip();
+  applyAppsViewUi();
   $('apps-toolbar-title').textContent = t('apps.active_n', { n: apps.length });
+  if (appsViewMode === 'flow') { renderTopology(); return; }
   $('apps-grid').innerHTML = apps.map((a, i) => {
     const cls = (a.running ? 'app-card spotlight reveal-block is-running' : (!a.installed ? 'app-card spotlight reveal-block is-missing' : 'app-card spotlight reveal-block'));
     const runDot = a.running ? 'ok live' : (a.installed ? 'muted' : 'warn');
@@ -459,9 +591,10 @@ function renderApps() {
     const ver = a.version ? `v${String(a.version).replace(/\s*\([^)]*\)/g, '')}` : a.badge;
     const upd = a.update_available ? `<button class="upd-pill-mini" title="${esc(t('app.update_avail'))}" onclick="switchView('updates')">${ic('updates', 10, 2.2)} ${t('app.update')}</button>` : '';
     const needInstall = !a.installed && a.installable;
+    const openLbl = a.running ? t('app.focus_btn') : t('app.open_btn');
     const primary = needInstall
       ? `<button class="btn-primary btn-sm" onclick="appAct('install','${escJs(a.id)}')">${ic('download', 13, 2)} ${t(a.install_kind === 'web' ? 'app.get_official' : 'app.install')}</button>`
-      : `<button class="btn-primary btn-sm" onclick="appAct('open','${escJs(a.id)}')">${t('app.open_btn')}</button>
+      : `<button class="btn-primary btn-sm" onclick="appAct('open','${escJs(a.id)}')">${openLbl}</button>
          <button class="btn-secondary btn-sm" onclick="appAct('sync','${escJs(a.id)}')">${t('app.sync')}</button>`;
     const btn = (act, icon, tip) => `<button class="icon-btn" title="${esc(t(tip))}" onclick="appAct('${act}','${escJs(a.id)}')">${ic(icon, 13, 1.7)}</button>`;
     const provIco = a.real_model ? Icons.provider(modelFamily(a.real_model), 12) : '';
@@ -1038,6 +1171,9 @@ function buildCmdkEntries() {
     { kind: K.a, label: t('cmdk.pick_model'), sub: `${(state?.models_catalog || []).length}`, run: () => openModelModal(null) },
     { kind: K.a, label: t('cmdk.test_model'), sub: state?.current_model || '', run: () => testCurrentModel() },
     { kind: K.a, label: t('cmdk.benchmark'), sub: '', run: () => runBenchmark() },
+    { kind: K.a, label: t('cmdk.quickbar'), sub: 'Raycast', run: () => enterQuickbarMode() },
+    { kind: K.a, label: t('cmdk.topology'), sub: 'SSO -> Proxy', run: () => { switchView('apps'); setAppsViewMode('flow'); } },
+    { kind: K.a, label: t('cmdk.rail'), sub: 'Ctrl B', run: () => toggleRail() },
     { kind: K.a, label: t('cmdk.export_bp'), sub: '.json', run: () => exportHubConfig() },
     { kind: K.a, label: t('cmdk.copy_proxy'), sub: '127.0.0.1:4001', run: () => copyProxyInfo() },
     { kind: K.a, label: t('cmdk.profiles'), sub: `${(state?.profiles || []).length}`, run: () => openProfilesModal() },
@@ -1205,7 +1341,7 @@ function renderSettings() {
     <div class="set-group"><div class="set-title">${t('set.language')}</div>
       <div class="seg">${LANGS.map((l) => `<button class="${l.c === I18N.lang ? 'active' : ''}" onclick="setLang('${l.c}')">${l.n}</button>`).join('')}</div></div>
     <div class="set-group"><div class="set-title">${t('set.appearance')}</div>
-      <div class="theme-cards">${themeCard('obsidian', '#070709', '#1b1b22', '#fafafa')}${themeCard('graphite', '#121215', '#26262d', '#f4f4f5')}${themeCard('light', '#f5f5f7', '#e1e1e7', '#09090b')}</div>
+      <div class="theme-cards" style="grid-template-columns:repeat(4,1fr);">${themeCard('obsidian', '#070709', '#1b1b22', '#fafafa')}${themeCard('midnight', '#070a12', '#172136', '#f8fafc')}${themeCard('graphite', '#121215', '#26262d', '#f4f4f5')}${themeCard('light', '#f5f5f7', '#e1e1e7', '#09090b')}</div>
       <div class="set-row"><div><div class="set-row-t">${t('set.density')}</div><div class="set-row-s">${t('set.density_sub')}</div></div>
         <div class="seg"><button class="${dn === 'comfortable' ? 'active' : ''}" onclick="setDensityTo('comfortable')">${t('set.comfortable')}</button><button class="${dn === 'compact' ? 'active' : ''}" onclick="setDensityTo('compact')">${t('set.compact')}</button></div></div></div>
     <div class="set-group"><div class="set-title">${t('set.behavior')}</div>
@@ -1213,7 +1349,9 @@ function renderSettings() {
       <div class="set-row"><div><div class="set-row-t">${t('side.autostart')}</div><div class="set-row-s">${t('set.autostart_sub')}</div></div>${sw(state.is_autostart_on, "toggleSwitch('autostart')")}</div>
       <div class="set-row"><div><div class="set-row-t">${t('side.guardian')}</div><div class="set-row-s">${t('set.guardian_sub')}</div></div>${sw(state.auto_reconnect, "toggleSwitch('guardian')")}</div>
       <div class="set-row"><div><div class="set-row-t">${t('set.hotkey')}</div><div class="set-row-s">${t('set.hotkey_sub')} <span class="state-chip" style="margin-left:4px;"><span class="dot ${state.global_hotkey === 'off' ? 'muted' : (state.hotkey_active ? 'ok' : 'warn')}"></span>${state.global_hotkey === 'off' ? t('set.hk_off') : (state.hotkey_active ? t('set.hk_on') : t('set.hk_busy'))}</span></div></div>
-        <select class="select-mono" onchange="onHotkeyChange(this.value)">${HOTKEYS.map((h) => `<option value="${h}" ${state.global_hotkey === h ? 'selected' : ''}>${h === 'off' ? t('set.hk_disabled') : h.split('+').map((x) => x[0].toUpperCase() + x.slice(1)).join(' + ')}</option>`).join('')}</select></div></div>
+        <select class="select-mono" onchange="onHotkeyChange(this.value)">${HOTKEYS.map((h) => `<option value="${h}" ${state.global_hotkey === h ? 'selected' : ''}>${h === 'off' ? t('set.hk_disabled') : h.split('+').map((x) => x[0].toUpperCase() + x.slice(1)).join(' + ')}</option>`).join('')}</select></div>
+      <div class="set-row"><div><div class="set-row-t">${t('set.hotkey_mode')}</div><div class="set-row-s">${t('set.hotkey_mode_sub')}</div></div>
+        <div class="seg"><button class="${state.hotkey_mode !== 'window' ? 'active' : ''}" onclick="onHotkeyModeChange('quickbar')">${t('set.hkm_quickbar')}</button><button class="${state.hotkey_mode === 'window' ? 'active' : ''}" onclick="onHotkeyModeChange('window')">${t('set.hkm_window')}</button></div></div></div>
     <div class="set-group"><div class="set-title">${t('set.data')}</div>
       <div class="set-row"><div><div class="set-row-t">${t('set.export_import')}</div><div class="set-row-s">${t('set.export_sub')}</div></div>
         <div class="row-gap"><button class="btn-secondary" onclick="importHubConfig()">${t('set.import')}</button><button class="btn-primary" onclick="exportHubConfig()">${t('set.export')}</button></div></div>
@@ -1229,6 +1367,54 @@ async function onHotkeyChange(val) {
   else if (res?.hotkey_active) showToast({ k: 'toast.hotkey_on', p: { k: res.global_hotkey.toUpperCase() } });
   else showToast('toast.hotkey_busy');
   setTimeout(() => isOpen('settings-modal') && renderSettings(), 350);
+}
+async function onHotkeyModeChange(mode) {
+  await apiCall('set_hotkey_mode', null, mode);
+  setTimeout(() => isOpen('settings-modal') && renderSettings(), 220);
+}
+
+/* ---- Modo Quick Bar Flotante (Raycast) ---- */
+let qbItems = [], qbIdx = 0;
+async function enterQuickbarMode() {
+  const res = await window.pywebview?.api?.win_set_quickbar_mode(true);
+  if (res) {
+    document.documentElement.classList.add('quickbar-mode');
+    $('qb-input').value = ''; qbIdx = 0; renderQuickbar();
+    setTimeout(() => $('qb-input')?.focus(), 70);
+  }
+}
+async function exitQuickbarMode() {
+  const res = await window.pywebview?.api?.win_set_quickbar_mode(false);
+  if (res) {
+    document.documentElement.classList.remove('quickbar-mode');
+    setTimeout(() => { placeNavIndicator(); if (appsViewMode === 'flow') drawTopologyWires(); }, 180);
+  }
+}
+function hideQuickbar() {
+  document.documentElement.classList.remove('quickbar-mode');
+  window.pywebview?.api?.win_hide_quickbar();
+}
+function syncAllQuickbar() {
+  syncAll();
+  $('qb-model-chip').textContent = t('qb.synced');
+  setTimeout(() => { $('qb-model-chip').textContent = state?.current_model || 'gpt-6-luna'; }, 1400);
+}
+function renderQuickbar() {
+  const inp = $('qb-input'), list = $('qb-list');
+  if (!inp || !list || !state) return;
+  $('qb-model-chip').textContent = state.current_model || 'gpt-6-luna';
+  const q = (inp.value || '').toLowerCase().trim();
+  qbItems = buildCmdkEntries().filter((it) => !q || it.label.toLowerCase().includes(q) || it.sub.toLowerCase().includes(q) || it.kind.toLowerCase().includes(q)).slice(0, 20);
+  if (qbIdx >= qbItems.length) qbIdx = 0;
+  list.innerHTML = qbItems.map((it, i) => `
+    <div class="qb-row ${i === qbIdx ? 'selected' : ''}" onclick="execQuickbar(${i})">
+      <div class="cmdk-left"><span class="cmdk-kind">${esc(it.kind)}</span><span style="font-size:13px;">${esc(it.label)}</span></div>
+      <span class="model-row-fam">${esc(it.sub)}</span>
+    </div>`).join('') || `<div class="upd-note" style="padding:14px;">${t('cmdk.none')}</div>`;
+}
+function execQuickbar(i) {
+  const it = qbItems[i];
+  if (it?.run) it.run();
 }
 
 /* ---- guía interactiva ---- */
@@ -1271,13 +1457,31 @@ function renderTourStep() {
 function nextTourStep() { if (tourIdx >= TOUR_STEPS.length - 1) endTour(true); else { tourIdx++; renderTourStep(); } }
 function prevTourStep() { if (tourIdx > 0) { tourIdx--; renderTourStep(); } }
 function endTour(save) { $('tour-overlay').classList.remove('open'); if (save) window.pywebview?.api?.set_tour_completed(true); }
-window.addEventListener('resize', () => { placeNavIndicator(); if ($('tour-overlay').classList.contains('open')) renderTourStep(); });
+window.addEventListener('resize', () => { placeNavIndicator(); if (appsViewMode === 'flow') drawTopologyWires(); if ($('tour-overlay').classList.contains('open')) renderTourStep(); });
 
 /* ========================================================= ESTADO / CHROME */
+let wasBusy = false;
+function triggerSyncWave() {
+  const btn = $('btn-sync-all'), txt = $('btn-sync-all-txt');
+  if (btn && txt) {
+    btn.classList.add('sync-done');
+    txt.textContent = t('qb.synced');
+    setTimeout(() => { btn.classList.remove('sync-done'); if (state) txt.textContent = t('cmd.sync_n', { n: (state.apps || []).length }); }, 1500);
+  }
+  document.querySelectorAll('#apps-grid .app-card').forEach((card, i) => {
+    setTimeout(() => { card.classList.add('sync-flash'); setTimeout(() => card.classList.remove('sync-flash'), 650); }, i * 75);
+  });
+}
 function renderChrome(s) {
-  const v = String(s.hub_version || '8.2.0').split('.').slice(0, 2).join('.');
+  const v = String(s.hub_version || '9.0.0').split('.').slice(0, 2).join('.');
   $('brand-ver').textContent = 'v' + v; $('splash-ver').textContent = 'v' + v;
   updateMaxUi(!!s.window_maximized);
+  const wasQb = document.documentElement.classList.contains('quickbar-mode');
+  document.documentElement.classList.toggle('quickbar-mode', !!s.quickbar_mode);
+  if (s.quickbar_mode && !wasQb) { $('qb-input').value = ''; qbIdx = 0; renderQuickbar(); setTimeout(() => $('qb-input')?.focus(), 70); }
+  else if (s.quickbar_mode) renderQuickbar();
+  if (wasBusy && !s.busy) triggerSyncWave();
+  wasBusy = !!s.busy;
   $('tb-proxy-dot').className = 'dot ' + (s.proxy_running ? 'ok live' : 'err');
   const ssoSoon = s.auth_status === 'ok' && typeof s.sso_expires_in_min === 'number' && s.sso_expires_in_min > 0 && s.sso_expires_in_min <= 45;
   const ssoBanner = $('sso-alert-banner');
@@ -1401,8 +1605,18 @@ window.addEventListener('drop', (e) => {
 
 /* ============================================================== TECLADO */
 document.addEventListener('keydown', (e) => {
+  const qb = document.documentElement.classList.contains('quickbar-mode');
+  if (qb) {
+    if (e.key === 'Escape') { e.preventDefault(); hideQuickbar(); }
+    else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && qbItems.length) {
+      e.preventDefault(); qbIdx = (qbIdx + (e.key === 'ArrowDown' ? 1 : -1) + qbItems.length) % qbItems.length; renderQuickbar();
+      document.querySelector('#qb-list .qb-row.selected')?.scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter' && qbItems.length) { e.preventDefault(); execQuickbar(qbIdx); }
+    return;
+  }
   const cmdk = isOpen('cmdk-modal'), model = isOpen('model-modal'), tour = $('tour-overlay').classList.contains('open');
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); closeModelModal(); closeProfilesModal(); closeBlueprintModal(); openCmdPalette(); }
+  else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') { e.preventDefault(); toggleRail(); }
   else if (e.key === 'Escape') {
     if (tour) endTour(true);
     closeLangMenu(); closeOnboardingModal(); closeCmdPalette(); closeModelModal(); closeProfilesModal(); closeInspector(); closeSettings(); closeBlueprintModal();
@@ -1439,6 +1653,7 @@ function boot() {
 (function init() {
   hydrateIcons();
   $('brand-mark').innerHTML = Icons.brandMark(15);
+  try { if (localStorage.getItem('cm.rail') === '1') document.documentElement.classList.add('rail-mode'); } catch (e) {}
   applyTheme(document.documentElement.getAttribute('data-theme'));
   I18N.lang = document.documentElement.lang || 'en';
   applyI18n();

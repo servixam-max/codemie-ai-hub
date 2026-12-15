@@ -570,22 +570,70 @@ def detect_local_versions():
             versions["claudecode"] = v
 
     for key, exe_path in [
-        ("opencode", os.path.join(local_app, "Programs", "@opencode-aidesktop", "OpenCode.exe")),
         ("deepseek_harness", os.path.join(local_app, "Programs", "DeepSeek Harness", "DeepSeek Harness.exe")),
-        ("aider", os.path.join(home, ".local", "bin", "aider.exe")),
     ]:
         v = get_pe_file_version(exe_path)
         if v:
             versions[key] = v
 
-    # Hermes Agent & Desktop
+    # OpenCode Desktop: comparar @opencode-aidesktop vs OpenCode y usar la versión mayor
+    best_oc = ""
+    for oc_exe in (
+        os.path.join(local_app, "Programs", "@opencode-aidesktop", "OpenCode.exe"),
+        os.path.join(local_app, "Programs", "OpenCode", "OpenCode.exe"),
+    ):
+        v = get_pe_file_version(oc_exe)
+        if v and (not best_oc or parse_ver_tuple(v) > parse_ver_tuple(best_oc)):
+            best_oc = v
+    if best_oc:
+        versions["opencode"] = best_oc
+
+    # Aider CLI: METADATA de uv / pipx (0 subprocesos), fallback PE binary
+    aider_ver = ""
+    for sp_dir in (
+        os.path.join(roaming, "uv", "tools", "aider-chat", "Lib", "site-packages"),
+        os.path.join(local_app, "uv", "tools", "aider-chat", "Lib", "site-packages"),
+        os.path.join(home, ".local", "pipx", "venvs", "aider-chat", "Lib", "site-packages"),
+    ):
+        if os.path.isdir(sp_dir):
+            try:
+                for entry in os.listdir(sp_dir):
+                    if entry.lower().startswith("aider_chat-") and entry.lower().endswith(".dist-info"):
+                        meta = os.path.join(sp_dir, entry, "METADATA")
+                        if os.path.isfile(meta):
+                            with open(meta, "r", encoding="utf-8", errors="replace") as mf:
+                                vm = re.search(r"^Version:\s*([^\r\n]+)", mf.read(2048), re.MULTILINE)
+                            if vm:
+                                aider_ver = vm.group(1).strip()
+                                break
+            except Exception:
+                pass
+        if aider_ver:
+            break
+    if not aider_ver:
+        aider_ver = get_pe_file_version(os.path.join(home, ".local", "bin", "aider.exe"))
+    if aider_ver:
+        versions["aider"] = aider_ver
+
+    # Hermes Agent & Desktop: priorizar install-stamp.json real antes de pyproject.toml / package.json
     try:
         h_repo = os.path.join(local_app, "hermes", "hermes-agent")
+        h_stamp = os.path.join(h_repo, "install-stamp.json")
+        h_pyp = os.path.join(h_repo, "pyproject.toml")
         h_pkg = os.path.join(h_repo, "package.json")
         h_init = os.path.join(h_repo, "hermes_cli", "__init__.py")
         h_ver = ""
         h_rel = ""
-        if os.path.exists(h_pkg):
+        if os.path.exists(h_stamp):
+            with open(h_stamp, "r", encoding="utf-8-sig") as f:
+                st_data = json.load(f)
+            h_ver = str(st_data.get("displayVersion") or st_data.get("baseVersion") or "").strip()
+        if (not h_ver or h_ver == "0.0.0") and os.path.exists(h_pyp):
+            with open(h_pyp, "r", encoding="utf-8", errors="replace") as f:
+                pm = re.search(r'^version\s*=\s*["\']([^"\']+)["\']', f.read(2048), re.MULTILINE)
+            if pm and pm.group(1).strip() != "0.0.0":
+                h_ver = pm.group(1).strip()
+        if (not h_ver or h_ver == "0.0.0") and os.path.exists(h_pkg):
             with open(h_pkg, "r", encoding="utf-8") as f:
                 h_ver = str(json.load(f).get("version", "")).strip()
         if os.path.exists(h_init):

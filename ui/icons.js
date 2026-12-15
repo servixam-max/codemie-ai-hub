@@ -45,7 +45,10 @@
     winMin: '<line x1="6" y1="12" x2="18" y2="12"/>',
     winMax: '<rect x="5.5" y="5.5" width="13" height="13" rx="1.5"/>',
     winRestore: '<rect x="5" y="8" width="11" height="11" rx="1.4"/><path d="M8 8V6.5A1.5 1.5 0 0 1 9.5 5H18a1 1 0 0 1 1 1v8.5a1.5 1.5 0 0 1-1.5 1.5H16"/>',
-    winClose: '<path d="M6 6 18 18M18 6 6 18"/>'
+    winClose: '<path d="M6 6 18 18M18 6 6 18"/>',
+    panelLeft: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
+    list: '<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/>',
+    flow: '<circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M7.5 12H12l4.5-6M12 12l4.5 6"/>'
   };
 
   /* ---------- Emblemas propios de las 8 apps nativas ---------- */

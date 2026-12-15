@@ -45,7 +45,7 @@
         </svg>
       </div>
     </div>
-    <div class="splash-word"><strong>CodeMie AI Hub</strong><span class="ver" id="splash-ver">v8.2</span></div>
+    <div class="splash-word"><strong>CodeMie AI Hub</strong><span class="ver" id="splash-ver">v9.0</span></div>
     <div class="splash-progress">
       <div class="splash-pills">
         <span class="sp-pill" id="sp-cli">CLI</span>
@@ -63,7 +63,7 @@
       <div class="tb-left pywebview-drag-region" ondblclick="winToggleMaximize()">
         <div class="brand-mark" id="brand-mark"></div>
         <span class="brand-title">CodeMie AI Hub</span>
-        <span class="brand-ver" id="brand-ver">v8.2</span>
+        <span class="brand-ver" id="brand-ver">v9.0</span>
         <span class="dot muted" id="tb-proxy-dot" title="127.0.0.1:4001"></span>
       </div>
 
@@ -77,6 +77,7 @@
       <div class="tb-drag-spacer pywebview-drag-region" ondblclick="winToggleMaximize()"></div>
 
       <div class="tb-right">
+        <button class="icon-btn" id="btn-quickbar" onclick="enterQuickbarMode()" data-i18n-title="qb.tip"><span data-icon="bolt" data-size="14"></span></button>
         <button class="btn-ghost" id="btn-lang" onclick="toggleLangMenu(event)" data-i18n-title="cmd.lang_tip"><span data-icon="globe" data-size="14"></span><span class="lang-pill" id="lang-code">ES</span></button>
         <button id="btn-theme" class="icon-btn" data-i18n-title="theme.cycle" onclick="cycleTheme()"></button>
         <button class="btn-ghost" id="btn-tour" onclick="startTour(true)" data-i18n-title="cmd.guide_tip"><span data-icon="help" data-size="14"></span><span data-i18n="cmd.guide"></span></button>
@@ -109,6 +110,9 @@
     <div class="app-body">
       <!-- SIDEBAR -->
       <aside class="sidebar">
+        <div class="sidebar-top-row">
+          <button class="icon-btn" id="btn-rail-toggle" onclick="toggleRail()" data-i18n-title="side.rail_tip"><span data-icon="panelLeft" data-size="14"></span></button>
+        </div>
         <nav class="nav-list" id="nav-list">
           <div class="nav-indicator" id="nav-indicator"></div>
           <div class="nav-group-lbl" data-i18n="nav.group.main"></div>
@@ -214,8 +218,16 @@
 
             <div class="apps-toolbar reveal-block" style="--i:2">
               <span class="apps-toolbar-title" id="apps-toolbar-title"></span>
-              <button class="mini-btn" onclick="switchView('catalog')" data-i18n="apps.manage"></button>
+              <div class="apps-toolbar-right">
+                <div class="view-seg" id="apps-view-seg">
+                  <button id="av-grid" class="active" onclick="setAppsViewMode('grid')"><span data-icon="apps" data-size="12"></span><span data-i18n="apps.v_grid"></span></button>
+                  <button id="av-list" onclick="setAppsViewMode('list')"><span data-icon="list" data-size="12"></span><span data-i18n="apps.v_list"></span></button>
+                  <button id="av-flow" onclick="setAppsViewMode('flow')"><span data-icon="flow" data-size="12"></span><span data-i18n="apps.v_flow"></span></button>
+                </div>
+                <button class="mini-btn" onclick="switchView('catalog')" data-i18n="apps.manage"></button>
+              </div>
             </div>
+            <div class="topo-stage spotlight" id="topo-stage" style="display:none;"></div>
             <div class="apps-grid" id="apps-grid"></div>
           </section>
 
@@ -407,6 +419,28 @@
           <div class="footer-right"><span id="foot-right"></span></div>
         </footer>
       </main>
+    </div>
+  </div>
+
+  <!-- Barra Rápida Flotante (Raycast Mode) -->
+  <div id="quickbar-shell">
+    <div class="qb-top">
+      <span data-icon="search" data-size="16"></span>
+      <input class="qb-input" id="qb-input" data-i18n-ph="qb.ph" oninput="renderQuickbar()" />
+      <span class="qb-model-chip pywebview-drag-region" id="qb-model-chip">gpt-6-luna</span>
+      <button class="mini-btn" id="qb-expand" onclick="exitQuickbarMode()" data-i18n="qb.expand"></button>
+      <button class="icon-btn" id="qb-close" onclick="hideQuickbar()" data-i18n-title="tb.close"><span data-icon="close" data-size="14"></span></button>
+    </div>
+    <div class="qb-chips" id="qb-chips">
+      <button class="mini-btn" onclick="syncAllQuickbar()"><span data-icon="refresh" data-size="12"></span><span data-i18n="app.sync"></span></button>
+      <button class="mini-btn" onclick="testCurrentModel()"><span data-icon="pulse" data-size="12"></span><span data-i18n="hero.test_live"></span></button>
+      <button class="mini-btn" onclick="runBenchmark()"><span data-icon="bolt" data-size="12"></span><span data-i18n="bench.run"></span></button>
+      <button class="mini-btn" onclick="apiCall('run_reauth','toast.sso_started')">SSO</button>
+    </div>
+    <div class="qb-list" id="qb-list"></div>
+    <div class="qb-ftr">
+      <span>CodeMie AI Hub v9.0 · 127.0.0.1:4001</span>
+      <span data-i18n="qb.esc_hide"></span>
     </div>
   </div>
 

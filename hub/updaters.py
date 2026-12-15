@@ -342,7 +342,7 @@ def check_all_updates(active_apps, local_versions, full=False, on_update=None):
     def _chk_cli():
         loc = vers.get("codemie_cli", "?")
         lat = _npm_latest("@codemieai/code")
-        st = "update" if is_remote_newer(lat, loc) else ("ok" if lat else "unknown")
+        st = "update" if is_remote_newer(lat, loc) else ("ok" if (lat and loc and loc != "?") else "unknown")
         _emit("codemie_cli", local_ver=loc, latest_ver=lat or "—", status=st)
 
     def _chk_opencode():
@@ -401,7 +401,7 @@ def check_all_updates(active_apps, local_versions, full=False, on_update=None):
             rel_notes = str(data.get("body") or "").strip()[:2400]
         except Exception:
             pass
-        st = "update" if is_remote_newer(lat, loc) else ("ok" if lat else "unknown")
+        st = "update" if is_remote_newer(lat, loc) else ("ok" if (lat and loc and loc != "?") else "unknown")
         _emit("hermes", local_ver=loc, latest_ver=lat or "—", status=st, release_url=rel_url, release_notes=rel_notes)
 
     def _chk_deepseek():
@@ -414,7 +414,7 @@ def check_all_updates(active_apps, local_versions, full=False, on_update=None):
             dl_url = _extract_x64_exe_url(yml, base_url="https://download.deepseek.com/dsh-desk/feeds/win-x64/")
         except Exception:
             pass
-        st = "update" if is_remote_newer(lat, loc) else ("ok" if lat else "unknown")
+        st = "update" if is_remote_newer(lat, loc) else ("ok" if (lat and loc and loc != "?") else "unknown")
         _emit("deepseek_harness", local_ver=loc, latest_ver=lat or "—", status=st, download_url=dl_url)
 
     def _chk_vscode():
@@ -427,13 +427,13 @@ def check_all_updates(active_apps, local_versions, full=False, on_update=None):
             dl_url = str(data.get("url", "")).strip()
         except Exception:
             pass
-        st = "update" if is_remote_newer(lat, loc) else ("ok" if lat else "unknown")
+        st = "update" if is_remote_newer(lat, loc) else ("ok" if (lat and loc and loc != "?") else "unknown")
         _emit("vscode", local_ver=loc, latest_ver=lat or "—", status=st, download_url=dl_url)
 
     def _chk_npm_app(aid, pkg):
         loc = vers.get(aid, "?")
         lat = _npm_latest(pkg)
-        st = "update" if is_remote_newer(lat, loc) else ("ok" if lat else "unknown")
+        st = "update" if is_remote_newer(lat, loc) else ("ok" if (lat and loc and loc != "?") else "unknown")
         _emit(aid, local_ver=loc, latest_ver=lat or "—", status=st)
 
     def _chk_aider():
@@ -444,7 +444,7 @@ def check_all_updates(active_apps, local_versions, full=False, on_update=None):
             lat = str(data.get("info", {}).get("version", "")).strip()
         except Exception:
             pass
-        st = "update" if is_remote_newer(lat, loc) else ("ok" if lat else "unknown")
+        st = "update" if is_remote_newer(lat, loc) else ("ok" if (lat and loc and loc != "?") else "unknown")
         _emit("aider", local_ver=loc, latest_ver=lat or "—", status=st)
 
     def _chk_claude_winget():
