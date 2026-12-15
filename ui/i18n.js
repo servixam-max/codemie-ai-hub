@@ -3,6 +3,12 @@
   'use strict';
 
   const es = {
+    'acc.amber': 'Ámbar',
+    'acc.emerald': 'Esmeralda',
+    'acc.indigo': 'Índigo',
+    'acc.mono': 'Monocromo',
+    'acc.rose': 'Rosa',
+
     'act.processing': 'Procesando...',
     'act.running': 'Ejecutando operación...',
     'act.view_console': 'Ver consola',
@@ -334,6 +340,8 @@
 
     'set.about': 'Acerca de',
     'set.about_sub': 'Suite local 100% nativa · 0 subprocesos en reposo · Código abierto',
+    'set.accent': 'Acento de interfaz',
+    'set.accent_sub': 'Color sutil para indicadores, interruptores y bordes activos.',
     'set.appearance': 'Apariencia',
     'set.autostart_sub': 'Arranca silenciosamente en la bandeja del sistema al iniciar sesión en Windows.',
     'set.behavior': 'Comportamiento del sistema',
@@ -431,6 +439,7 @@
     'hero.live': 'modelos activos',
     'hero.offline': 'detenido',
     'hero.test_live': 'Probar',
+    'theme.aurora': 'Aurora',
     'theme.graphite': 'Graphite',
     'theme.light': 'Daylight',
     'theme.midnight': 'Midnight',
@@ -558,6 +567,7 @@
     'upd.installed': 'Instalada',
     'upd.latest': 'Última',
     'upd.on_demand': 'Bajo demanda',
+    'upd.open_app_btn': 'Abrir app',
     'upd.open_store': 'Abrir Store',
     'upd.proxy_off': 'Proxy :4001 detenido',
     'upd.proxy_on': 'Proxy :4001 activo · PID {pid}',
@@ -573,6 +583,11 @@
     'upd.sub': 'Feeds HTTPS oficiales de cada app activa y lanzamientos del Hub.',
     'upd.sub_checking': 'Consultando feeds oficiales HTTPS en paralelo...',
     'upd.sub_last': 'Feeds HTTPS oficiales · Última comprobación: {t}',
+    'upd.banner_ok_s': 'Todas tus aplicaciones activas están verificadas contra sus feeds oficiales.',
+    'upd.banner_ok_t': 'Todo actualizado ({n} al día)',
+    'upd.banner_upd_s': 'Actualiza desde aquí o abre cada aplicación para usar su actualizador integrado.',
+    'upd.banner_upd_t': '{n} actualización(es) disponible(s)',
+    'upd.inapp_hint': 'También puedes actualizar desde dentro de la app (Ayuda / Ajustes -> Buscar actualizaciones).',
     'upd.title': 'Actualizaciones',
     'upd.up_to_date': 'Al día',
     'upd.update': 'Actualizar',
@@ -598,6 +613,12 @@
   };
 
   const en = {
+    'acc.amber': 'Amber',
+    'acc.emerald': 'Emerald',
+    'acc.indigo': 'Indigo',
+    'acc.mono': 'Mono',
+    'acc.rose': 'Rose',
+
     'act.processing': 'Processing...',
     'act.running': 'Running operation...',
     'act.view_console': 'View console',
@@ -929,6 +950,8 @@
 
     'set.about': 'About',
     'set.about_sub': '100% native local suite · 0 idle subprocesses · Open source',
+    'set.accent': 'Interface accent',
+    'set.accent_sub': 'Subtle tint for active indicators, switches, and focus borders.',
     'set.appearance': 'Appearance',
     'set.autostart_sub': 'Starts silently in the system tray when signing in to Windows.',
     'set.behavior': 'System behavior',
@@ -1026,6 +1049,7 @@
     'hero.live': 'models live',
     'hero.offline': 'offline',
     'hero.test_live': 'Test',
+    'theme.aurora': 'Aurora',
     'theme.graphite': 'Graphite',
     'theme.light': 'Daylight',
     'theme.midnight': 'Midnight',
@@ -1153,6 +1177,7 @@
     'upd.installed': 'Installed',
     'upd.latest': 'Latest',
     'upd.on_demand': 'On demand',
+    'upd.open_app_btn': 'Open app',
     'upd.open_store': 'Open Store',
     'upd.proxy_off': 'Proxy :4001 stopped',
     'upd.proxy_on': 'Proxy :4001 active · PID {pid}',
@@ -1168,6 +1193,11 @@
     'upd.sub': 'Official HTTPS feeds for active apps and Hub releases.',
     'upd.sub_checking': 'Querying official HTTPS feeds in parallel...',
     'upd.sub_last': 'Official HTTPS feeds · Last checked: {t}',
+    'upd.banner_ok_s': 'All active applications match their latest official release feeds.',
+    'upd.banner_ok_t': 'All up to date ({n} checked)',
+    'upd.banner_upd_s': 'Update directly here or open each desktop app to use its built-in updater.',
+    'upd.banner_upd_t': '{n} update(s) available',
+    'upd.inapp_hint': 'You can also update directly inside the app (Help / Settings -> Check for updates).',
     'upd.title': 'Updates',
     'upd.up_to_date': 'Up to date',
     'upd.update': 'Update',
@@ -1193,6 +1223,12 @@
   };
 
   const pt = {
+    'acc.amber': 'Âmbar',
+    'acc.emerald': 'Esmeralda',
+    'acc.indigo': 'Índigo',
+    'acc.mono': 'Monocromo',
+    'acc.rose': 'Rosa',
+
     'act.processing': 'Processando...',
     'act.running': 'Executando operação...',
     'act.view_console': 'Ver console',
@@ -1524,6 +1560,8 @@
 
     'set.about': 'Sobre',
     'set.about_sub': 'Suíte local 100% nativa · 0 subprocessos ociosos · Código aberto',
+    'set.accent': 'Cor de destaque',
+    'set.accent_sub': 'Tom sutil para indicadores ativos, seletores e bordas.',
     'set.appearance': 'Aparência',
     'set.autostart_sub': 'Inicia silenciosamente na bandeja do sistema ao entrar no Windows.',
     'set.behavior': 'Comportamento do sistema',
@@ -1621,6 +1659,7 @@
     'hero.live': 'modelos ativos',
     'hero.offline': 'parado',
     'hero.test_live': 'Testar',
+    'theme.aurora': 'Aurora',
     'theme.graphite': 'Graphite',
     'theme.light': 'Daylight',
     'theme.midnight': 'Midnight',
@@ -1748,6 +1787,7 @@
     'upd.installed': 'Instalada',
     'upd.latest': 'Mais recente',
     'upd.on_demand': 'Sob demanda',
+    'upd.open_app_btn': 'Abrir app',
     'upd.open_store': 'Abrir Store',
     'upd.proxy_off': 'Proxy :4001 parado',
     'upd.proxy_on': 'Proxy :4001 ativo · PID {pid}',
@@ -1763,6 +1803,11 @@
     'upd.sub': 'Feeds HTTPS oficiais de cada aplicativo ativo e lançamentos do Hub.',
     'upd.sub_checking': 'Consultando feeds oficiais HTTPS em paralelo...',
     'upd.sub_last': 'Feeds HTTPS oficiais · Última verificação: {t}',
+    'upd.banner_ok_s': 'Todos os aplicativos ativos correspondem aos feeds oficiais mais recentes.',
+    'upd.banner_ok_t': 'Tudo atualizado ({n} verificados)',
+    'upd.banner_upd_s': 'Atualize aqui ou abra cada aplicativo para usar o atualizador integrado.',
+    'upd.banner_upd_t': '{n} atualização(ões) disponível(is)',
+    'upd.inapp_hint': 'Você também pode atualizar diretamente dentro do aplicativo (Ajuda / Ajustes -> Verificar atualizações).',
     'upd.title': 'Atualizações',
     'upd.up_to_date': 'Atualizado',
     'upd.update': 'Atualizar',
@@ -1788,6 +1833,12 @@
   };
 
   const de = {
+    'acc.amber': 'Bernstein',
+    'acc.emerald': 'Smaragd',
+    'acc.indigo': 'Indigo',
+    'acc.mono': 'Monochrom',
+    'acc.rose': 'Rose',
+
     'act.processing': 'Wird verarbeitet...',
     'act.running': 'Vorgang läuft...',
     'act.view_console': 'Konsole öffnen',
@@ -2119,6 +2170,8 @@
 
     'set.about': 'Über',
     'set.about_sub': '100% native lokale Suite · 0 Leerlaufprozesse · Open Source',
+    'set.accent': 'Oberflächen-Akzent',
+    'set.accent_sub': 'Dezenter Farbton für aktive Indikatoren, Schalter und Fokusrahmen.',
     'set.appearance': 'Darstellung',
     'set.autostart_sub': 'Startet beim Windows-Login lautlos im Infobereich.',
     'set.behavior': 'Systemverhalten',
@@ -2216,6 +2269,7 @@
     'hero.live': 'Modelle aktiv',
     'hero.offline': 'offline',
     'hero.test_live': 'Testen',
+    'theme.aurora': 'Aurora',
     'theme.graphite': 'Graphite',
     'theme.light': 'Daylight',
     'theme.midnight': 'Midnight',
@@ -2343,6 +2397,7 @@
     'upd.installed': 'Installiert',
     'upd.latest': 'Neueste',
     'upd.on_demand': 'Auf Abruf',
+    'upd.open_app_btn': 'App öffnen',
     'upd.open_store': 'Store öffnen',
     'upd.proxy_off': 'Proxy :4001 gestoppt',
     'upd.proxy_on': 'Proxy :4001 aktiv · PID {pid}',
@@ -2358,6 +2413,11 @@
     'upd.sub': 'Offizielle HTTPS-Feeds aktiver Apps und Hub-Releases.',
     'upd.sub_checking': 'Offizielle HTTPS-Feeds werden parallel abgefragt...',
     'upd.sub_last': 'Offizielle HTTPS-Feeds · Zuletzt geprüft: {t}',
+    'upd.banner_ok_s': 'Alle aktiven Apps entsprechen ihren neuesten offiziellen Release-Feeds.',
+    'upd.banner_ok_t': 'Alles aktuell ({n} geprüft)',
+    'upd.banner_upd_s': 'Hier aktualisieren oder die jeweilige Desktop-App für den integrierten Updater öffnen.',
+    'upd.banner_upd_t': '{n} Update(s) verfügbar',
+    'upd.inapp_hint': 'Sie können Updates auch direkt in der App ausführen (Hilfe / Einstellungen -> Nach Updates suchen).',
     'upd.title': 'Updates',
     'upd.up_to_date': 'Aktuell',
     'upd.update': 'Aktualisieren',

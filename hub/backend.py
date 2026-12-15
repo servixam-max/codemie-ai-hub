@@ -70,11 +70,13 @@ from hub.mcp_manager import MCP_TEMPLATES, McpManager
 from hub.agents_sync import InstructionsManager, SkillsManager
 
 
-THEMES = ("obsidian", "midnight", "graphite", "light")
+THEMES = ("obsidian", "midnight", "aurora", "graphite", "light")
+ACCENTS = ("mono", "indigo", "emerald", "amber", "rose")
 # Colores DWM en formato COLORREF (0x00BBGGRR) y fondo CSS equivalente al tema
 THEME_CHROME = {
     "obsidian": {"caption": 0x000B0909, "text": 0x00FAFAFA, "border": 0x002A2727, "bg_hex": "#09090b"},
     "midnight": {"caption": 0x00140E0A, "text": 0x00FAF6F2, "border": 0x0032241D, "bg_hex": "#070a12"},
+    "aurora": {"caption": 0x00110A0E, "text": 0x00FAF6FC, "border": 0x00332436, "bg_hex": "#09070f"},
     "graphite": {"caption": 0x00161414, "text": 0x00FAFAFA, "border": 0x00332E2E, "bg_hex": "#141416"},
     "light": {"caption": 0x00FAFAFA, "text": 0x000B0909, "border": 0x00E7E4E4, "bg_hex": "#fafafa"},
 }
@@ -90,6 +92,7 @@ class HubBackend:
 
         prefs = self._load_prefs()
         self._theme = prefs["theme"]
+        self._accent = prefs["accent"]
         self._pinned_models = prefs["pinned_models"]
         self._tour_completed = prefs["tour_completed"]
         self._global_hotkey = prefs["global_hotkey"]
@@ -188,6 +191,7 @@ class HubBackend:
         default_pins = [m["id"] for m in QUICK_MODELS]
         prefs = {
             "theme": "obsidian",
+            "accent": "mono",
             "lang": detect_os_lang("en"),
             "density": "comfortable",
             "close_to_tray": True,
@@ -204,6 +208,8 @@ class HubBackend:
                 th = {"dark": "obsidian"}.get(raw.get("theme"), raw.get("theme"))
                 if th in THEMES:
                     prefs["theme"] = th
+                if raw.get("accent") in ACCENTS:
+                    prefs["accent"] = raw["accent"]
                 if raw.get("lang") in SUPPORTED_LANGS:
                     prefs["lang"] = raw["lang"]
                 if raw.get("density") in ("comfortable", "compact"):
@@ -231,6 +237,7 @@ class HubBackend:
                 json.dump(
                     {
                         "theme": self._theme,
+                        "accent": self._accent,
                         "lang": self._lang,
                         "density": self._density,
                         "close_to_tray": bool(self._close_to_tray),
@@ -441,6 +448,7 @@ class HubBackend:
                 "hub_installer_url": self._hub_installer_url,
                 "bg_subproc_mode": "0 subprocesos en reposo",
                 "theme": self._theme,
+                "accent": self._accent,
                 "lang": self._lang,
                 "density": self._density,
                 "close_to_tray": bool(self._close_to_tray),
@@ -503,6 +511,12 @@ class HubBackend:
         self._save_prefs()
         self._apply_native_window_chrome()
         return True
+
+    def set_accent(self, accent):
+        a = str(accent or "mono").strip().lower()
+        self._accent = a if a in ACCENTS else "mono"
+        self._save_prefs()
+        return self._accent
 
     # ---------------- CONTROLES DE VENTANA FRAMELESS ----------------
     def win_minimize(self):
@@ -949,6 +963,8 @@ class HubBackend:
             self.set_language(d["lang"])
         if "theme" in d:
             self.set_theme(d["theme"])
+        if "accent" in d:
+            self.set_accent(d["accent"])
         if d.get("density") in ("comfortable", "compact"):
             self.set_density(d["density"])
         if "close_to_tray" in d:
@@ -958,6 +974,7 @@ class HubBackend:
         return {
             "lang": self._lang,
             "theme": self._theme,
+            "accent": self._accent,
             "density": self._density,
             "close_to_tray": self._close_to_tray,
             "hotkey_mode": self._hotkey_mode,
@@ -1371,6 +1388,7 @@ class HubBackend:
             "exported_at": time.strftime("%Y-%m-%d %H:%M:%S"),
             "prefs": {
                 "theme": self._theme,
+                "accent": self._accent,
                 "lang": self._lang,
                 "density": self._density,
                 "pinned_models": list(self._pinned_models),
@@ -2829,11 +2847,34 @@ class HubBackend:
             pass
 
     def _find_window_hwnd(self):
-        if sys.platform != "win32":
+        if sys.platform != "win32" or self._window is None:
             return 0
         try:
             import ctypes
-            return ctypes.windll.user32.FindWindowW(None, "CodeMie AI Hub")
+            from ctypes import wintypes
+
+            user32 = ctypes.windll.user32
+            my_pid = os.getpid()
+            matched = [0]
+            enum_proc_type = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+            def _enum_cb(hwnd, _lparam):
+                pid = wintypes.DWORD(0)
+                user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+                if pid.value != my_pid:
+                    return True
+                length = user32.GetWindowTextLengthW(hwnd)
+                if length <= 0:
+                    return True
+                buf = ctypes.create_unicode_buffer(length + 1)
+                user32.GetWindowTextW(hwnd, buf, length + 1)
+                if buf.value == "CodeMie AI Hub":
+                    matched[0] = int(hwnd)
+                    return False
+                return True
+
+            user32.EnumWindows(enum_proc_type(_enum_cb), 0)
+            return matched[0]
         except Exception:
             return 0
 
@@ -2842,6 +2883,8 @@ class HubBackend:
             return
         try:
             import ctypes
+            from ctypes import wintypes
+
             hwnd = self._find_window_hwnd()
             if not hwnd:
                 return
@@ -2856,14 +2899,18 @@ class HubBackend:
             set_dwm_backdrop(hwnd, "mica")
             set_dwm_corner_preference(hwnd, rounded=not self._is_maximized)
 
-            icon_path = os.path.join(BASE_DIR, "app_icon.ico")
-            if os.path.exists(icon_path):
-                hicon_sm = ctypes.windll.user32.LoadImageW(None, icon_path, 1, 16, 16, 0x0010)
-                hicon_lg = ctypes.windll.user32.LoadImageW(None, icon_path, 1, 32, 32, 0x0010 | 0x0040)
-                if hicon_sm:
-                    ctypes.windll.user32.SendMessageW(hwnd, 0x0080, 0, hicon_sm)
-                if hicon_lg:
-                    ctypes.windll.user32.SendMessageW(hwnd, 0x0080, 1, hicon_lg)
+            if getattr(self, "_icon_hwnd", 0) != hwnd:
+                icon_path = os.path.join(BASE_DIR, "app_icon.ico")
+                if os.path.exists(icon_path):
+                    user32 = ctypes.windll.user32
+                    hicon_sm = user32.LoadImageW(None, icon_path, 1, 16, 16, 0x0010)
+                    hicon_lg = user32.LoadImageW(None, icon_path, 1, 32, 32, 0x0010 | 0x0040)
+                    res = wintypes.DWORD(0)
+                    if hicon_sm:
+                        user32.SendMessageTimeoutW(hwnd, 0x0080, 0, hicon_sm, 0x0002, 500, ctypes.byref(res))
+                    if hicon_lg:
+                        user32.SendMessageTimeoutW(hwnd, 0x0080, 1, hicon_lg, 0x0002, 500, ctypes.byref(res))
+                self._icon_hwnd = hwnd
         except Exception:
             pass
 

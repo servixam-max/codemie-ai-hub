@@ -10,6 +10,7 @@
       var d = document.documentElement;
       try {
         d.setAttribute('data-theme', localStorage.getItem('cm.theme') || 'obsidian');
+        d.setAttribute('data-accent', localStorage.getItem('cm.accent') || 'mono');
         d.setAttribute('data-density', localStorage.getItem('cm.density') || 'comfortable');
         var l = localStorage.getItem('cm.lang');
         if (!l) { l = (navigator.language || 'en').slice(0, 2).toLowerCase(); if (['es','en','pt','de'].indexOf(l) < 0) l = 'en'; }
@@ -45,7 +46,7 @@
         </svg>
       </div>
     </div>
-    <div class="splash-word"><strong>CodeMie AI Hub</strong><span class="ver" id="splash-ver">v9.0</span></div>
+    <div class="splash-word"><strong>CodeMie AI Hub</strong><span class="ver" id="splash-ver">v9.1</span></div>
     <div class="splash-progress">
       <div class="splash-pills">
         <span class="sp-pill" id="sp-cli">CLI</span>
@@ -63,7 +64,7 @@
       <div class="tb-left pywebview-drag-region" ondblclick="winToggleMaximize()">
         <div class="brand-mark" id="brand-mark"></div>
         <span class="brand-title">CodeMie AI Hub</span>
-        <span class="brand-ver" id="brand-ver">v9.0</span>
+        <span class="brand-ver" id="brand-ver">v9.1</span>
         <span class="dot muted" id="tb-proxy-dot" title="127.0.0.1:4001"></span>
       </div>
 
@@ -110,12 +111,12 @@
     <div class="app-body">
       <!-- SIDEBAR -->
       <aside class="sidebar">
-        <div class="sidebar-top-row">
-          <button class="icon-btn" id="btn-rail-toggle" onclick="toggleRail()" data-i18n-title="side.rail_tip"><span data-icon="panelLeft" data-size="14"></span></button>
-        </div>
         <nav class="nav-list" id="nav-list">
           <div class="nav-indicator" id="nav-indicator"></div>
-          <div class="nav-group-lbl" data-i18n="nav.group.main"></div>
+          <div class="nav-group-hdr">
+            <div class="nav-group-lbl" data-i18n="nav.group.main"></div>
+            <button class="icon-btn" id="btn-rail-toggle" onclick="toggleRail()" data-i18n-title="side.rail_tip" style="width:24px;height:24px;"><span data-icon="panelLeft" data-size="13"></span></button>
+          </div>
           <button class="nav-item active" data-view="apps" onclick="switchView('apps')">
             <span class="nav-item-left"><span data-icon="apps" data-size="15"></span><span class="nav-label" data-i18n="nav.apps"></span></span>
             <span class="nav-badge" id="nav-apps-count">0</span>
@@ -439,7 +440,7 @@
     </div>
     <div class="qb-list" id="qb-list"></div>
     <div class="qb-ftr">
-      <span>CodeMie AI Hub v9.0 · 127.0.0.1:4001</span>
+      <span>CodeMie AI Hub v9.1 · 127.0.0.1:4001</span>
       <span data-i18n="qb.esc_hide"></span>
     </div>
   </div>

@@ -1,4 +1,4 @@
-/* CodeMie AI Hub v9.0 - Flagship Experience (Aura, Topología, QuickBar Raycast, Rail & Versiones exactas). */
+/* CodeMie AI Hub v9.1 - Sculpted Glass Experience (Aurora, Custom Accents, Smooth Sparkline & In-App Update Hints). */
 'use strict';
 
 const $ = (id) => document.getElementById(id);
@@ -16,7 +16,14 @@ const sigs = {};
 const QUICK_MODELS = ['gpt-6-luna', 'claude-sonnet-4-5-20250929', 'claude-opus-5-5', 'gemini-3.8-flash', 'deepseek-v4-pro'];
 const FAMILIES = ['all', 'Claude / Anthropic', 'OpenAI / GPT', 'Google Gemini', 'DeepSeek / Otros'];
 const CAT_FILTERS = ['all', 'detected', 'active', 'Desktop', 'IDE', 'CLI'];
-const THEMES = ['obsidian', 'midnight', 'graphite', 'light'];
+const THEMES = ['obsidian', 'midnight', 'aurora', 'graphite', 'light'];
+const ACCENTS = [
+  { id: 'mono', hex: '#cbd5e1' },
+  { id: 'indigo', hex: '#818cf8' },
+  { id: 'emerald', hex: '#34d399' },
+  { id: 'amber', hex: '#f59e0b' },
+  { id: 'rose', hex: '#fb7185' },
+];
 const LANGS = [{ c: 'es', n: 'Español' }, { c: 'en', n: 'English' }, { c: 'pt', n: 'Português' }, { c: 'de', n: 'Deutsch' }];
 const HOTKEYS = ['ctrl+alt+m', 'ctrl+alt+h', 'ctrl+shift+m', 'ctrl+alt+c', 'off'];
 const NO_SPLASH = document.documentElement.classList.contains('no-splash');
@@ -160,8 +167,18 @@ function applyTheme(th) {
   if (!THEMES.includes(th)) th = 'obsidian';
   document.documentElement.setAttribute('data-theme', th);
   try { localStorage.setItem('cm.theme', th); } catch (e) {}
-  const icoName = th === 'light' ? 'sun' : (th === 'graphite' ? 'contrast' : (th === 'midnight' ? 'layers' : 'moon'));
+  const icoName = th === 'light' ? 'sun' : (th === 'graphite' ? 'contrast' : (th === 'midnight' ? 'layers' : (th === 'aurora' ? 'bolt' : 'moon')));
   $('btn-theme').innerHTML = ic(icoName, 14, 1.7);
+}
+function applyAccent(ac) {
+  const valid = ACCENTS.some((x) => x.id === ac) ? ac : 'mono';
+  document.documentElement.setAttribute('data-accent', valid);
+  try { localStorage.setItem('cm.accent', valid); } catch (e) {}
+}
+async function setAccentTo(ac) {
+  applyAccent(ac);
+  if (window.pywebview?.api) await window.pywebview.api.set_accent(ac);
+  if ($('settings-modal').classList.contains('open')) renderSettings();
 }
 function applyRail(on) {
   document.documentElement.classList.toggle('rail-mode', !!on);
@@ -367,29 +384,64 @@ function sigChanged(name, val) {
   return true;
 }
 
-/* ---- Gateway Hero + Sparkline ---- */
+/* ---- Gateway Hero + Sparkline suavizado e interactivo ---- */
+function smoothSparkPath(coords) {
+  if (coords.length < 2) return '';
+  let d = `M${coords[0][0].toFixed(1)},${coords[0][1].toFixed(1)}`;
+  for (let i = 0; i < coords.length - 1; i++) {
+    const p0 = coords[i], p1 = coords[i + 1];
+    const cx = ((p0[0] + p1[0]) / 2).toFixed(1);
+    d += ` C${cx},${p0[1].toFixed(1)} ${cx},${p1[1].toFixed(1)} ${p1[0].toFixed(1)},${p1[1].toFixed(1)}`;
+  }
+  return d;
+}
 function renderSparkline(values, ok) {
   const svg = $('hero-sparkline');
   if (!svg) return;
-  const W = 240, H = 42, padY = 5;
+  const W = 240, H = 42, padY = 6;
   const pts = (values && values.length >= 2) ? values.slice(-24) : (ok ? [18, 16, 19, 15, 17, 14] : [0, 0, 0, 0]);
   const max = Math.max(40, ...pts), min = Math.max(0, Math.min(...pts) - 4);
   const span = Math.max(1, max - min);
   const coords = pts.map((v, i) => [
-    (i / Math.max(1, pts.length - 1)) * (W - 6) + 3,
+    (i / Math.max(1, pts.length - 1)) * (W - 8) + 4,
     H - padY - ((v - min) / span) * (H - padY * 2),
   ]);
-  const line = coords.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+  const line = smoothSparkPath(coords);
   const area = `${line} L${coords[coords.length - 1][0].toFixed(1)},${H} L${coords[0][0].toFixed(1)},${H} Z`;
   const stroke = ok ? '#22c55e' : '#ef4444';
   const last = coords[coords.length - 1];
   svg.innerHTML = `
-    <defs><linearGradient id="spGrad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="${stroke}" stop-opacity="0.28"/><stop offset="100%" stop-color="${stroke}" stop-opacity="0.0"/>
-    </linearGradient></defs>
+    <defs>
+      <linearGradient id="spGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${stroke}" stop-opacity="0.30"/><stop offset="100%" stop-color="${stroke}" stop-opacity="0.0"/>
+      </linearGradient>
+      <filter id="spGlow" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    </defs>
     <path d="${area}" fill="url(#spGrad)" />
-    <path d="${line}" fill="none" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-    <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="3.2" fill="${stroke}" />`;
+    <path d="${line}" fill="none" stroke="${stroke}" stroke-width="1.9" stroke-linecap="round" filter="url(#spGlow)" />
+    <line id="sp-guide" x1="0" y1="2" x2="0" y2="${H}" stroke="${stroke}" stroke-opacity="0.35" stroke-dasharray="2 2" style="display:none;" />
+    <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="6" fill="${stroke}" fill-opacity="0.20" />
+    <circle id="sp-dot" cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="3.1" fill="${stroke}" />`;
+  svg.onmousemove = (ev) => {
+    if (!ok || !pts.length) return;
+    const r = svg.getBoundingClientRect();
+    const ratio = Math.min(1, Math.max(0, (ev.clientX - r.left) / Math.max(1, r.width)));
+    const idx = Math.round(ratio * (pts.length - 1));
+    const [gx, gy] = coords[idx];
+    const g = svg.querySelector('#sp-guide'), d = svg.querySelector('#sp-dot');
+    if (g) { g.setAttribute('x1', gx.toFixed(1)); g.setAttribute('x2', gx.toFixed(1)); g.style.display = ''; }
+    if (d) { d.setAttribute('cx', gx.toFixed(1)); d.setAttribute('cy', gy.toFixed(1)); }
+    $('hero-spark-ms').textContent = `${Math.round(pts[idx])} ms`;
+  };
+  svg.onmouseleave = () => {
+    const g = svg.querySelector('#sp-guide'), d = svg.querySelector('#sp-dot');
+    if (g) g.style.display = 'none';
+    if (d) { d.setAttribute('cx', last[0].toFixed(1)); d.setAttribute('cy', last[1].toFixed(1)); }
+    if (state) {
+      const latest = state.proxy_latency_ms || pts[pts.length - 1] || 0;
+      $('hero-spark-ms').textContent = ok ? `${latest} ms` : '-- ms';
+    }
+  };
 }
 
 function renderHero() {
@@ -588,7 +640,11 @@ function renderApps() {
     const synced = a.real_model && a.real_model === cur;
     const syncDot = !a.real_model ? 'warn' : (synced ? 'ok' : 'warn');
     const syncTxt = !a.real_model ? t('app.no_config') : (synced ? t('app.synced') : t('app.own_model'));
-    const ver = a.version ? `v${String(a.version).replace(/\s*\([^)]*\)/g, '')}` : a.badge;
+    const ver = a.version ? `v${String(a.version).replace(/\s*\([^)]*\)/g, '')}` : '';
+    const proto = String(a.protocol || 'openai').toUpperCase();
+    const metaHtml = ver
+      ? `<span>${esc(ver)}</span><span>·</span><span>${esc(proto)}</span>`
+      : `<span>${esc(a.badge)}</span><span>·</span><span>${esc(proto)}</span>`;
     const upd = a.update_available ? `<button class="upd-pill-mini" title="${esc(t('app.update_avail'))}" onclick="switchView('updates')">${ic('updates', 10, 2.2)} ${t('app.update')}</button>` : '';
     const needInstall = !a.installed && a.installable;
     const openLbl = a.running ? t('app.focus_btn') : t('app.open_btn');
@@ -604,7 +660,7 @@ function renderApps() {
           <div class="card-top">
             <div class="card-id"><div class="app-tile">${Icons.app(a.id, 19)}</div>
               <div><div class="app-name">${esc(a.name)}</div>
-              <div class="app-meta"><span>${esc(ver)}</span><span>·</span><span>${esc(a.badge)}</span><span>·</span><span>${esc((a.protocol || 'openai').toUpperCase())}</span></div></div></div>
+              <div class="app-meta">${metaHtml}</div></div></div>
             <div class="card-top-chips"><span class="state-chip"><span class="dot ${runDot}"></span>${runTxt}</span>${upd}</div>
           </div>
           <div class="card-mid" style="margin-top:11px;">
@@ -699,7 +755,18 @@ function renderUpdates() {
   const cli = items.find((x) => x.id === 'codemie_cli');
   const hub = items.find((x) => x.id === 'codemie_hub');
   const apps = items.filter((x) => x.id !== 'codemie_cli' && x.id !== 'codemie_hub');
+  const DESKTOP_UPD_APPS = new Set(['opencode', 'hermes', 'deepseek_harness', 'claude', 'vscode']);
+  const totalUpd = items.filter((x) => x.status === 'update').length;
   let html = '';
+  if (items.length && (!checking || items.some((x) => x.status !== 'checking'))) {
+    html += `
+      <div class="upd-summary-banner ${totalUpd > 0 ? 'warn' : 'ok'}">
+        <div>
+          <div class="diag-title"><span class="dot ${totalUpd > 0 ? 'warn' : 'ok live'}"></span><span>${totalUpd > 0 ? t('upd.banner_upd_t', { n: totalUpd }) : t('upd.banner_ok_t', { n: items.length })}</span></div>
+          <div class="upd-note" style="margin-top:2px;">${totalUpd > 0 ? t('upd.banner_upd_s') : t('upd.banner_ok_s')}</div>
+        </div>
+      </div>`;
+  }
   if (!items.length || (checking && !items.some((x) => x.status !== 'checking'))) {
     html += '<div class="shimmer"></div><div class="shimmer"></div><div class="shimmer"></div>';
   }
@@ -751,12 +818,15 @@ function renderUpdates() {
     } else if (it.download_url && it.status === 'update') {
       act = `<button class="btn-primary" onclick="downloadInstallUpdate('${escJs(it.id)}','${escJs(it.name)}')">${t('upd.download')}</button>`;
     }
+    const isDesk = DESKTOP_UPD_APPS.has(it.id);
+    const inAppHint = isDesk ? `<div class="upd-inapp-hint">${ic('bolt', 11)} ${t('upd.inapp_hint')}</div>` : '';
+    const openBtn = isDesk ? `<button class="btn-secondary" onclick="appAct('open','${escJs(it.id)}')">${ic('external', 12)} ${t('upd.open_app_btn')}</button>` : '';
     return `
       <div class="upd-card spotlight" data-app="${esc(it.id)}" style="--i:${idx++}"><div class="upd-card-left"><div class="app-tile">${Icons.app(it.id, 19)}</div><div>
         <div class="upd-title-row"><span>${esc(it.name)}</span><span class="upd-tag">${esc(it.source)}</span></div>
         <div class="upd-meta">${t('upd.installed')}: <strong>${esc(it.local_ver)}</strong> <span class="ver-arrow">→</span> ${t('upd.latest')}: <strong>${esc(trLatest(it.latest_ver))}</strong></div>
-        <div class="upd-note">${esc(tOr('updnote.' + it.id, it.note))}</div>${renderReleaseNotesBox(it)}</div></div>
-        <div class="upd-right"><span class="state-chip"><span class="dot ${st.dot}"></span>${st.label}</span>${act}</div></div>`;
+        <div class="upd-note">${esc(tOr('updnote.' + it.id, it.note))}</div>${inAppHint}${renderReleaseNotesBox(it)}</div></div>
+        <div class="upd-right"><span class="state-chip"><span class="dot ${st.dot}"></span>${st.label}</span>${openBtn}${act}</div></div>`;
   }).join('');
   $('updates-list').innerHTML = html;
 }
@@ -1333,6 +1403,7 @@ function copyPsOneliner(btn) {
 function renderSettings() {
   if (!state) return;
   const th = document.documentElement.getAttribute('data-theme');
+  const ac = document.documentElement.getAttribute('data-accent') || 'mono';
   const dn = document.documentElement.getAttribute('data-density');
   const sw = (on, fn) => `<button class="switch ${on ? 'on' : ''}" onclick="${fn}"></button>`;
   const swatch = (bg, s2, fg) => `<div class="theme-swatch" style="background:${bg}"><i style="background:${s2}"></i><i style="background:${s2};flex:2"></i><i style="background:${fg};flex:.6"></i></div>`;
@@ -1341,7 +1412,9 @@ function renderSettings() {
     <div class="set-group"><div class="set-title">${t('set.language')}</div>
       <div class="seg">${LANGS.map((l) => `<button class="${l.c === I18N.lang ? 'active' : ''}" onclick="setLang('${l.c}')">${l.n}</button>`).join('')}</div></div>
     <div class="set-group"><div class="set-title">${t('set.appearance')}</div>
-      <div class="theme-cards" style="grid-template-columns:repeat(4,1fr);">${themeCard('obsidian', '#070709', '#1b1b22', '#fafafa')}${themeCard('midnight', '#070a12', '#172136', '#f8fafc')}${themeCard('graphite', '#121215', '#26262d', '#f4f4f5')}${themeCard('light', '#f5f5f7', '#e1e1e7', '#09090b')}</div>
+      <div class="theme-cards">${themeCard('obsidian', '#070709', '#1b1b22', '#fafafa')}${themeCard('midnight', '#070a12', '#172136', '#f8fafc')}${themeCard('aurora', '#09070f', '#241a3c', '#f5f3ff')}${themeCard('graphite', '#121215', '#26262d', '#f4f4f5')}${themeCard('light', '#f5f5f7', '#e1e1e7', '#09090b')}</div>
+      <div class="set-row"><div><div class="set-row-t">${t('set.accent')}</div><div class="set-row-s">${t('set.accent_sub')}</div></div>
+        <div class="accent-row">${ACCENTS.map((a) => `<button class="accent-pill ${ac === a.id ? 'active' : ''}" onclick="setAccentTo('${a.id}')"><span class="accent-dot" style="background:${a.hex}"></span><span>${t('acc.' + a.id)}</span></button>`).join('')}</div></div>
       <div class="set-row"><div><div class="set-row-t">${t('set.density')}</div><div class="set-row-s">${t('set.density_sub')}</div></div>
         <div class="seg"><button class="${dn === 'comfortable' ? 'active' : ''}" onclick="setDensityTo('comfortable')">${t('set.comfortable')}</button><button class="${dn === 'compact' ? 'active' : ''}" onclick="setDensityTo('compact')">${t('set.compact')}</button></div></div></div>
     <div class="set-group"><div class="set-title">${t('set.behavior')}</div>
@@ -1473,7 +1546,7 @@ function triggerSyncWave() {
   });
 }
 function renderChrome(s) {
-  const v = String(s.hub_version || '9.0.0').split('.').slice(0, 2).join('.');
+  const v = String(s.hub_version || '9.1.0').split('.').slice(0, 2).join('.');
   $('brand-ver').textContent = 'v' + v; $('splash-ver').textContent = 'v' + v;
   updateMaxUi(!!s.window_maximized);
   const wasQb = document.documentElement.classList.contains('quickbar-mode');
@@ -1530,7 +1603,7 @@ function applyState(s) {
   state = s;
   if (!firstStateApplied) {
     firstStateApplied = true;
-    applyTheme(s.theme); applyDensity(s.density);
+    applyTheme(s.theme); applyAccent(s.accent); applyDensity(s.density);
     if (s.lang && s.lang !== I18N.lang) { I18N.lang = s.lang; try { localStorage.setItem('cm.lang', s.lang); } catch (e) {} applyI18n(); }
     runSplash(s);
   }
@@ -1655,6 +1728,7 @@ function boot() {
   $('brand-mark').innerHTML = Icons.brandMark(15);
   try { if (localStorage.getItem('cm.rail') === '1') document.documentElement.classList.add('rail-mode'); } catch (e) {}
   applyTheme(document.documentElement.getAttribute('data-theme'));
+  applyAccent(document.documentElement.getAttribute('data-accent'));
   I18N.lang = document.documentElement.lang || 'en';
   applyI18n();
   applyConsoleFilter();
