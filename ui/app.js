@@ -1,4 +1,4 @@
-/* CodeMie AI Hub v8 - Lógica de interfaz. Todo texto visible pasa por t() (ES / EN / PT / DE). */
+/* CodeMie AI Hub v8.1 - Lógica Flagship (Frameless, Spotlight, Hero Sparkline, i18n 4 idiomas). */
 'use strict';
 
 const $ = (id) => document.getElementById(id);
@@ -10,7 +10,7 @@ let state = null;
 let lastLogSeq = 0;
 let currentView = 'apps';
 let firstStateApplied = false;
-const sigs = {};               // firmas de render por vista
+const sigs = {};
 const QUICK_MODELS = ['gpt-6-luna', 'claude-sonnet-4-5-20250929', 'claude-opus-5-5', 'gemini-3.8-flash', 'deepseek-v4-pro'];
 const FAMILIES = ['all', 'Claude / Anthropic', 'OpenAI / GPT', 'Google Gemini', 'DeepSeek / Otros'];
 const CAT_FILTERS = ['all', 'detected', 'active', 'Desktop', 'IDE', 'CLI'];
@@ -19,6 +19,68 @@ const LANGS = [{ c: 'es', n: 'Español' }, { c: 'en', n: 'English' }, { c: 'pt',
 const HOTKEYS = ['ctrl+alt+m', 'ctrl+alt+h', 'ctrl+shift+m', 'ctrl+alt+c', 'off'];
 const NO_SPLASH = document.documentElement.classList.contains('no-splash');
 if (!NO_SPLASH) document.documentElement.classList.add('booting');
+
+/* ----------------------------------------------------- frameless window */
+function updateMaxUi(isMax) {
+  document.documentElement.classList.toggle('win-max', !!isMax);
+  const ico = $('win-max-ico');
+  const btn = $('win-btn-max');
+  if (ico) {
+    ico.dataset.icon = isMax ? 'winRestore' : 'winMax';
+    ico.innerHTML = ic(ico.dataset.icon, 12, 1.6);
+  }
+  if (btn) btn.title = t(isMax ? 'tb.restore' : 'tb.max');
+}
+function winMinimize() { window.pywebview?.api?.win_minimize(); }
+async function winToggleMaximize() {
+  const res = await window.pywebview?.api?.win_toggle_maximize();
+  if (res) updateMaxUi(!!res.maximized);
+}
+function winClose() { window.pywebview?.api?.win_close(); }
+
+(function setupEdgeResize() {
+  let active = null, rafPending = false, latestBounds = null;
+  document.querySelectorAll('.win-resize').forEach((el) => {
+    el.addEventListener('mousedown', async (ev) => {
+      if (ev.button !== 0 || document.documentElement.classList.contains('win-max')) return;
+      ev.preventDefault();
+      const b = await window.pywebview?.api?.win_get_bounds();
+      if (!b || b.maximized) return;
+      active = { edge: el.dataset.edge, sx: ev.screenX, sy: ev.screenY, b };
+    });
+  });
+  window.addEventListener('mousemove', (ev) => {
+    if (!active) return;
+    const sc = active.b.scale || 1;
+    const dx = Math.round((ev.screenX - active.sx) * sc);
+    const dy = Math.round((ev.screenY - active.sy) * sc);
+    const minW = Math.round(1060 * sc), minH = Math.round(720 * sc);
+    let { x, y, w, h } = active.b;
+    const e = active.edge;
+    if (e.includes('e')) w = Math.max(minW, w + dx);
+    if (e.includes('s')) h = Math.max(minH, h + dy);
+    if (e.includes('w')) { const nw = Math.max(minW, w - dx); x += (w - nw); w = nw; }
+    if (e.includes('n')) { const nh = Math.max(minH, h - dy); y += (h - nh); h = nh; }
+    latestBounds = [x, y, w, h];
+    if (!rafPending) {
+      rafPending = true;
+      requestAnimationFrame(() => {
+        rafPending = false;
+        if (active && latestBounds) window.pywebview?.api?.win_set_bounds(...latestBounds);
+      });
+    }
+  });
+  window.addEventListener('mouseup', () => { active = null; latestBounds = null; });
+})();
+
+/* ------------------------------------------- cursor spotlight tracking */
+document.addEventListener('pointermove', (e) => {
+  const card = e.target.closest?.('.spotlight');
+  if (!card) return;
+  const r = card.getBoundingClientRect();
+  card.style.setProperty('--mx', (e.clientX - r.left).toFixed(1) + 'px');
+  card.style.setProperty('--my', (e.clientY - r.top).toFixed(1) + 'px');
+});
 
 /* ---------------------------------------------------------------- toast */
 let toastTimer = null;
@@ -49,10 +111,11 @@ function applyI18n() {
   document.querySelectorAll('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
   $('lang-code').textContent = I18N.lang.toUpperCase();
   document.title = 'CodeMie AI Hub';
-  Object.keys(sigs).forEach((k) => delete sigs[k]);          // fuerza re-render de todas las vistas
-  if (state) renderAll(true);
+  Object.keys(sigs).forEach((k) => delete sigs[k]);
+  if (state) renderAll();
   applyConsoleFilter();
   if ($('tour-overlay')?.classList.contains('open')) renderTourStep();
+  updateMaxUi(document.documentElement.classList.contains('win-max'));
   renderLangMenu();
   placeNavIndicator();
 }
@@ -161,7 +224,7 @@ function trLatest(v) {
 function tOr(key, fallback, p) { return I18N.has(key) ? t(key, p) : fallback; }
 function famLabel(f) { return f === 'all' ? t('fam.all') : (f === 'DeepSeek / Otros' ? 'DeepSeek / ' + t('fam.others') : f); }
 function modelCaps(m) {
-  const id = String(m.id || '').toLowerCase();
+  const id = String(m?.id || '').toLowerCase();
   const caps = [];
   if (/(^o\d|opus|sonnet-4-6|sonnet-5|gpt-5|gpt-6|pro\b|argon|thinking|reason|deepseek|k2)/.test(id)) caps.push('reasoning');
   if (/(codex|coder|code)/.test(id)) caps.push('code');
@@ -177,8 +240,17 @@ function formatTokensBadge(m) {
 }
 function formatModelLabel(id) {
   const item = (state?.models_catalog || []).find((m) => m.id === id);
-  if (item && item.name && item.name !== id) return item.name.replace(/\s*\([^)]*\)/g, '').replace(/^(Bedrock|VertexAI)\s+/i, '').slice(0, 16);
-  return id.replace(/-\d{8}$/, '').slice(0, 16);
+  if (item && item.name && item.name !== id) return item.name.replace(/\s*\([^)]*\)/g, '').replace(/^(Bedrock|VertexAI)\s+/i, '').slice(0, 18);
+  return id.replace(/-\d{8}$/, '').slice(0, 18);
+}
+function modelFamily(id) {
+  const item = (state?.models_catalog || []).find((m) => m.id === id);
+  if (item?.family) return item.family;
+  const ml = String(id || '').toLowerCase();
+  if (ml.includes('claude')) return 'Claude / Anthropic';
+  if (ml.includes('gemini')) return 'Google Gemini';
+  if (ml.includes('gpt') || /^o[134]/.test(ml)) return 'OpenAI / GPT';
+  return 'DeepSeek / Otros';
 }
 
 /* ============================================================ ACCIONES */
@@ -231,8 +303,8 @@ async function installApp(id) {
 }
 
 /* ============================================================= RENDER */
-function renderAll(force) {
-  renderQuickPills(); renderApps(); renderCatalog(); renderUpdates(); renderDiagnostics();
+function renderAll() {
+  renderHero(); renderQuickPills(); renderApps(); renderCatalog(); renderUpdates(); renderDiagnostics();
   if (currentView === 'mcp') { renderMcp(true); renderRules(true); renderSkills(true); }
   if (isOpen('onboarding-modal')) renderOnboardingModal();
   if (isOpen('settings-modal')) renderSettings();
@@ -248,10 +320,62 @@ function sigChanged(name, val) {
   return true;
 }
 
+/* ---- Gateway Hero + Sparkline ---- */
+function renderSparkline(values, ok) {
+  const svg = $('hero-sparkline');
+  if (!svg) return;
+  const W = 240, H = 42, padY = 5;
+  const pts = (values && values.length >= 2) ? values.slice(-24) : (ok ? [18, 16, 19, 15, 17, 14] : [0, 0, 0, 0]);
+  const max = Math.max(40, ...pts), min = Math.max(0, Math.min(...pts) - 4);
+  const span = Math.max(1, max - min);
+  const coords = pts.map((v, i) => [
+    (i / Math.max(1, pts.length - 1)) * (W - 6) + 3,
+    H - padY - ((v - min) / span) * (H - padY * 2),
+  ]);
+  const line = coords.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+  const area = `${line} L${coords[coords.length - 1][0].toFixed(1)},${H} L${coords[0][0].toFixed(1)},${H} Z`;
+  const stroke = ok ? '#22c55e' : '#ef4444';
+  const last = coords[coords.length - 1];
+  svg.innerHTML = `
+    <defs><linearGradient id="spGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="${stroke}" stop-opacity="0.28"/><stop offset="100%" stop-color="${stroke}" stop-opacity="0.0"/>
+    </linearGradient></defs>
+    <path d="${area}" fill="url(#spGrad)" />
+    <path d="${line}" fill="none" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+    <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="3.2" fill="${stroke}" />`;
+}
+
+function renderHero() {
+  if (!state) return;
+  const cur = state.current_model || 'gpt-6-luna';
+  const pxOk = !!state.proxy_running;
+  const ssoDot = state.auth_status === 'ok' ? 'ok' : (state.auth_status === 'required' ? 'err' : 'warn');
+  const hist = state.latency_history || [];
+  if (!sigChanged('hero', [cur, pxOk, state.proxy_model_count, state.proxy_uptime, state.proxy_latency_ms, state.auth_status, state.auth_info, hist, I18N.lang])) return;
+
+  const meta = pxOk
+    ? `${t('hero.eyebrow')} · ${state.proxy_model_count} ${t('hero.live')}${state.proxy_uptime ? ' · ' + state.proxy_uptime : ''}`
+    : `${t('hero.eyebrow')} · ${t('hero.offline')}`;
+  $('hero-eyebrow').innerHTML = `<span class="dot ${pxOk ? 'ok live' : 'err'}"></span><span>${esc(meta)}</span>`;
+  $('hero-sso-chip').innerHTML = `<span class="dot ${ssoDot}"></span><span>${esc(ssoText())}</span>`;
+
+  const fam = modelFamily(cur);
+  $('hero-prov-ico').innerHTML = Icons.provider(fam, 15);
+  $('hub-model-label').textContent = cur;
+  const item = (state.models_catalog || []).find((m) => m.id === cur) || { id: cur };
+  const caps = modelCaps(item).map((c) => `<span class="cap-badge">${t('cap.' + c)}</span>`);
+  const ctx = formatTokensBadge(item);
+  if (ctx) caps.push(`<span class="ctx-badge">${esc(ctx)}</span>`);
+  $('hero-model-caps').innerHTML = caps.join('') + ic('chevron', 13, 1.8);
+
+  $('hero-spark-ms').textContent = pxOk ? `${state.proxy_latency_ms || hist[hist.length - 1] || 0} ms` : '-- ms';
+  renderSparkline(hist, pxOk);
+}
+
 /* ---- chips de modelos rápidos ---- */
 function renderQuickPills() {
   const cur = state?.current_model || 'gpt-6-luna';
-  const pins = ((state?.pinned_models && state.pinned_models.length) ? state.pinned_models : QUICK_MODELS).slice(0, 4);
+  const pins = ((state?.pinned_models && state.pinned_models.length) ? state.pinned_models : QUICK_MODELS).slice(0, 5);
   if (!sigChanged('quick', [cur, pins, state?.models_catalog?.length])) return;
   $('quick-pills').innerHTML = pins.map((id) =>
     `<button class="q-pill ${cur === id ? 'active' : ''}" title="${esc(id)}" onclick="apiCall('set_global_model',{k:'toast.hub_model',p:{m:'${escJs(id)}'}},'${escJs(id)}')">${esc(formatModelLabel(id))}</button>`).join('');
@@ -267,28 +391,20 @@ function renderMetricsStrip() {
   const synced = apps.filter((a) => a.real_model && a.real_model === curHub).length;
   const cliVer = state.local_versions?.codemie_cli || '?';
   const avail = (state.update_items || []).filter((x) => x.status === 'update').length;
-  const proxyOk = !!state.proxy_running;
-  const proxySub = proxyOk
-    ? `${state.proxy_latency_ms}ms` + (state.proxy_uptime ? ` · ${t('metric.uptime')} ${state.proxy_uptime}` : '') + (state.proxy_pid ? ` · PID ${state.proxy_pid}` : '')
-    : t('metric.proxy_hint');
   const ssoDot = state.auth_status === 'ok' ? 'ok' : (state.auth_status === 'required' ? 'err' : 'warn');
   const updDot = avail > 0 ? 'warn' : (state.updates_checking ? 'pulse' : 'ok');
   const updSub = avail > 0 ? t('metric.upd_n', { n: avail }) : (state.updates_checking ? t('metric.upd_checking') : t('metric.hub_ok', { v: state.hub_version }));
   const kaSub = state.auto_reconnect ? (state.last_keepalive_str ? t('metric.keepalive', { t: state.last_keepalive_str }) : t('metric.guardian_idle')) : t('metric.guardian_paused');
   strip.innerHTML = `
-    <button class="metric-tile" onclick="switchView('diag')">
-      <div class="metric-k"><span>${t('metric.proxy')}</span><span>127.0.0.1</span></div>
-      <div class="metric-v"><span class="dot ${proxyOk ? 'ok live' : 'err'}"></span><span>${proxyOk ? t('metric.proxy_active', { n: state.proxy_model_count }) : t('metric.proxy_stopped')}</span></div>
-      <div class="metric-sub">${esc(proxySub)}</div></button>
-    <button class="metric-tile" onclick="apiCall('refresh_status','toast.sso_checking')">
+    <button class="metric-tile spotlight" onclick="apiCall('refresh_status','toast.sso_checking')">
       <div class="metric-k"><span>${t('metric.sso')}</span><span>Auth</span></div>
       <div class="metric-v"><span class="dot ${ssoDot}"></span><span>${esc(ssoText())}</span></div>
       <div class="metric-sub">${esc(kaSub)}</div></button>
-    <button class="metric-tile" onclick="switchView('catalog')">
+    <button class="metric-tile spotlight" onclick="switchView('catalog')">
       <div class="metric-k"><span>${t('metric.apps')}</span><span>${t('metric.apps_active', { n: apps.length })}</span></div>
       <div class="metric-v"><span>${t('metric.apps_open', { a: open, b: apps.length })}</span></div>
       <div class="metric-sub">${t('metric.apps_synced', { n: synced, b: apps.length, m: curHub })}</div></button>
-    <button class="metric-tile" onclick="switchView('updates')">
+    <button class="metric-tile spotlight" onclick="switchView('updates')">
       <div class="metric-k"><span>CodeMie CLI</span><span>${t('metric.updates')}</span></div>
       <div class="metric-v"><span class="dot ${updDot}"></span><span>CLI v${esc(cliVer)}</span></div>
       <div class="metric-sub">${esc(updSub)}</div></button>`;
@@ -319,17 +435,14 @@ function renderApps() {
   if (!sigChanged('apps', sigVal)) return;
   renderMetricsStrip();
   $('apps-toolbar-title').textContent = t('apps.active_n', { n: apps.length });
-  const animate = !sigs._appsRendered;
-  sigs._appsRendered = true;
-  $('apps-grid').classList.toggle('no-anim', !animate);
   $('apps-grid').innerHTML = apps.map((a, i) => {
-    const cls = a.running ? 'app-card is-running' : (!a.installed ? 'app-card is-missing' : 'app-card');
+    const cls = (a.running ? 'app-card spotlight reveal-block is-running' : (!a.installed ? 'app-card spotlight reveal-block is-missing' : 'app-card spotlight reveal-block'));
     const runDot = a.running ? 'ok live' : (a.installed ? 'muted' : 'warn');
     const runTxt = a.running ? t('app.open_state') : (a.installed ? t('app.ready') : t('app.missing'));
     const synced = a.real_model && a.real_model === cur;
     const syncDot = !a.real_model ? 'warn' : (synced ? 'ok' : 'warn');
     const syncTxt = !a.real_model ? t('app.no_config') : (synced ? t('app.synced') : t('app.own_model'));
-    const ver = a.version ? `v${a.version}` : a.badge;
+    const ver = a.version ? `v${String(a.version).replace(/\s*\([^)]*\)/g, '')}` : a.badge;
     const upd = a.update_available ? `<button class="upd-pill-mini" title="${esc(t('app.update_avail'))}" onclick="switchView('updates')">${ic('updates', 10, 2.2)} ${t('app.update')}</button>` : '';
     const needInstall = !a.installed && a.installable;
     const primary = needInstall
@@ -337,18 +450,19 @@ function renderApps() {
       : `<button class="btn-primary btn-sm" onclick="appAct('open','${escJs(a.id)}')">${t('app.open_btn')}</button>
          <button class="btn-secondary btn-sm" onclick="appAct('sync','${escJs(a.id)}')">${t('app.sync')}</button>`;
     const btn = (act, icon, tip) => `<button class="icon-btn" title="${esc(t(tip))}" onclick="appAct('${act}','${escJs(a.id)}')">${ic(icon, 13, 1.7)}</button>`;
+    const provIco = a.real_model ? Icons.provider(modelFamily(a.real_model), 12) : '';
     return `
-      <div class="${cls}" style="--i:${i}">
+      <div class="${cls}" data-app="${esc(a.id)}" style="--i:${i + 2}">
         <div>
           <div class="card-top">
             <div class="card-id"><div class="app-tile">${Icons.app(a.id, 19)}</div>
               <div><div class="app-name">${esc(a.name)}</div>
-              <div class="app-meta"><span>${esc(ver)}</span><span>·</span><span>${esc(a.badge)}</span><span>·</span><span>${esc((a.protocol || 'openai').toUpperCase())}</span>${upd}</div></div></div>
-            <span class="state-chip"><span class="dot ${runDot}"></span>${runTxt}</span>
+              <div class="app-meta"><span>${esc(ver)}</span><span>·</span><span>${esc(a.badge)}</span><span>·</span><span>${esc((a.protocol || 'openai').toUpperCase())}</span></div></div></div>
+            <div class="card-top-chips"><span class="state-chip"><span class="dot ${runDot}"></span>${runTxt}</span>${upd}</div>
           </div>
           <div class="card-mid" style="margin-top:11px;">
             <div class="app-model-row">
-              <button class="app-model-btn" title="${esc(t('app.model_tip', { name: a.name }))}" onclick="openModelModal('${escJs(a.id)}')"><span class="m-txt">${esc(a.real_model || t('app.not_configured'))}</span>${ic('chevron', 11, 2)}</button>
+              <button class="app-model-btn" title="${esc(t('app.model_tip', { name: a.name }))}" onclick="openModelModal('${escJs(a.id)}')">${provIco}<span class="m-txt">${esc(a.real_model || t('app.not_configured'))}</span>${ic('chevron', 11, 2)}</button>
               <span class="sync-tag"><span class="dot ${syncDot}"></span>${syncTxt}</span>
             </div>
             <div class="app-desc">${esc(appDesc(a))}</div>
@@ -390,7 +504,7 @@ function renderCatalog() {
       ? `<button class="btn-primary btn-sm" onclick="appAct('install','${escJs(a.id)}')">${ic('download', 13, 2)} ${t(a.install_kind === 'web' ? 'app.get_official' : 'app.install')}</button>` : '';
     const src = (!a.installed && a.installable && a.install_source) ? `<span class="upd-note" style="margin:0">${t('cat.source', { s: a.install_source })}</span>` : '';
     return `
-      <div class="cat-card" style="--i:${i}">
+      <div class="cat-card spotlight" data-app="${esc(a.id)}" style="--i:${i}">
         <div>
           <div class="card-top">
             <div class="card-id"><div class="app-tile">${Icons.app(a.id, 19)}</div>
@@ -449,7 +563,7 @@ function renderUpdates() {
       ? `<span class="upd-tag">${t('upd.proxy_on', { pid: state.proxy_pid || '—' })}${state.proxy_uptime ? ' · ' + esc(state.proxy_uptime) : ''}</span>`
       : `<span class="upd-tag">${t('upd.proxy_off')}</span>`;
     html += `
-      <div class="cli-hero"><div class="cli-hero-left"><div class="hero-tile">${ic('console', 18)}</div><div>
+      <div class="cli-hero spotlight"><div class="cli-hero-left"><div class="hero-tile">${ic('console', 18)}</div><div>
         <div class="upd-title-row"><span>${t('updname.codemie_cli')}</span><span class="upd-tag">${t('upd.engine')}</span><span class="upd-tag">${esc(cli.source)}</span>${px}</div>
         <div class="ver-strip"><span class="ver-dim">${t('upd.installed')}</span><strong>v${esc(cli.local_ver)}</strong><span class="ver-arrow">→</span><span class="ver-dim">${t('upd.latest')}</span><strong>${esc(trLatest(cli.latest_ver))}</strong></div>
         <div class="upd-note">${t('updnote.codemie_cli')}</div></div></div>
@@ -463,7 +577,7 @@ function renderUpdates() {
       ? `<button class="btn-primary" onclick="downloadInstallUpdate('codemie_hub','${escJs(t('updname.codemie_hub'))}')">${t('upd.auto_update', { v: esc(hub.latest_ver) })}</button>`
       : `<button class="btn-secondary" onclick="apiCall('open_hub_release','toast.opening_releases')">${t('upd.view_releases')}</button>`;
     html += `
-      <div class="upd-card" style="--i:${idx++}"><div class="upd-card-left"><div class="app-tile">${Icons.brandMark(20)}</div><div>
+      <div class="upd-card spotlight" style="--i:${idx++}"><div class="upd-card-left"><div class="app-tile">${Icons.brandMark(20)}</div><div>
         <div class="upd-title-row"><span>${t('updname.codemie_hub')}</span><span class="upd-tag">${esc(hub.source)}</span></div>
         <div class="upd-meta">${t('upd.installed')}: <strong>v${esc(hub.local_ver)}</strong> <span class="ver-arrow">→</span> ${t('upd.latest')}: <strong>${esc(trLatest(hub.latest_ver))}</strong></div>
         <div class="upd-note">${t('updnote.codemie_hub')}</div></div></div>
@@ -491,7 +605,7 @@ function renderUpdates() {
       act = `<button class="btn-primary" onclick="downloadInstallUpdate('${escJs(it.id)}','${escJs(it.name)}')">${t('upd.download')}</button>`;
     }
     return `
-      <div class="upd-card" style="--i:${idx++}"><div class="upd-card-left"><div class="app-tile">${Icons.app(it.id, 19)}</div><div>
+      <div class="upd-card spotlight" data-app="${esc(it.id)}" style="--i:${idx++}"><div class="upd-card-left"><div class="app-tile">${Icons.app(it.id, 19)}</div><div>
         <div class="upd-title-row"><span>${esc(it.name)}</span><span class="upd-tag">${esc(it.source)}</span></div>
         <div class="upd-meta">${t('upd.installed')}: <strong>${esc(it.local_ver)}</strong> <span class="ver-arrow">→</span> ${t('upd.latest')}: <strong>${esc(trLatest(it.latest_ver))}</strong></div>
         <div class="upd-note">${esc(tOr('updnote.' + it.id, it.note))}</div></div></div>
@@ -518,7 +632,7 @@ function renderDiagnostics() {
   if (!sigChanged('diag', [checks, backups, I18N.lang])) return;
   $('diag-grid').innerHTML = !checks.length
     ? `<div class="diag-card"><div class="diag-detail">${t('diag.running')}</div></div>`
-    : checks.map((c, i) => { const d = diagText(c); return `<div class="diag-card" style="--i:${i}"><div class="diag-title"><span class="dot ${c.ok ? 'ok' : 'err'}"></span><span>${esc(d.title)}</span></div><div class="diag-detail">${esc(d.detail)}</div></div>`; }).join('');
+    : checks.map((c, i) => { const d = diagText(c); return `<div class="diag-card spotlight" style="--i:${i}"><div class="diag-title"><span class="dot ${c.ok ? 'ok' : 'err'}"></span><span>${esc(d.title)}</span></div><div class="diag-detail">${esc(d.detail)}</div></div>`; }).join('');
   $('backup-list').innerHTML = !backups.length
     ? `<div class="backup-row"><span class="upd-meta">${t('diag.no_backups')}</span></div>`
     : backups.slice(0, 12).map((b) => `
@@ -769,7 +883,6 @@ async function exportHubConfig() {
 async function importHubConfig(text) {
   const res = await apiCall('import_hub_config', null, text || null);
   if (res?.ok) {
-    const th = state?.theme;
     showToast({ k: 'toast.imported', p: { s: res.summary || '' } });
     setTimeout(async () => { await pollState(true); if (state) { applyTheme(state.theme); applyDensity(state.density); if (state.lang !== I18N.lang) setLang(state.lang, false); } }, 400);
   } else if (res?.error) showToast({ k: 'toast.error', p: { e: res.error } });
@@ -909,7 +1022,7 @@ async function openInspector(appId) {
   openModal('inspector-modal');
   const res = await window.pywebview?.api?.inspect_app_config(appId);
   if (!res?.ok) { $('insp-body').innerHTML = `<div class="insp-empty">${esc(res?.error || '')}</div>`; return; }
-  $('insp-body').innerHTML = res.files.map((f, i) => {
+  $('insp-body').innerHTML = res.files.map((f) => {
     const meta = f.exists ? `${(f.size_bytes / 1024).toFixed(1)} KB · ${t('insp.modified')} ${esc(f.modified_at)}${f.latest_backup ? ' · ' + t('insp.backup') + ' ' + esc(f.latest_backup) : ''}` : t('insp.not_found');
     const body = !f.exists ? `<div class="insp-empty">${t('insp.not_found')}</div>`
       : (f.hidden ? `<div class="insp-empty">${ic('lock', 13)} ${t('insp.hidden')}</div>`
@@ -941,7 +1054,7 @@ function renderSettings() {
     <div class="set-group"><div class="set-title">${t('set.language')}</div>
       <div class="seg">${LANGS.map((l) => `<button class="${l.c === I18N.lang ? 'active' : ''}" onclick="setLang('${l.c}')">${l.n}</button>`).join('')}</div></div>
     <div class="set-group"><div class="set-title">${t('set.appearance')}</div>
-      <div class="theme-cards">${themeCard('obsidian', '#09090b', '#17171c', '#fafafa')}${themeCard('graphite', '#141416', '#232327', '#f4f4f5')}${themeCard('light', '#fafafa', '#e4e4e7', '#09090b')}</div>
+      <div class="theme-cards">${themeCard('obsidian', '#070709', '#1b1b22', '#fafafa')}${themeCard('graphite', '#121215', '#26262d', '#f4f4f5')}${themeCard('light', '#f5f5f7', '#e1e1e7', '#09090b')}</div>
       <div class="set-row"><div><div class="set-row-t">${t('set.density')}</div><div class="set-row-s">${t('set.density_sub')}</div></div>
         <div class="seg"><button class="${dn === 'comfortable' ? 'active' : ''}" onclick="setDensityTo('comfortable')">${t('set.comfortable')}</button><button class="${dn === 'compact' ? 'active' : ''}" onclick="setDensityTo('compact')">${t('set.compact')}</button></div></div></div>
     <div class="set-group"><div class="set-title">${t('set.behavior')}</div>
@@ -968,8 +1081,8 @@ async function onHotkeyChange(val) {
 /* ---- guía interactiva ---- */
 let tourAutoChecked = false, tourIdx = 0;
 const TOUR_STEPS = [
-  { view: 'apps', sel: '.command-bar', k: 's1' },
-  { view: 'apps', sel: '#view-apps', k: 's2' },
+  { view: 'apps', sel: '.gw-hero', k: 's1' },
+  { view: 'apps', sel: '#apps-grid', k: 's2' },
   { view: 'catalog', sel: '[data-view="catalog"]', k: 's3' },
   { view: 'mcp', sel: '[data-view="mcp"]', k: 's4' },
   { view: 'updates', sel: '[data-view="updates"]', k: 's5' },
@@ -1009,9 +1122,10 @@ window.addEventListener('resize', () => { placeNavIndicator(); if ($('tour-overl
 
 /* ========================================================= ESTADO / CHROME */
 function renderChrome(s) {
-  $('hub-model-label').textContent = s.current_model;
-  const v = String(s.hub_version || '8.0.0').split('.').slice(0, 2).join('.');
+  const v = String(s.hub_version || '8.1.0').split('.').slice(0, 2).join('.');
   $('brand-ver').textContent = 'v' + v; $('splash-ver').textContent = 'v' + v;
+  updateMaxUi(!!s.window_maximized);
+  $('tb-proxy-dot').className = 'dot ' + (s.proxy_running ? 'ok live' : 'err');
   $('sso-alert-banner').style.display = s.auth_status === 'required' ? 'flex' : 'none';
   $('sso-dot').className = 'dot ' + (s.auth_status === 'ok' ? 'ok' : (s.auth_status === 'required' ? 'err' : 'warn'));
   $('sso-text').textContent = ssoText();
@@ -1059,7 +1173,7 @@ function applyState(s) {
     runSplash(s);
   }
   renderChrome(s);
-  renderQuickPills(); renderApps();
+  renderHero(); renderQuickPills(); renderApps();
   if (currentView === 'catalog') renderCatalog();
   renderUpdates(); renderDiagnostics();
   if (currentView === 'mcp') { renderMcp(false); renderRules(false); renderSkills(false); }
@@ -1074,7 +1188,7 @@ function maybeAutoOnboarding() {
   if (!state) return;
   onbAutoChecked = true;
   if (state.onboarding_force_open || state.onboarding_needs_attention) openOnboardingModal();
-  else if (!tourAutoChecked && state.tour_completed === false) { tourAutoChecked = true; setTimeout(() => startTour(false), 500); }
+  else if (!tourAutoChecked && state.tour_completed === false) { tourAutoChecked = true; setTimeout(() => startTour(false), 520); }
 }
 
 /* ================================================================ SPLASH */
@@ -1088,22 +1202,27 @@ function finishSplash() {
   document.documentElement.classList.remove('booting');
   shell.classList.add('entering');
   sp.classList.add('leaving');
-  setTimeout(() => { sp.style.display = 'none'; shell.classList.remove('entering'); placeNavIndicator(); maybeAutoOnboarding(); }, 480);
+  setTimeout(() => { sp.style.display = 'none'; shell.classList.remove('entering'); placeNavIndicator(); maybeAutoOnboarding(); }, 650);
 }
 async function runSplash(s) {
-  if (NO_SPLASH) { document.documentElement.classList.remove('booting'); setTimeout(maybeAutoOnboarding, 300); return; }
+  if (NO_SPLASH) { document.documentElement.classList.remove('booting'); setTimeout(maybeAutoOnboarding, 250); return; }
   const fill = $('splash-fill'), stage = $('splash-stage');
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const step = async (pct, txt) => { fill.style.width = pct + '%'; stage.textContent = txt; await sleep(300); };
-  await sleep(Math.max(0, 650 - (performance.now() - splashT0)));
+  const step = async (pct, pillId, txt) => {
+    fill.style.width = pct + '%';
+    if (pillId) $(pillId)?.classList.add('on');
+    stage.textContent = txt;
+    await sleep(320);
+  };
+  await sleep(Math.max(0, 620 - (performance.now() - splashT0)));
   const cli = s.local_versions?.codemie_cli;
-  await step(34, `CodeMie CLI · ${cli ? 'v' + cli : t('splash.not_found')}`);
-  await step(68, s.proxy_running ? `Proxy :4001 · ${t('splash.models', { n: s.proxy_model_count })}` : `Proxy :4001 · ${t('splash.stopped')}`);
-  await step(100, `${t('splash.catalog')} · ${t('splash.apps', { n: (s.catalog || []).length })}`);
-  await sleep(Math.max(0, 1550 - (performance.now() - splashT0)));
+  await step(34, 'sp-cli', `CodeMie CLI · ${cli ? 'v' + cli : t('splash.not_found')}`);
+  await step(68, 'sp-px', s.proxy_running ? `Proxy :4001 · ${t('splash.models', { n: s.proxy_model_count })}` : `Proxy :4001 · ${t('splash.stopped')}`);
+  await step(100, 'sp-cat', `${t('splash.catalog')} · ${t('splash.apps', { n: (s.catalog || []).length })}`);
+  await sleep(Math.max(0, 1650 - (performance.now() - splashT0)));
   finishSplash();
 }
-setTimeout(() => { if (!splashDone && !NO_SPLASH) finishSplash(); }, 9000);   // red de seguridad si el backend tarda
+setTimeout(() => { if (!splashDone && !NO_SPLASH) finishSplash(); }, 9000);
 
 /* ===================================================== ARRASTRAR Y SOLTAR */
 let dragDepth = 0;
@@ -1158,7 +1277,7 @@ function boot() {
 }
 (function init() {
   hydrateIcons();
-  $('brand-mark').innerHTML = Icons.brandMark(19);
+  $('brand-mark').innerHTML = Icons.brandMark(15);
   applyTheme(document.documentElement.getAttribute('data-theme'));
   I18N.lang = document.documentElement.lang || 'en';
   applyI18n();

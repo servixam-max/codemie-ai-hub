@@ -21,302 +21,364 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- SPLASH -->
+  <!-- BORDES INVISIBLES DE REDIMENSIONADO -->
+  <div class="win-resize n" data-edge="n"></div>
+  <div class="win-resize s" data-edge="s"></div>
+  <div class="win-resize w" data-edge="w"></div>
+  <div class="win-resize e" data-edge="e"></div>
+  <div class="win-resize nw" data-edge="nw"></div>
+  <div class="win-resize ne" data-edge="ne"></div>
+  <div class="win-resize sw" data-edge="sw"></div>
+  <div class="win-resize se" data-edge="se"></div>
+
+  <!-- SPLASH CINEMÁTICO -->
   <div id="splash" aria-hidden="true">
-    <div class="splash-logo">
-      <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round">
-        <path class="brand-draw" pathLength="1" d="M32 8 52.8 20v24L32 56 11.2 44V20z"/>
-        <path class="brand-draw" pathLength="1" d="M32 8v16M52.8 44 38.5 36M11.2 44 25.5 36"/>
-        <circle class="brand-draw" pathLength="1" cx="32" cy="32" r="7"/>
-        <circle cx="32" cy="8" r="3.6" fill="currentColor" stroke="none"/>
-        <circle cx="52.8" cy="44" r="3.6" fill="currentColor" stroke="none"/>
-        <circle cx="11.2" cy="44" r="3.6" fill="currentColor" stroke="none"/>
-      </svg>
+    <div class="splash-ring">
+      <div class="splash-logo">
+        <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round">
+          <path class="brand-draw" pathLength="1" d="M32 8 52.8 20v24L32 56 11.2 44V20z"/>
+          <path class="brand-draw" pathLength="1" d="M32 8v16M52.8 44 38.5 36M11.2 44 25.5 36"/>
+          <circle class="brand-draw" pathLength="1" cx="32" cy="32" r="7"/>
+          <circle cx="32" cy="8" r="3.6" fill="currentColor" stroke="none"/>
+          <circle cx="52.8" cy="44" r="3.6" fill="currentColor" stroke="none"/>
+          <circle cx="11.2" cy="44" r="3.6" fill="currentColor" stroke="none"/>
+        </svg>
+      </div>
     </div>
-    <div class="splash-word"><strong>CodeMie AI Hub</strong><span class="ver" id="splash-ver">v8.0</span></div>
+    <div class="splash-word"><strong>CodeMie AI Hub</strong><span class="ver" id="splash-ver">v8.1</span></div>
     <div class="splash-progress">
+      <div class="splash-pills">
+        <span class="sp-pill" id="sp-cli">CLI</span>
+        <span class="sp-pill" id="sp-px">Proxy :4001</span>
+        <span class="sp-pill" id="sp-cat">Catalog</span>
+      </div>
       <div class="splash-bar"><i id="splash-fill"></i></div>
       <div class="splash-stage" id="splash-stage"></div>
     </div>
   </div>
 
   <div class="app-shell" id="app-shell">
-    <!-- SIDEBAR -->
-    <aside class="sidebar">
-      <div class="brand">
-        <div class="brand-left">
-          <div class="brand-mark" id="brand-mark"></div>
-          <div><span class="brand-title">CodeMie Hub</span><span class="brand-ver" id="brand-ver">v8.0</span></div>
-        </div>
+    <!-- BARRA DE TÍTULO INTEGRADA -->
+    <header class="titlebar">
+      <div class="tb-left pywebview-drag-region" ondblclick="winToggleMaximize()">
+        <div class="brand-mark" id="brand-mark"></div>
+        <span class="brand-title">CodeMie AI Hub</span>
+        <span class="brand-ver" id="brand-ver">v8.1</span>
+        <span class="dot muted" id="tb-proxy-dot" title="127.0.0.1:4001"></span>
+      </div>
+
+      <div class="tb-drag-spacer pywebview-drag-region" ondblclick="winToggleMaximize()"></div>
+
+      <button class="tb-search-pill" onclick="openCmdPalette()" data-i18n-title="cmd.palette_tip">
+        <span class="tb-search-left"><span data-icon="search" data-size="13"></span><span data-i18n="tb.search_ph"></span></span>
+        <span class="kbd">Ctrl K</span>
+      </button>
+
+      <div class="tb-drag-spacer pywebview-drag-region" ondblclick="winToggleMaximize()"></div>
+
+      <div class="tb-right">
+        <button class="btn-ghost" id="btn-lang" onclick="toggleLangMenu(event)" data-i18n-title="cmd.lang_tip"><span data-icon="globe" data-size="14"></span><span class="lang-pill" id="lang-code">ES</span></button>
         <button id="btn-theme" class="icon-btn" data-i18n-title="theme.cycle" onclick="cycleTheme()"></button>
+        <button class="btn-ghost" id="btn-tour" onclick="startTour(true)" data-i18n-title="cmd.guide_tip"><span data-icon="help" data-size="14"></span><span data-i18n="cmd.guide"></span></button>
+        <button class="icon-btn" onclick="openSettings()" data-i18n-title="cmd.settings_tip"><span data-icon="settings" data-size="15"></span></button>
+        <div class="tb-sep"></div>
+        <div class="tb-win-group">
+          <button class="win-btn" id="win-btn-min" onclick="winMinimize()" data-i18n-title="tb.min"><span data-icon="winMin" data-size="13" data-sw="1.6"></span></button>
+          <button class="win-btn" id="win-btn-max" onclick="winToggleMaximize()" data-i18n-title="tb.max"><span id="win-max-ico" data-icon="winMax" data-size="12" data-sw="1.6"></span></button>
+          <button class="win-btn close" id="win-btn-close" onclick="winClose()" data-i18n-title="tb.close"><span data-icon="winClose" data-size="13" data-sw="1.6"></span></button>
+        </div>
       </div>
+    </header>
 
-      <nav class="nav-list" id="nav-list">
-        <div class="nav-indicator" id="nav-indicator"></div>
-        <div class="nav-group-lbl" data-i18n="nav.group.main"></div>
-        <button class="nav-item active" data-view="apps" onclick="switchView('apps')">
-          <span class="nav-item-left"><span data-icon="apps" data-size="15"></span><span class="nav-label" data-i18n="nav.apps"></span></span>
-          <span class="nav-badge" id="nav-apps-count">0</span>
-        </button>
-        <button class="nav-item" data-view="catalog" onclick="switchView('catalog')">
-          <span class="nav-item-left"><span data-icon="catalog" data-size="15"></span><span class="nav-label" data-i18n="nav.catalog"></span></span>
-          <span class="nav-badge" id="nav-cat-badge" style="display:none"></span>
-        </button>
-        <div class="nav-group-lbl" data-i18n="nav.group.tools"></div>
-        <button class="nav-item" data-view="mcp" onclick="switchView('mcp')">
-          <span class="nav-item-left"><span data-icon="mcp" data-size="15"></span><span class="nav-label" data-i18n="nav.mcp"></span></span>
-          <span class="nav-badge" id="nav-mcp-badge" style="display:none"></span>
-        </button>
-        <div class="nav-group-lbl" data-i18n="nav.group.system"></div>
-        <button class="nav-item" data-view="updates" onclick="switchView('updates')">
-          <span class="nav-item-left"><span data-icon="updates" data-size="15"></span><span class="nav-label" data-i18n="nav.updates"></span></span>
-          <span class="nav-badge" id="nav-upd-badge" style="display:none"></span>
-        </button>
-        <button class="nav-item" data-view="diag" onclick="switchView('diag')">
-          <span class="nav-item-left"><span data-icon="diag" data-size="15"></span><span class="nav-label" data-i18n="nav.diag"></span></span>
-        </button>
-        <button class="nav-item" data-view="console" onclick="switchView('console')">
-          <span class="nav-item-left"><span data-icon="console" data-size="15"></span><span class="nav-label" data-i18n="nav.console"></span></span>
-          <span class="dot pulse" id="nav-console-pulse" style="display:none"></span>
-        </button>
-      </nav>
-
-      <div class="health-panel">
-        <div class="health-row">
-          <div class="health-label"><span class="dot muted" id="sso-dot"></span><span class="trunc" id="sso-text"></span></div>
-          <div class="health-actions">
-            <button class="mini-btn" onclick="apiCall('run_reauth','toast.sso_started')">SSO</button>
-            <button class="icon-btn" data-i18n-title="side.refresh" onclick="apiCall('refresh_status','toast.status_updated')"><span data-icon="refresh" data-size="13"></span></button>
-          </div>
-        </div>
-        <div class="health-row">
-          <div class="health-label"><span class="dot muted" id="proxy-dot"></span><span class="trunc" id="proxy-text"></span></div>
-          <div class="health-actions">
-            <button class="mini-btn" id="btn-proxy" onclick="apiCall('toggle_proxy','toast.proxy_working')"></button>
-            <button class="icon-btn" data-i18n-title="side.copy_proxy" onclick="copyProxyInfo(this)"><span data-icon="copy" data-size="13"></span></button>
-          </div>
-        </div>
-        <button class="cli-link" id="btn-cli-status" onclick="switchView('updates')">
-          <span id="cli-status-text">CodeMie CLI</span><span class="dot ok" id="cli-dot" style="display:none"></span>
-        </button>
-        <div class="divider"></div>
-        <div class="switch-row"><span data-i18n="side.guardian"></span><button class="switch on" id="sw-guardian" onclick="toggleSwitch('guardian')"></button></div>
-        <div class="switch-row"><span data-i18n="side.autostart"></span><button class="switch" id="sw-autostart" onclick="toggleSwitch('autostart')"></button></div>
-      </div>
-    </aside>
-
-    <!-- MAIN -->
-    <main class="main">
-      <header class="command-bar">
-        <div class="cmd-left">
-          <button class="model-trigger" onclick="openModelModal(null)" data-i18n-title="cmd.model_tip">
-            <span data-icon="layers" data-size="13"></span><span id="hub-model-label">gpt-6-luna</span><span data-icon="chevron" data-size="12"></span>
+    <div class="app-body">
+      <!-- SIDEBAR -->
+      <aside class="sidebar">
+        <nav class="nav-list" id="nav-list">
+          <div class="nav-indicator" id="nav-indicator"></div>
+          <div class="nav-group-lbl" data-i18n="nav.group.main"></div>
+          <button class="nav-item active" data-view="apps" onclick="switchView('apps')">
+            <span class="nav-item-left"><span data-icon="apps" data-size="15"></span><span class="nav-label" data-i18n="nav.apps"></span></span>
+            <span class="nav-badge" id="nav-apps-count">0</span>
           </button>
-          <button class="icon-btn" id="btn-test-model" data-i18n-title="cmd.test_tip" onclick="testCurrentModel()"><span data-icon="pulse" data-size="14"></span></button>
-          <div class="quick-pills" id="quick-pills"></div>
-        </div>
-        <div class="cmd-right">
-          <button class="btn-ghost" onclick="openCmdPalette()" data-i18n-title="cmd.palette_tip"><span data-icon="search" data-size="13"></span><span class="kbd">Ctrl K</span></button>
-          <button class="btn-ghost" id="btn-lang" onclick="toggleLangMenu(event)" data-i18n-title="cmd.lang_tip"><span data-icon="globe" data-size="14"></span><span class="lang-pill" id="lang-code">EN</span></button>
-          <button class="btn-ghost" id="btn-tour" onclick="startTour(true)" data-i18n-title="cmd.guide_tip"><span data-icon="help" data-size="14"></span><span data-i18n="cmd.guide"></span></button>
-          <button class="icon-btn" onclick="openSettings()" data-i18n-title="cmd.settings_tip"><span data-icon="settings" data-size="15"></span></button>
-          <button class="btn-secondary" onclick="openProfilesModal()" data-i18n="cmd.profiles"></button>
-          <button class="btn-primary" id="btn-sync-all" onclick="syncAll()">
-            <span id="sync-all-ico" data-icon="refresh" data-size="13" data-sw="2"></span><span id="btn-sync-all-txt"></span>
+          <button class="nav-item" data-view="catalog" onclick="switchView('catalog')">
+            <span class="nav-item-left"><span data-icon="catalog" data-size="15"></span><span class="nav-label" data-i18n="nav.catalog"></span></span>
+            <span class="nav-badge" id="nav-cat-badge" style="display:none"></span>
           </button>
+          <div class="nav-group-lbl" data-i18n="nav.group.tools"></div>
+          <button class="nav-item" data-view="mcp" onclick="switchView('mcp')">
+            <span class="nav-item-left"><span data-icon="mcp" data-size="15"></span><span class="nav-label" data-i18n="nav.mcp"></span></span>
+            <span class="nav-badge" id="nav-mcp-badge" style="display:none"></span>
+          </button>
+          <div class="nav-group-lbl" data-i18n="nav.group.system"></div>
+          <button class="nav-item" data-view="updates" onclick="switchView('updates')">
+            <span class="nav-item-left"><span data-icon="updates" data-size="15"></span><span class="nav-label" data-i18n="nav.updates"></span></span>
+            <span class="nav-badge" id="nav-upd-badge" style="display:none"></span>
+          </button>
+          <button class="nav-item" data-view="diag" onclick="switchView('diag')">
+            <span class="nav-item-left"><span data-icon="diag" data-size="15"></span><span class="nav-label" data-i18n="nav.diag"></span></span>
+          </button>
+          <button class="nav-item" data-view="console" onclick="switchView('console')">
+            <span class="nav-item-left"><span data-icon="console" data-size="15"></span><span class="nav-label" data-i18n="nav.console"></span></span>
+            <span class="dot pulse" id="nav-console-pulse" style="display:none"></span>
+          </button>
+        </nav>
+
+        <div class="health-panel">
+          <div class="health-row">
+            <div class="health-label"><span class="dot muted" id="sso-dot"></span><span class="trunc" id="sso-text"></span></div>
+            <div class="health-actions">
+              <button class="mini-btn" onclick="apiCall('run_reauth','toast.sso_started')">SSO</button>
+              <button class="icon-btn" data-i18n-title="side.refresh" onclick="apiCall('refresh_status','toast.status_updated')"><span data-icon="refresh" data-size="13"></span></button>
+            </div>
+          </div>
+          <div class="health-row">
+            <div class="health-label"><span class="dot muted" id="proxy-dot"></span><span class="trunc" id="proxy-text"></span></div>
+            <div class="health-actions">
+              <button class="mini-btn" id="btn-proxy" onclick="apiCall('toggle_proxy','toast.proxy_working')"></button>
+              <button class="icon-btn" data-i18n-title="side.copy_proxy" onclick="copyProxyInfo(this)"><span data-icon="copy" data-size="13"></span></button>
+            </div>
+          </div>
+          <button class="cli-link" id="btn-cli-status" onclick="switchView('updates')">
+            <span id="cli-status-text">CodeMie CLI</span><span class="dot ok" id="cli-dot" style="display:none"></span>
+          </button>
+          <div class="divider"></div>
+          <div class="switch-row"><span data-i18n="side.guardian"></span><button class="switch on" id="sw-guardian" onclick="toggleSwitch('guardian')"></button></div>
+          <div class="switch-row"><span data-i18n="side.autostart"></span><button class="switch" id="sw-autostart" onclick="toggleSwitch('autostart')"></button></div>
         </div>
-      </header>
+      </aside>
 
-      <div class="views-host">
-        <!-- APPS -->
-        <section class="view active" id="view-apps">
-          <div class="sso-alert-banner" id="sso-alert-banner">
-            <div class="sso-alert-left"><span class="dot err"></span><span data-i18n="apps.sso_banner"></span></div>
-            <button class="btn-primary btn-sm" onclick="apiCall('run_reauth','toast.sso_renewing')" data-i18n="apps.sso_renew"></button>
-          </div>
-          <div class="metrics-strip" id="metrics-strip"></div>
-          <div class="apps-toolbar">
-            <span class="apps-toolbar-title" id="apps-toolbar-title"></span>
-            <button class="mini-btn" onclick="switchView('catalog')" data-i18n="apps.manage"></button>
-          </div>
-          <div class="apps-grid" id="apps-grid"></div>
-        </section>
-
-        <!-- CATALOGO -->
-        <section class="view" id="view-catalog">
-          <div class="section-hdr"><div>
-            <div class="section-title" data-i18n="cat.title"></div>
-            <div class="section-sub" data-i18n="cat.sub"></div>
-          </div></div>
-          <div style="display:flex;flex-direction:column;flex:1;min-height:0;">
-            <div class="cat-controls">
-              <div class="fam-tabs" id="cat-filters"></div>
-              <div class="search-box" style="width:260px;height:30px;">
-                <span data-icon="search" data-size="13"></span>
-                <input class="search-input" id="cat-search" data-i18n-ph="cat.search" oninput="renderCatalog()" />
-              </div>
+      <!-- MAIN -->
+      <main class="main">
+        <div class="views-host">
+          <!-- APPS -->
+          <section class="view active" id="view-apps">
+            <div class="sso-alert-banner" id="sso-alert-banner">
+              <div class="sso-alert-left"><span class="dot err"></span><span data-i18n="apps.sso_banner"></span></div>
+              <button class="btn-primary btn-sm" onclick="apiCall('run_reauth','toast.sso_renewing')" data-i18n="apps.sso_renew"></button>
             </div>
-            <div class="cat-grid" id="cat-grid"></div>
-          </div>
-        </section>
 
-        <!-- ACTUALIZACIONES -->
-        <section class="view" id="view-updates">
-          <div class="section-hdr">
-            <div><div class="section-title" data-i18n="upd.title"></div><div class="section-sub" id="upd-sub"></div></div>
-            <div class="row-gap">
-              <button class="btn-primary" id="btn-upd-all" style="display:none;" onclick="updateAll()"></button>
-              <button class="btn-secondary" id="btn-check-upd" onclick="apiCall('check_updates','toast.checking_feeds',true)">
-                <span id="upd-check-ico" data-icon="refresh" data-size="13"></span><span id="btn-check-upd-txt"></span>
-              </button>
-            </div>
-          </div>
-          <div class="updates-wrap" id="updates-list"></div>
-        </section>
-
-        <!-- DIAGNOSTICO -->
-        <section class="view" id="view-diag">
-          <div class="section-hdr">
-            <div><div class="section-title" data-i18n="diag.title"></div><div class="section-sub" data-i18n="diag.sub"></div></div>
-            <div class="row-gap">
-              <button class="btn-secondary" onclick="openOnboardingModal()" data-i18n="diag.wizard"></button>
-              <button class="btn-secondary" onclick="copyDiagnostics()" data-i18n="diag.copy"></button>
-              <button class="btn-secondary" onclick="apiCall('repair_proxy','toast.repairing')" data-i18n="diag.repair"></button>
-              <button class="btn-primary" onclick="apiCall('run_diagnostics','toast.diag_done')" data-i18n="diag.rerun"></button>
-            </div>
-          </div>
-          <div class="diag-scroll">
-            <div class="diag-grid" id="diag-grid"></div>
-            <div class="upd-section-label" data-i18n="diag.backups"></div>
-            <div class="backup-list" id="backup-list"></div>
-          </div>
-        </section>
-
-        <!-- MCP / REGLAS / SKILLS -->
-        <section class="view" id="view-mcp">
-          <div class="section-hdr">
-            <div><div class="section-title" data-i18n="mcp.title"></div><div class="section-sub" data-i18n="mcp.sub"></div></div>
-            <div class="row-gap">
-              <div class="subtabs">
-                <button class="subtab active" id="msub-btn-list" onclick="switchMcpSub('list')" data-i18n="mcp.tab_list"></button>
-                <button class="subtab" id="msub-btn-form" onclick="switchMcpSub('form')" data-i18n="mcp.tab_add"></button>
-                <button class="subtab" id="msub-btn-rules" onclick="switchMcpSub('rules')" data-i18n="mcp.tab_rules"></button>
-                <button class="subtab" id="msub-btn-skills" onclick="switchMcpSub('skills')" data-i18n="mcp.tab_skills"></button>
-              </div>
-              <button class="btn-secondary" id="btn-mcp-import" onclick="apiCall('import_mcps_from_pc','toast.mcp_searching')" data-i18n="mcp.import_pc"></button>
-              <button class="btn-primary" id="btn-mcp-sync" onclick="apiCall('sync_mcps','toast.mcp_syncing')" data-i18n="mcp.sync"></button>
-            </div>
-          </div>
-          <div class="v6-scroll">
-            <div class="mcp-targets-bar" id="mcp-targets-bar"></div>
-            <div id="mcp-pane-list" style="display:flex;flex-direction:column;gap:10px;">
-              <div class="v6-card">
-                <div class="v6-card-hdr">
-                  <div class="panel-title" data-i18n="mcp.configured"></div>
-                  <div class="row-gap"><span class="upd-tag" id="mcp-count-tag">0</span><button class="mini-btn" onclick="resetMcpForm(); switchMcpSub('form')" data-i18n="mcp.new"></button></div>
+            <!-- GATEWAY HERO -->
+            <div class="gw-hero spotlight reveal-block" style="--i:0" id="gw-hero">
+              <div class="gw-left">
+                <div class="gw-eyebrow">
+                  <span class="eyebrow-pill" id="hero-eyebrow"><span class="dot muted"></span><span>127.0.0.1:4001</span></span>
+                  <span class="state-chip" id="hero-sso-chip"><span class="dot muted"></span><span>SSO</span></span>
                 </div>
-                <div id="mcp-servers-list" style="display:flex;flex-direction:column;gap:8px;"></div>
-              </div>
-            </div>
-            <div id="mcp-pane-form" style="display:none;flex-direction:column;gap:10px;">
-              <div class="v6-card">
-                <div class="v6-card-hdr"><div class="panel-title" data-i18n="mcp.templates"></div><span class="upd-note" data-i18n="mcp.templates_hint"></span></div>
-                <div class="chip-row" id="mcp-templates-row"></div>
-              </div>
-              <div class="v6-card">
-                <div class="v6-card-hdr"><div class="panel-title" data-i18n="mcp.form_title"></div><button class="mini-btn" onclick="resetMcpForm()" data-i18n="mcp.clear"></button></div>
-                <div class="form-grid-2">
-                  <div class="field"><label data-i18n="mcp.f_id"></label><input class="txt-input" id="mcp-id" placeholder="filesystem" /></div>
-                  <div class="field"><label data-i18n="mcp.f_name"></label><input class="txt-input" id="mcp-name" placeholder="Filesystem" /></div>
+                <button class="gw-model-btn" id="hero-model-btn" onclick="openModelModal(null)" data-i18n-title="cmd.model_tip">
+                  <span class="gw-model-id">
+                    <span class="prov-tile" id="hero-prov-ico"></span>
+                    <span class="gw-model-name" id="hub-model-label">gpt-6-luna</span>
+                  </span>
+                  <span class="gw-model-caps" id="hero-model-caps"></span>
+                </button>
+                <div class="gw-quick-row">
+                  <div class="quick-pills" id="quick-pills"></div>
                 </div>
-                <div class="form-grid-2">
-                  <div class="field"><label data-i18n="mcp.f_transport"></label>
-                    <select class="txt-input" id="mcp-transport" onchange="toggleMcpTransportFields()">
-                      <option value="stdio" data-i18n="mcp.t_stdio"></option><option value="http" data-i18n="mcp.t_http"></option>
-                    </select></div>
-                  <div class="field" id="mcp-cmd-wrap"><label data-i18n="mcp.f_cmd"></label><input class="txt-input" id="mcp-cmd" placeholder="npx | uvx | node | python" /></div>
-                  <div class="field" id="mcp-url-wrap" style="display:none;"><label data-i18n="mcp.f_url"></label><input class="txt-input" id="mcp-url" placeholder="https://.../mcp" /></div>
+              </div>
+
+              <div class="gw-right">
+                <div class="spark-hdr">
+                  <span class="spark-lbl" data-i18n="hero.latency"></span>
+                  <span class="spark-ms" id="hero-spark-ms">-- ms</span>
                 </div>
-                <div class="field" id="mcp-args-wrap"><label data-i18n="mcp.f_args"></label><input class="txt-input" id="mcp-args" placeholder="-y @modelcontextprotocol/server-filesystem %USERPROFILE%" /></div>
-                <div class="field"><label data-i18n="mcp.f_env"></label><input class="txt-input" id="mcp-env" placeholder='{"GITHUB_PERSONAL_ACCESS_TOKEN": ""}' /></div>
-                <div class="field"><label data-i18n="mcp.f_targets"></label><div class="chip-row" id="mcp-form-targets"></div></div>
-                <div class="row-gap" style="justify-content:flex-end;padding-top:4px;">
-                  <button class="btn-secondary" onclick="switchMcpSub('list')" data-i18n="mcp.view_list"></button>
-                  <button class="btn-primary" onclick="saveMcpServer()" data-i18n="mcp.save"></button>
+                <svg class="spark-svg" id="hero-sparkline" viewBox="0 0 240 42" preserveAspectRatio="none"></svg>
+                <div class="gw-cta-row">
+                  <button class="btn-secondary" id="btn-test-model" onclick="testCurrentModel()" data-i18n-title="cmd.test_tip">
+                    <span data-icon="pulse" data-size="14"></span><span data-i18n="hero.test_live"></span>
+                  </button>
+                  <button class="btn-secondary" onclick="openProfilesModal()" data-i18n="cmd.profiles"></button>
+                  <button class="btn-primary shine" id="btn-sync-all" onclick="syncAll()">
+                    <span id="sync-all-ico" data-icon="refresh" data-size="13" data-sw="2"></span><span id="btn-sync-all-txt"></span>
+                  </button>
                 </div>
               </div>
             </div>
-            <div id="mcp-pane-rules" style="display:none;flex-direction:column;gap:10px;">
-              <div class="v6-card">
-                <div class="v6-card-hdr">
-                  <div><div class="panel-title" data-i18n="rules.title"></div><div class="upd-note" data-i18n="rules.sub"></div></div>
-                  <div class="row-gap">
-                    <select class="select-mono" id="rules-import-select" onchange="if(this.value){importRulesFrom(this.value);this.value='';}"></select>
-                    <button class="btn-primary" onclick="saveAndSyncRules()" data-i18n="rules.save_sync"></button>
+
+            <div class="metrics-strip reveal-block" style="--i:1" id="metrics-strip"></div>
+
+            <div class="apps-toolbar reveal-block" style="--i:2">
+              <span class="apps-toolbar-title" id="apps-toolbar-title"></span>
+              <button class="mini-btn" onclick="switchView('catalog')" data-i18n="apps.manage"></button>
+            </div>
+            <div class="apps-grid" id="apps-grid"></div>
+          </section>
+
+          <!-- CATALOGO -->
+          <section class="view" id="view-catalog">
+            <div class="section-hdr"><div>
+              <div class="section-title" data-i18n="cat.title"></div>
+              <div class="section-sub" data-i18n="cat.sub"></div>
+            </div></div>
+            <div style="display:flex;flex-direction:column;flex:1;min-height:0;">
+              <div class="cat-controls">
+                <div class="fam-tabs" id="cat-filters"></div>
+                <div class="search-box" style="width:260px;height:30px;">
+                  <span data-icon="search" data-size="13"></span>
+                  <input class="search-input" id="cat-search" data-i18n-ph="cat.search" oninput="renderCatalog()" />
+                </div>
+              </div>
+              <div class="cat-grid" id="cat-grid"></div>
+            </div>
+          </section>
+
+          <!-- ACTUALIZACIONES -->
+          <section class="view" id="view-updates">
+            <div class="section-hdr">
+              <div><div class="section-title" data-i18n="upd.title"></div><div class="section-sub" id="upd-sub"></div></div>
+              <div class="row-gap">
+                <button class="btn-primary shine" id="btn-upd-all" style="display:none;" onclick="updateAll()"></button>
+                <button class="btn-secondary" id="btn-check-upd" onclick="apiCall('check_updates','toast.checking_feeds',true)">
+                  <span id="upd-check-ico" data-icon="refresh" data-size="13"></span><span id="btn-check-upd-txt"></span>
+                </button>
+              </div>
+            </div>
+            <div class="updates-wrap" id="updates-list"></div>
+          </section>
+
+          <!-- DIAGNOSTICO -->
+          <section class="view" id="view-diag">
+            <div class="section-hdr">
+              <div><div class="section-title" data-i18n="diag.title"></div><div class="section-sub" data-i18n="diag.sub"></div></div>
+              <div class="row-gap">
+                <button class="btn-secondary" onclick="openOnboardingModal()" data-i18n="diag.wizard"></button>
+                <button class="btn-secondary" onclick="copyDiagnostics()" data-i18n="diag.copy"></button>
+                <button class="btn-secondary" onclick="apiCall('repair_proxy','toast.repairing')" data-i18n="diag.repair"></button>
+                <button class="btn-primary shine" onclick="apiCall('run_diagnostics','toast.diag_done')" data-i18n="diag.rerun"></button>
+              </div>
+            </div>
+            <div class="diag-scroll">
+              <div class="diag-grid" id="diag-grid"></div>
+              <div class="upd-section-label" data-i18n="diag.backups"></div>
+              <div class="backup-list" id="backup-list"></div>
+            </div>
+          </section>
+
+          <!-- MCP / REGLAS / SKILLS -->
+          <section class="view" id="view-mcp">
+            <div class="section-hdr">
+              <div><div class="section-title" data-i18n="mcp.title"></div><div class="section-sub" data-i18n="mcp.sub"></div></div>
+              <div class="row-gap">
+                <div class="subtabs">
+                  <button class="subtab active" id="msub-btn-list" onclick="switchMcpSub('list')" data-i18n="mcp.tab_list"></button>
+                  <button class="subtab" id="msub-btn-form" onclick="switchMcpSub('form')" data-i18n="mcp.tab_add"></button>
+                  <button class="subtab" id="msub-btn-rules" onclick="switchMcpSub('rules')" data-i18n="mcp.tab_rules"></button>
+                  <button class="subtab" id="msub-btn-skills" onclick="switchMcpSub('skills')" data-i18n="mcp.tab_skills"></button>
+                </div>
+                <button class="btn-secondary" id="btn-mcp-import" onclick="apiCall('import_mcps_from_pc','toast.mcp_searching')" data-i18n="mcp.import_pc"></button>
+                <button class="btn-primary shine" id="btn-mcp-sync" onclick="apiCall('sync_mcps','toast.mcp_syncing')" data-i18n="mcp.sync"></button>
+              </div>
+            </div>
+            <div class="v6-scroll">
+              <div class="mcp-targets-bar" id="mcp-targets-bar"></div>
+              <div id="mcp-pane-list" style="display:flex;flex-direction:column;gap:10px;">
+                <div class="v6-card">
+                  <div class="v6-card-hdr">
+                    <div class="panel-title" data-i18n="mcp.configured"></div>
+                    <div class="row-gap"><span class="upd-tag" id="mcp-count-tag">0</span><button class="mini-btn" onclick="resetMcpForm(); switchMcpSub('form')" data-i18n="mcp.new"></button></div>
                   </div>
+                  <div id="mcp-servers-list" style="display:flex;flex-direction:column;gap:8px;"></div>
                 </div>
-                <div class="chip-row" id="rules-presets-row"></div>
-                <div class="chip-row" id="rules-targets-row"></div>
-                <textarea class="rules-editor" id="rules-editor" data-i18n-ph="rules.placeholder" oninput="rulesDirty = true"></textarea>
               </div>
-            </div>
-            <div id="mcp-pane-skills" style="display:none;flex-direction:column;gap:10px;">
-              <div class="v6-card">
-                <div class="v6-card-hdr">
-                  <div><div class="panel-title" data-i18n="skills.title"></div><div class="upd-note" data-i18n="skills.sub"></div></div>
-                  <div class="row-gap">
-                    <button class="mini-btn" onclick="toggleQuickSkillForm()" data-i18n="skills.new"></button>
-                    <button class="mini-btn" onclick="apiCall('refresh_skills','toast.skills_scanning')" data-i18n="skills.refresh"></button>
-                    <button class="btn-primary" onclick="syncAllSkills()" data-i18n="skills.sync_all"></button>
-                  </div>
+              <div id="mcp-pane-form" style="display:none;flex-direction:column;gap:10px;">
+                <div class="v6-card">
+                  <div class="v6-card-hdr"><div class="panel-title" data-i18n="mcp.templates"></div><span class="upd-note" data-i18n="mcp.templates_hint"></span></div>
+                  <div class="chip-row" id="mcp-templates-row"></div>
                 </div>
-                <div class="field"><label data-i18n="skills.roots"></label><div class="chip-row" id="skills-roots-row"></div></div>
-                <div id="quick-skill-box" style="display:none;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--bg);">
+                <div class="v6-card">
+                  <div class="v6-card-hdr"><div class="panel-title" data-i18n="mcp.form_title"></div><button class="mini-btn" onclick="resetMcpForm()" data-i18n="mcp.clear"></button></div>
                   <div class="form-grid-2">
-                    <div class="field"><label data-i18n="skills.f_id"></label><input class="txt-input" id="qsk-id" /></div>
-                    <div class="field"><label data-i18n="skills.f_title"></label><input class="txt-input" id="qsk-name" /></div>
+                    <div class="field"><label data-i18n="mcp.f_id"></label><input class="txt-input" id="mcp-id" placeholder="filesystem" /></div>
+                    <div class="field"><label data-i18n="mcp.f_name"></label><input class="txt-input" id="mcp-name" placeholder="Filesystem" /></div>
                   </div>
-                  <div class="field"><label data-i18n="skills.f_desc"></label><input class="txt-input" id="qsk-desc" /></div>
-                  <div class="field"><label data-i18n="skills.f_body"></label><input class="txt-input" id="qsk-body" /></div>
-                  <div class="row-gap" style="justify-content:flex-end;">
-                    <button class="mini-btn" onclick="toggleQuickSkillForm(false)" data-i18n="common.cancel"></button>
-                    <button class="btn-primary btn-sm" onclick="submitQuickSkill()" data-i18n="skills.create"></button>
+                  <div class="form-grid-2">
+                    <div class="field"><label data-i18n="mcp.f_transport"></label>
+                      <select class="txt-input" id="mcp-transport" onchange="toggleMcpTransportFields()">
+                        <option value="stdio" data-i18n="mcp.t_stdio"></option><option value="http" data-i18n="mcp.t_http"></option>
+                      </select></div>
+                    <div class="field" id="mcp-cmd-wrap"><label data-i18n="mcp.f_cmd"></label><input class="txt-input" id="mcp-cmd" placeholder="npx | uvx | node | python" /></div>
+                    <div class="field" id="mcp-url-wrap" style="display:none;"><label data-i18n="mcp.f_url"></label><input class="txt-input" id="mcp-url" placeholder="https://.../mcp" /></div>
+                  </div>
+                  <div class="field" id="mcp-args-wrap"><label data-i18n="mcp.f_args"></label><input class="txt-input" id="mcp-args" placeholder="-y @modelcontextprotocol/server-filesystem %USERPROFILE%" /></div>
+                  <div class="field"><label data-i18n="mcp.f_env"></label><input class="txt-input" id="mcp-env" placeholder='{"GITHUB_PERSONAL_ACCESS_TOKEN": ""}' /></div>
+                  <div class="field"><label data-i18n="mcp.f_targets"></label><div class="chip-row" id="mcp-form-targets"></div></div>
+                  <div class="row-gap" style="justify-content:flex-end;padding-top:4px;">
+                    <button class="btn-secondary" onclick="switchMcpSub('list')" data-i18n="mcp.view_list"></button>
+                    <button class="btn-primary" onclick="saveMcpServer()" data-i18n="mcp.save"></button>
                   </div>
                 </div>
-                <div id="skills-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+              </div>
+              <div id="mcp-pane-rules" style="display:none;flex-direction:column;gap:10px;">
+                <div class="v6-card">
+                  <div class="v6-card-hdr">
+                    <div><div class="panel-title" data-i18n="rules.title"></div><div class="upd-note" data-i18n="rules.sub"></div></div>
+                    <div class="row-gap">
+                      <select class="select-mono" id="rules-import-select" onchange="if(this.value){importRulesFrom(this.value);this.value='';}"></select>
+                      <button class="btn-primary" onclick="saveAndSyncRules()" data-i18n="rules.save_sync"></button>
+                    </div>
+                  </div>
+                  <div class="chip-row" id="rules-presets-row"></div>
+                  <div class="chip-row" id="rules-targets-row"></div>
+                  <textarea class="rules-editor" id="rules-editor" data-i18n-ph="rules.placeholder" oninput="rulesDirty = true"></textarea>
+                </div>
+              </div>
+              <div id="mcp-pane-skills" style="display:none;flex-direction:column;gap:10px;">
+                <div class="v6-card">
+                  <div class="v6-card-hdr">
+                    <div><div class="panel-title" data-i18n="skills.title"></div><div class="upd-note" data-i18n="skills.sub"></div></div>
+                    <div class="row-gap">
+                      <button class="mini-btn" onclick="toggleQuickSkillForm()" data-i18n="skills.new"></button>
+                      <button class="mini-btn" onclick="apiCall('refresh_skills','toast.skills_scanning')" data-i18n="skills.refresh"></button>
+                      <button class="btn-primary" onclick="syncAllSkills()" data-i18n="skills.sync_all"></button>
+                    </div>
+                  </div>
+                  <div class="field"><label data-i18n="skills.roots"></label><div class="chip-row" id="skills-roots-row"></div></div>
+                  <div id="quick-skill-box" style="display:none;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--bg);">
+                    <div class="form-grid-2">
+                      <div class="field"><label data-i18n="skills.f_id"></label><input class="txt-input" id="qsk-id" /></div>
+                      <div class="field"><label data-i18n="skills.f_title"></label><input class="txt-input" id="qsk-name" /></div>
+                    </div>
+                    <div class="field"><label data-i18n="skills.f_desc"></label><input class="txt-input" id="qsk-desc" /></div>
+                    <div class="field"><label data-i18n="skills.f_body"></label><input class="txt-input" id="qsk-body" /></div>
+                    <div class="row-gap" style="justify-content:flex-end;">
+                      <button class="mini-btn" onclick="toggleQuickSkillForm(false)" data-i18n="common.cancel"></button>
+                      <button class="btn-primary btn-sm" onclick="submitQuickSkill()" data-i18n="skills.create"></button>
+                    </div>
+                  </div>
+                  <div id="skills-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+                </div>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
 
-        <!-- CONSOLA -->
-        <section class="view" id="view-console">
-          <div class="section-hdr">
-            <div><div class="section-title" data-i18n="con.title"></div><div class="section-sub" data-i18n="con.sub"></div></div>
-            <div class="row-gap">
-              <div class="console-toolbar" id="console-filters">
-                <span class="console-count" id="console-count">0</span>
-                <button class="c-pill active" data-filter="all" onclick="setConsoleFilter('all')" data-i18n="con.f_all"></button>
-                <button class="c-pill" data-filter="cmd" onclick="setConsoleFilter('cmd')" data-i18n="con.f_cmd"></button>
-                <button class="c-pill" data-filter="err" onclick="setConsoleFilter('err')" data-i18n="con.f_err"></button>
+          <!-- CONSOLA -->
+          <section class="view" id="view-console">
+            <div class="section-hdr">
+              <div><div class="section-title" data-i18n="con.title"></div><div class="section-sub" data-i18n="con.sub"></div></div>
+              <div class="row-gap">
+                <div class="console-toolbar" id="console-filters">
+                  <span class="console-count" id="console-count">0</span>
+                  <button class="c-pill active" data-filter="all" onclick="setConsoleFilter('all')" data-i18n="con.f_all"></button>
+                  <button class="c-pill" data-filter="cmd" onclick="setConsoleFilter('cmd')" data-i18n="con.f_cmd"></button>
+                  <button class="c-pill" data-filter="err" onclick="setConsoleFilter('err')" data-i18n="con.f_err"></button>
+                </div>
+                <button class="btn-secondary" onclick="copyLogs()" data-i18n="common.copy"></button>
+                <button class="btn-secondary" onclick="clearLogs()" data-i18n="common.clear"></button>
               </div>
-              <button class="btn-secondary" onclick="copyLogs()" data-i18n="common.copy"></button>
-              <button class="btn-secondary" onclick="clearLogs()" data-i18n="common.clear"></button>
             </div>
-          </div>
-          <div class="console-box" id="console-box"></div>
-        </section>
-      </div>
+            <div class="console-box" id="console-box"></div>
+          </section>
+        </div>
 
-      <div class="activity-strip" id="activity-strip">
-        <div class="activity-left"><span class="dot pulse"></span><span id="activity-label"></span></div>
-        <button class="footer-link" onclick="switchView('console')" data-i18n="act.view_console"></button>
-      </div>
-      <footer class="footer">
-        <div class="footer-left"><span class="dot muted" id="foot-dot"></span><span id="foot-left"></span></div>
-        <div class="footer-right"><span id="foot-right"></span></div>
-      </footer>
-    </main>
+        <div class="activity-strip" id="activity-strip">
+          <div class="activity-left"><span class="dot pulse"></span><span id="activity-label"></span></div>
+          <button class="footer-link" onclick="switchView('console')" data-i18n="act.view_console"></button>
+        </div>
+        <footer class="footer">
+          <div class="footer-left"><span class="dot muted" id="foot-dot"></span><span id="foot-left"></span></div>
+          <div class="footer-right"><span id="foot-right"></span></div>
+        </footer>
+      </main>
+    </div>
   </div>
 
   <!-- Popover de idioma -->
@@ -384,7 +446,7 @@
     </div>
   </div>
 
-  <!-- Modal: inspector de configuracion -->
+  <!-- Modal: inspector de configuración -->
   <div class="modal-backdrop" id="inspector-modal" onclick="if(event.target===this) closeInspector()">
     <div class="modal" style="width:760px;">
       <div class="modal-hdr">

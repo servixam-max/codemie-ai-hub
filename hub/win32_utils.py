@@ -539,3 +539,94 @@ def test_model_live(model_id):
         return {"ok": False, "model": target, "latency_ms": 0, "preview": "", "error": f"HTTP {he.code}: {err_body}"}
     except Exception as e:
         return {"ok": False, "model": target, "latency_ms": 0, "preview": "", "error": str(e)}
+
+
+def get_window_rect_and_scale(hwnd):
+    """Devuelve rectángulo físico de ventana y factor DPI vía Win32 API (0 subprocesos)."""
+    if sys.platform != "win32" or not hwnd:
+        return {"x": 100, "y": 80, "w": 1300, "h": 860, "scale": 1.0}
+    try:
+        import ctypes
+        from ctypes import wintypes
+        user32 = ctypes.windll.user32
+        rect = wintypes.RECT()
+        if not user32.GetWindowRect(wintypes.HWND(hwnd), ctypes.byref(rect)):
+            return {"x": 100, "y": 80, "w": 1300, "h": 860, "scale": 1.0}
+        try:
+            dpi = user32.GetDpiForWindow(wintypes.HWND(hwnd))
+            scale = (dpi / 96.0) if dpi else 1.0
+        except Exception:
+            scale = 1.0
+        return {
+            "x": int(rect.left),
+            "y": int(rect.top),
+            "w": int(rect.right - rect.left),
+            "h": int(rect.bottom - rect.top),
+            "scale": float(scale),
+        }
+    except Exception:
+        return {"x": 100, "y": 80, "w": 1300, "h": 860, "scale": 1.0}
+
+
+def get_monitor_work_area(hwnd):
+    """Devuelve (x, y, w, h) del área útil del monitor actual sin tapar la barra de tareas."""
+    if sys.platform != "win32" or not hwnd:
+        return (0, 0, 1280, 800)
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class MONITORINFO(ctypes.Structure):
+            _fields_ = [
+                ("cbSize", wintypes.DWORD),
+                ("rcMonitor", wintypes.RECT),
+                ("rcWork", wintypes.RECT),
+                ("dwFlags", wintypes.DWORD),
+            ]
+
+        user32 = ctypes.windll.user32
+        hmon = user32.MonitorFromWindow(wintypes.HWND(hwnd), 2)  # MONITOR_DEFAULTTONEAREST
+        if not hmon:
+            return (0, 0, 1280, 800)
+        mi = MONITORINFO()
+        mi.cbSize = ctypes.sizeof(MONITORINFO)
+        if not user32.GetMonitorInfoW(hmon, ctypes.byref(mi)):
+            return (0, 0, 1280, 800)
+        w = mi.rcWork.right - mi.rcWork.left
+        h = mi.rcWork.bottom - mi.rcWork.top
+        return (int(mi.rcWork.left), int(mi.rcWork.top), int(w), int(h))
+    except Exception:
+        return (0, 0, 1280, 800)
+
+
+def set_window_rect_phys(hwnd, x, y, w, h):
+    """Posiciona y redimensiona la ventana en píxeles físicos sin activar el marco estándar."""
+    if sys.platform != "win32" or not hwnd:
+        return False
+    try:
+        import ctypes
+        from ctypes import wintypes
+        return bool(ctypes.windll.user32.SetWindowPos(
+            wintypes.HWND(hwnd),
+            None,
+            int(x),
+            int(y),
+            int(w),
+            int(h),
+            0x0044,  # SWP_NOZORDER | SWP_SHOWWINDOW
+        ))
+    except Exception:
+        return False
+
+
+def set_dwm_corner_preference(hwnd, rounded=True):
+    """Aplica esquinas redondeadas nativas en Windows 11 (2=DWMWCP_ROUND, 1=DWMWCP_DONOTROUND)."""
+    if sys.platform != "win32" or not hwnd:
+        return False
+    try:
+        import ctypes
+        val = ctypes.c_int(2 if rounded else 1)
+        ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, 33, ctypes.byref(val), ctypes.sizeof(val))
+        return True
+    except Exception:
+        return False

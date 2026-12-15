@@ -150,7 +150,7 @@ Start-Process -FilePath $exe -WorkingDirectory $target
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Empaqueta payload.zip y el ZIP portátil de Release.")
-    parser.add_argument("--version", default="v8.0.0", help="Etiqueta de versión (ej. v8.0.0)")
+    parser.add_argument("--version", default="v8.1.0", help="Etiqueta de versión (ej. v8.1.0)")
     args = parser.parse_args()
 
     tag = args.version if args.version.startswith("v") else f"v{args.version}"

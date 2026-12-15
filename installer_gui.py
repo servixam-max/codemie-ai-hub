@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Instalador de CodeMie AI Hub v8.0 para Windows
+Instalador de CodeMie AI Hub v8.1 para Windows
 ==============================================================================
 Asistente nativo autocontenido (ES / EN):
 - Comprueba automáticamente WebView2, Node.js, @codemieai/code y sesión SSO.
-- Extrae el paquete compilado v8.0 (CodeMie-AI-Hub.exe, WebView2 UI y scripts)
+- Extrae el paquete compilado v8.1 (CodeMie-AI-Hub.exe, WebView2 UI y scripts)
   desde payload.zip embebido o desde la carpeta local de distribución.
 - Prepara requisitos (Node.js LTS vía winget, @codemieai/code y parches proxy).
 - Configura accesos directos en Escritorio, Menú Inicio e Inicio con Windows.
-- Registra la entrada oficial de desinstalación en Windows (DisplayVersion 8.0.0).
+- Registra la entrada oficial de desinstalación en Windows (DisplayVersion 8.1.0).
 ==============================================================================
 """
 
@@ -45,7 +45,7 @@ if sys.platform == "win32":
         pass
 
 CREATE_NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
-APP_VERSION = "8.0.0"
+APP_VERSION = "8.1.0"
 
 PRESERVED_USER_FILES = {
     "user_apps.json",
@@ -74,7 +74,7 @@ INST_I18N = {
         "pre_title": "Comprobación previa del equipo:",
         "recheck": "Re-comprobar",
         "checking": "Comprobando...",
-        "info_title": "Componentes incluidos en CodeMie AI Hub v8.0:",
+        "info_title": "Componentes incluidos en CodeMie AI Hub v8.1:",
         "info_1": "• 8 aplicaciones 100% nativas verificadas (OpenCode, Hermes, DeepSeek, Claude, VS Code y CLIs).",
         "info_2": "• Interfaz Flagship multi-idioma (ES/EN/PT/DE), 3 temas e Inspector de configuración en vivo.",
         "info_3": "• Gestor unificado de Servidores MCP, Reglas Globales, Skills y Auto-actualización 1 clic.",
@@ -125,7 +125,7 @@ INST_I18N = {
         "pre_title": "System prerequisite check:",
         "recheck": "Re-check",
         "checking": "Checking...",
-        "info_title": "Included in CodeMie AI Hub v8.0:",
+        "info_title": "Included in CodeMie AI Hub v8.1:",
         "info_1": "• 8 verified 100% native apps (OpenCode, Hermes, DeepSeek, Claude, VS Code & CLIs).",
         "info_2": "• Flagship multi-language UI (ES/EN/PT/DE), 3 themes & live Config Inspector.",
         "info_3": "• Unified MCP Servers, Global Rules, Skills & 1-click Auto-update engine.",

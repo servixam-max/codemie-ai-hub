@@ -41,7 +41,11 @@
     lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     trash: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m6 6 1 14h10l1-14"/>',
-    drop: '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>'
+    drop: '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',
+    winMin: '<line x1="6" y1="12" x2="18" y2="12"/>',
+    winMax: '<rect x="5.5" y="5.5" width="13" height="13" rx="1.5"/>',
+    winRestore: '<rect x="5" y="8" width="11" height="11" rx="1.4"/><path d="M8 8V6.5A1.5 1.5 0 0 1 9.5 5H18a1 1 0 0 1 1 1v8.5a1.5 1.5 0 0 1-1.5 1.5H16"/>',
+    winClose: '<path d="M6 6 18 18M18 6 6 18"/>'
   };
 
   /* ---------- Emblemas propios de las 8 apps nativas ---------- */

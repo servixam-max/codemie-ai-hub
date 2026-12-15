@@ -30,12 +30,16 @@ from hub.win32_utils import (
     download_file,
     ensure_single_instance,
     format_uptime,
+    get_monitor_work_area,
     get_running_processes,
+    get_window_rect_and_scale,
     GlobalHotkeyListener,
     http_get_json,
     http_get_text,
     NO_PROXY_OPENER,
     refresh_windows_path,
+    set_dwm_corner_preference,
+    set_window_rect_phys,
     silent_subproc_kwargs,
     SingleInstanceWakeListener,
     test_model_live,
@@ -88,7 +92,10 @@ class HubBackend:
         self._density = prefs["density"]
         self._close_to_tray = prefs["close_to_tray"]
         self._model_latencies = {}
+        self._latency_history = []
         self._started_hidden = False
+        self._is_maximized = False
+        self._restore_bounds = None
 
         self._registry = UserRegistry(BASE_DIR)
         self._current_model = self._load_saved_model()
@@ -370,6 +377,8 @@ class HubBackend:
                 "density": self._density,
                 "close_to_tray": bool(self._close_to_tray),
                 "started_hidden": bool(self._started_hidden),
+                "window_maximized": bool(self._is_maximized),
+                "latency_history": list(self._latency_history),
                 "model_latencies": dict(self._model_latencies),
                 "tour_completed": bool(self._tour_completed),
                 "global_hotkey": self._global_hotkey,
@@ -417,6 +426,66 @@ class HubBackend:
         self._theme = t if t in THEMES else "obsidian"
         self._save_prefs()
         self._apply_native_window_chrome()
+        return True
+
+    # ---------------- CONTROLES DE VENTANA FRAMELESS ----------------
+    def win_minimize(self):
+        return self.minimize_window()
+
+    def win_close(self):
+        if self._close_to_tray and HAS_TRAY and self._tray_icon is not None:
+            self._hide_to_tray()
+        else:
+            threading.Timer(0.05, self._quit_completely).start()
+        return True
+
+    def win_get_bounds(self):
+        hwnd = self._find_window_hwnd()
+        bounds = get_window_rect_and_scale(hwnd)
+        bounds["maximized"] = bool(self._is_maximized)
+        return bounds
+
+    def win_set_bounds(self, x, y, w, h):
+        if self._is_maximized:
+            return False
+        hwnd = self._find_window_hwnd()
+        if not hwnd:
+            return False
+        cur = get_window_rect_and_scale(hwnd)
+        scale = float(cur.get("scale") or 1.0)
+        nw = max(int(1060 * scale), int(w))
+        nh = max(int(720 * scale), int(h))
+        return set_window_rect_phys(hwnd, int(x), int(y), nw, nh)
+
+    def win_toggle_maximize(self):
+        hwnd = self._find_window_hwnd()
+        if not hwnd:
+            return {"maximized": False}
+        if not self._is_maximized:
+            cur = get_window_rect_and_scale(hwnd)
+            if cur["w"] > 200 and cur["h"] > 200:
+                self._restore_bounds = cur
+            wx, wy, ww, wh = get_monitor_work_area(hwnd)
+            set_window_rect_phys(hwnd, wx, wy, ww, wh)
+            self._is_maximized = True
+            set_dwm_corner_preference(hwnd, rounded=False)
+        else:
+            b = self._restore_bounds or {"x": 120, "y": 80, "w": 1300, "h": 860}
+            set_window_rect_phys(hwnd, b["x"], b["y"], b["w"], b["h"])
+            self._is_maximized = False
+            set_dwm_corner_preference(hwnd, rounded=True)
+        return {"maximized": self._is_maximized}
+
+    def win_unmaximize_for_drag(self):
+        if not self._is_maximized:
+            return False
+        hwnd = self._find_window_hwnd()
+        if not hwnd:
+            return False
+        b = self._restore_bounds or {"x": 120, "y": 80, "w": 1300, "h": 860}
+        set_window_rect_phys(hwnd, b["x"], b["y"], b["w"], b["h"])
+        self._is_maximized = False
+        set_dwm_corner_preference(hwnd, rounded=True)
         return True
 
     def set_language(self, lang):
@@ -2293,6 +2362,11 @@ class HubBackend:
             self._proxy_pid = pid if is_running else 0
             self._proxy_started_at = started_at if is_running else ""
             self._proxy_uptime = uptime if is_running else ""
+            if is_running and latency_ms > 0:
+                with self._lock:
+                    self._latency_history.append(int(latency_ms))
+                    if len(self._latency_history) > 24:
+                        self._latency_history = self._latency_history[-24:]
             models_lbl = tray_text(self._lang, "models")
             self._update_tray_title(f"{self._proxy_model_count} {models_lbl}" if is_running and self._proxy_model_count else "")
         except Exception:
@@ -2385,8 +2459,7 @@ class HubBackend:
             for attr, color in ((35, pal["caption"]), (36, pal["text"]), (34, pal["border"])):
                 v = ctypes.c_uint(color)
                 dwm.DwmSetWindowAttribute(hwnd, attr, ctypes.byref(v), ctypes.sizeof(v))
-            corner = ctypes.c_int(2)  # DWMWCP_ROUND (Windows 11)
-            dwm.DwmSetWindowAttribute(hwnd, 33, ctypes.byref(corner), ctypes.sizeof(corner))
+            set_dwm_corner_preference(hwnd, rounded=not self._is_maximized)
 
             icon_path = os.path.join(BASE_DIR, "app_icon.ico")
             if os.path.exists(icon_path):
@@ -2541,7 +2614,8 @@ class HubBackend:
         self._in_tray = False
         try:
             self._window.show()
-            self._window.restore()
+            if not self._is_maximized:
+                self._window.restore()
             self._apply_native_window_chrome()
             hwnd = self._find_window_hwnd()
             if hwnd and sys.platform == "win32":
@@ -2608,10 +2682,13 @@ def main():
         "CodeMie AI Hub",
         url=url,
         js_api=api,
-        width=1280,
-        height=850,
+        width=1300,
+        height=860,
         min_size=(1060, 720),
         background_color=bg,
+        frameless=True,
+        easy_drag=False,
+        shadow=True,
         hidden=start_hidden,
     )
     api._attach_window(window)
