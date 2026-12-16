@@ -4,6 +4,12 @@ Todas las versiones publicadas de **CodeMie AI Hub** para Windows (`100%` nativo
 
 ---
 
+## [v10.0.3] — Comprobación Automática Periódica y Banner de Actualización 1-Clic (2026-12-16)
+- **Comprobación automática periódica cada 12 horas (y tras reanudar de suspensión si pasaron >= 6 h)** en el Guardián del backend (`_monitor_loop`).
+- **Banner visible de nueva versión del Hub (`#hub-update-banner`)**: muestra en la vista principal cuando existe una nueva versión de CodeMie AI Hub con botones directos **Actualizar a vX.Y.Z** (descarga e instala validando `SHA256SUMS.txt`), **Ver detalles** y **Ocultar para esta versión**.
+
+---
+
 ## [v10.0.2] — Quick Bar (`Ctrl+Alt+M`) No-Freeze Fix (2026-12-16)
 - **Corregido bloqueo al abrir el modo Quick Bar (`Ctrl+Alt+M`)**:
   - `GlobalHotkeyListener` ahora aplica debounce de `0.28s` y despacha el callback en hilo daemon sin bloquear el bucle Win32 `GetMessageW`.

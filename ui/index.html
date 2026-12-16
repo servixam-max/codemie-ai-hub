@@ -178,6 +178,15 @@
               <button class="btn-primary btn-sm" onclick="apiCall('run_reauth','toast.sso_renewing')" data-i18n="apps.sso_renew"></button>
             </div>
 
+            <div class="hub-update-banner" id="hub-update-banner">
+              <div class="sso-alert-left"><span class="dot ok live"></span><span id="hub-upd-banner-msg"></span></div>
+              <div class="row-gap" style="flex-wrap:nowrap;">
+                <button class="mini-btn" onclick="switchView('updates')" data-i18n="hubupd.details"></button>
+                <button class="btn-primary btn-sm" id="hub-upd-banner-btn" onclick="installHubUpdateFromBanner()"></button>
+                <button class="icon-btn" onclick="dismissHubUpdateBanner()" data-i18n-title="hubupd.later"><span data-icon="close" data-size="13"></span></button>
+              </div>
+            </div>
+
             <!-- GATEWAY HERO -->
             <div class="gw-hero spotlight reveal-block" style="--i:0" id="gw-hero">
               <div class="gw-left">

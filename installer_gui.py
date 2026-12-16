@@ -9,7 +9,7 @@ Asistente nativo autocontenido (ES / EN / PT / DE):
   desde payload.zip embebido o desde la carpeta local de distribución.
 - Prepara requisitos (Node.js LTS vía winget, @codemieai/code y parches proxy).
 - Configura accesos directos en Escritorio, Menú Inicio e Inicio con Windows.
-- Registra la entrada oficial de desinstalación en Windows (DisplayVersion 10.0.2)
+- Registra la entrada oficial de desinstalación en Windows (DisplayVersion 10.0.3)
   e incluye modo de desinstalación limpia en 1 clic.
 ==============================================================================
 """
@@ -46,7 +46,7 @@ if sys.platform == "win32":
         pass
 
 CREATE_NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
-APP_VERSION = "10.0.2"
+APP_VERSION = "10.0.3"
 LANG_ORDER = ("es", "en", "pt", "de")
 
 PRESERVED_USER_FILES = {
@@ -1039,7 +1039,7 @@ class CodeMieInstallerApp:
         try:
             self.update_status(self.t("st_kill"), 5)
             subprocess.run(
-                ["taskkill", "/F", "/IM", "CodeMie-AI-Hub.exe"],
+                ["taskkill", "/F", "/T", "/IM", "CodeMie-AI-Hub.exe"],
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
                 creationflags=CREATE_NO_WINDOW,
@@ -1058,9 +1058,31 @@ class CodeMieInstallerApp:
 
             self.update_status(self.t("st_dir"), 10)
             os.makedirs(target_dir, exist_ok=True)
+            for old_f in glob.glob(os.path.join(target_dir, "**", "*.old"), recursive=True):
+                try:
+                    os.remove(old_f)
+                except Exception:
+                    pass
             stale_pub = os.path.join(target_dir, "public")
             if os.path.isdir(stale_pub):
                 shutil.rmtree(stale_pub, ignore_errors=True)
+
+            def _safe_copy2(src, dst):
+                try:
+                    return shutil.copy2(src, dst)
+                except OSError as exc:
+                    if getattr(exc, "winerror", None) != 32 and not isinstance(exc, PermissionError):
+                        raise
+                    old_dst = dst + ".old"
+                    try:
+                        if os.path.exists(old_dst):
+                            os.remove(old_dst)
+                        os.replace(dst, old_dst)
+                        return shutil.copy2(src, dst)
+                    except Exception:
+                        if os.path.exists(dst) and os.path.getsize(src) == os.path.getsize(dst):
+                            return dst
+                        raise
 
             payload_zip = self._find_payload_zip()
             if payload_zip:
@@ -1080,7 +1102,20 @@ class CodeMieInstallerApp:
                         dest_m = os.path.join(target_dir, norm_m)
                         if "/" not in norm_m.rstrip("/") and os.path.basename(norm_m) in PRESERVED_USER_FILES and os.path.exists(dest_m):
                             continue
-                        zf.extract(member, target_dir)
+                        try:
+                            zf.extract(member, target_dir)
+                        except OSError as exc:
+                            if getattr(exc, "winerror", None) != 32 and not isinstance(exc, PermissionError):
+                                raise
+                            old_m = dest_m + ".old"
+                            try:
+                                if os.path.exists(old_m):
+                                    os.remove(old_m)
+                                os.replace(dest_m, old_m)
+                                zf.extract(member, target_dir)
+                            except Exception:
+                                if not (os.path.exists(dest_m) and os.path.getsize(dest_m) == member.file_size):
+                                    raise
                         if idx % 25 == 0 or idx == total:
                             pct = 15 + int((idx / total) * 62)
                             self.update_status(self.t("st_files", idx=idx, total=total), pct)
@@ -1094,11 +1129,11 @@ class CodeMieInstallerApp:
                         if os.path.isdir(s_item):
                             if item == "_internal" and os.path.exists(d_item):
                                 shutil.rmtree(d_item, ignore_errors=True)
-                            shutil.copytree(s_item, d_item, dirs_exist_ok=True)
+                            shutil.copytree(s_item, d_item, dirs_exist_ok=True, copy_function=_safe_copy2)
                         else:
                             if item in PRESERVED_USER_FILES and os.path.exists(d_item):
                                 continue
-                            shutil.copy2(s_item, d_item)
+                            _safe_copy2(s_item, d_item)
                 elif os.path.exists(os.path.join(SOURCE_DIR, "CodeMie-AI-Hub.exe")):
                     for item in os.listdir(SOURCE_DIR):
                         if item in ("Instalador-CodeMie-AI-Hub.exe",):
@@ -1106,11 +1141,11 @@ class CodeMieInstallerApp:
                         s_item = os.path.join(SOURCE_DIR, item)
                         d_item = os.path.join(target_dir, item)
                         if os.path.isdir(s_item):
-                            shutil.copytree(s_item, d_item, dirs_exist_ok=True)
+                            shutil.copytree(s_item, d_item, dirs_exist_ok=True, copy_function=_safe_copy2)
                         else:
                             if item in PRESERVED_USER_FILES and os.path.exists(d_item):
                                 continue
-                            shutil.copy2(s_item, d_item)
+                            _safe_copy2(s_item, d_item)
 
                 self.update_status(self.t("st_scripts"), 55)
                 files_to_copy = [

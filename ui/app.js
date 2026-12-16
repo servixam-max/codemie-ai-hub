@@ -846,6 +846,14 @@ function renderReleaseNotesBox(it) {
   return `<details class="upd-notes-box"><summary>${ic('chevron', 11, 2)} ${t('upd.release_notes')}</summary><div class="upd-notes-body">${formatReleaseNotes(it.release_notes)}</div></details>`;
 }
 function downloadInstallUpdate(id, name) { switchView('console'); apiCall('download_and_install_update', { k: 'toast.downloading', p: { name } }, id); }
+function installHubUpdateFromBanner() { downloadInstallUpdate('codemie_hub', t('updname.codemie_hub')); }
+function dismissHubUpdateBanner() {
+  const hubItem = (state?.update_items || []).find((x) => x.id === 'codemie_hub');
+  const ver = String(hubItem?.latest_ver || '').trim();
+  if ($('hub-update-banner')) $('hub-update-banner').style.display = 'none';
+  if (state) state.dismissed_hub_version = ver;
+  window.pywebview?.api?.dismiss_hub_update_banner(ver);
+}
 function updateAll() { switchView('console'); apiCall('update_all', 'toast.updating_all'); }
 function repatchCli() { switchView('console'); apiCall('repatch_cli', 'toast.repatching'); }
 
@@ -1617,7 +1625,7 @@ function triggerSyncWave() {
   });
 }
 function renderChrome(s) {
-  const v = String(s.hub_version || '10.0.2').split('.').slice(0, 2).join('.');
+  const v = String(s.hub_version || '10.0.3').split('.').slice(0, 2).join('.');
   $('brand-ver').textContent = 'v' + v; $('splash-ver').textContent = 'v' + v;
   updateMaxUi(!!s.window_maximized);
   const wasQb = document.documentElement.classList.contains('quickbar-mode');
@@ -1635,6 +1643,16 @@ function renderChrome(s) {
   ssoBanner.classList.toggle('warn', ssoSoon);
   $('sso-alert-dot').className = 'dot ' + (ssoSoon ? 'warn' : 'err');
   $('sso-alert-msg').textContent = ssoSoon ? t('apps.sso_soon', { m: s.sso_expires_in_min }) : t('apps.sso_banner');
+  const hubItem = (s.update_items || []).find((x) => x.id === 'codemie_hub');
+  const hubBanner = $('hub-update-banner');
+  if (hubBanner) {
+    const showHubUpd = !!(hubItem && hubItem.status === 'update' && hubItem.latest_ver && hubItem.latest_ver !== s.dismissed_hub_version);
+    hubBanner.style.display = showHubUpd ? 'flex' : 'none';
+    if (showHubUpd) {
+      $('hub-upd-banner-msg').textContent = t('hubupd.banner_msg', { cur: s.hub_version || '10.0.3', lat: hubItem.latest_ver });
+      $('hub-upd-banner-btn').textContent = t('hubupd.update_now', { v: hubItem.latest_ver });
+    }
+  }
   $('sso-dot').className = 'dot ' + (s.auth_status === 'ok' ? 'ok' : (s.auth_status === 'required' ? 'err' : 'warn'));
   $('sso-text').textContent = ssoText();
   const mcpOn = (s.mcp_servers || []).filter((x) => x.enabled).length;

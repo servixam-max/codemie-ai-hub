@@ -15,15 +15,38 @@ def install():
         "CodeMie AI Hub"
     )
 
-    print(f"Instalando CodeMie AI Hub v10.0.2 en: {target_dir}")
+    print(f"Instalando CodeMie AI Hub v10.0.3 en: {target_dir}")
     # Cerrar instancia en ejecución para evitar bloqueos al actualizar el ejecutable
     subprocess.run(
-        ["taskkill", "/F", "/IM", "CodeMie-AI-Hub.exe"],
+        ["taskkill", "/F", "/T", "/IM", "CodeMie-AI-Hub.exe"],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL
     )
-    time.sleep(0.6)
+    time.sleep(0.9)
     os.makedirs(target_dir, exist_ok=True)
+
+    for old_f in glob.glob(os.path.join(target_dir, "**", "*.old"), recursive=True):
+        try:
+            os.remove(old_f)
+        except Exception:
+            pass
+
+    def _safe_copy2(src, dst):
+        try:
+            return shutil.copy2(src, dst)
+        except OSError as exc:
+            if getattr(exc, "winerror", None) != 32 and not isinstance(exc, PermissionError):
+                raise
+            old_dst = dst + ".old"
+            try:
+                if os.path.exists(old_dst):
+                    os.remove(old_dst)
+                os.replace(dst, old_dst)
+                return shutil.copy2(src, dst)
+            except Exception:
+                if os.path.exists(dst) and os.path.getsize(src) == os.path.getsize(dst):
+                    return dst
+                raise
 
     # Limpiar archivos obsoletos de versiones anteriores en el destino
     for old_rel in (
@@ -55,9 +78,9 @@ def install():
             if os.path.isdir(s_item):
                 if item == "_internal" and os.path.exists(d_item):
                     shutil.rmtree(d_item, ignore_errors=True)
-                shutil.copytree(s_item, d_item, dirs_exist_ok=True)
+                shutil.copytree(s_item, d_item, dirs_exist_ok=True, copy_function=_safe_copy2)
             else:
-                shutil.copy2(s_item, d_item)
+                _safe_copy2(s_item, d_item)
 
     # 2. Copiar instalador single-file si existe
     installer_exe = os.path.join(source_dir, "dist", "Instalador-CodeMie-AI-Hub.exe")
@@ -164,7 +187,7 @@ def install():
         key_path = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\CodeMieAIHub"
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key_path) as key:
             winreg.SetValueEx(key, "DisplayName", 0, winreg.REG_SZ, "CodeMie AI Hub")
-            winreg.SetValueEx(key, "DisplayVersion", 0, winreg.REG_SZ, "10.0.2")
+            winreg.SetValueEx(key, "DisplayVersion", 0, winreg.REG_SZ, "10.0.3")
             winreg.SetValueEx(key, "Publisher", 0, winreg.REG_SZ, "CodeMie")
             winreg.SetValueEx(key, "InstallLocation", 0, winreg.REG_SZ, target_dir)
             icon_file = os.path.join(target_dir, "app_icon.ico")
@@ -223,7 +246,7 @@ def install():
     for d_dir in dict.fromkeys(desktop_dirs):
         if os.path.exists(d_dir):
             desk_lnk = os.path.join(d_dir, "CodeMie AI Hub.lnk")
-            create_shortcut(main_exe, desk_lnk, icon_file, "CodeMie AI Hub v10.0.2 — Suite Multi-App")
+            create_shortcut(main_exe, desk_lnk, icon_file, "CodeMie AI Hub v10.0.3 — Suite Multi-App")
             print(f"✓ Acceso directo creado en: {desk_lnk}")
 
     start_menu = os.path.join(
@@ -232,7 +255,7 @@ def install():
     )
     os.makedirs(start_menu, exist_ok=True)
     sm_lnk = os.path.join(start_menu, "CodeMie AI Hub.lnk")
-    create_shortcut(main_exe, sm_lnk, icon_file, "CodeMie AI Hub v10.0.2")
+    create_shortcut(main_exe, sm_lnk, icon_file, "CodeMie AI Hub v10.0.3")
     print(f"✓ Acceso directo creado en Menú Inicio: {sm_lnk}")
 
     # Limpiar accesos directos duplicados/heredados en Startup (se inicia solo vía HKCU Run)
@@ -267,7 +290,7 @@ def install():
     except Exception as e:
         print(f"Aviso registro HKCU Run: {e}")
 
-    print("\n✨ ¡Instalación v10.0.2 completada con éxito!")
+    print("\n✨ ¡Instalación v10.0.3 completada con éxito!")
 
 if __name__ == "__main__":
     install()

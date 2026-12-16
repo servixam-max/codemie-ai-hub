@@ -98,6 +98,7 @@ class HubBackend:
         self._tour_completed = prefs["tour_completed"]
         self._global_hotkey = prefs["global_hotkey"]
         self._hotkey_mode = prefs["hotkey_mode"]
+        self._dismissed_hub_version = prefs["dismissed_hub_version"]
         self._lang = prefs["lang"]
         self._density = prefs["density"]
         self._close_to_tray = prefs["close_to_tray"]
@@ -144,6 +145,7 @@ class HubBackend:
         self._sso_warned_exp_at = 0.0
         self._sso_expired_notified = False
         self._hub_update_notified_ver = ""
+        self._last_updates_check_ts = 0.0
         self._last_sso_keepalive_ts = 0.0
         self._last_keepalive_str = ""
         self._proxy_analytics_creds = ""
@@ -201,6 +203,7 @@ class HubBackend:
             "tour_completed": False,
             "global_hotkey": "ctrl+alt+m",
             "hotkey_mode": "quickbar",
+            "dismissed_hub_version": "",
         }
         try:
             p = self._prefs_file()
@@ -229,6 +232,8 @@ class HubBackend:
                     prefs["global_hotkey"] = str(raw.get("global_hotkey") or "off").strip().lower()
                 if raw.get("hotkey_mode") in ("quickbar", "window"):
                     prefs["hotkey_mode"] = raw["hotkey_mode"]
+                if "dismissed_hub_version" in raw:
+                    prefs["dismissed_hub_version"] = str(raw.get("dismissed_hub_version") or "").strip()
         except Exception:
             pass
         return prefs
@@ -247,6 +252,7 @@ class HubBackend:
                         "tour_completed": bool(self._tour_completed),
                         "global_hotkey": self._global_hotkey,
                         "hotkey_mode": self._hotkey_mode,
+                        "dismissed_hub_version": self._dismissed_hub_version,
                     },
                     f,
                     indent=2,
@@ -643,6 +649,7 @@ class HubBackend:
                 "update_items": list(self._update_items),
                 "updates_checking": self._updates_checking,
                 "last_updates_check_str": self._last_updates_check_str,
+                "dismissed_hub_version": self._dismissed_hub_version,
                 "diag_checks": list(self._diag_checks),
                 "last_check_str": self._last_check_str,
                 "telemetry": self.get_proxy_telemetry(),
@@ -1834,6 +1841,20 @@ class HubBackend:
 
     def _build_launch_env(self, app):
         env = os.environ.copy()
+        if getattr(sys, "frozen", False):
+            bad_dirs = {
+                os.path.normcase(os.path.normpath(d))
+                for d in (getattr(sys, "_MEIPASS", ""), os.path.join(BASE_DIR, "_internal"))
+                if d
+            }
+            if bad_dirs and "PATH" in env:
+                kept = [
+                    p for p in env["PATH"].split(os.pathsep)
+                    if p and os.path.normcase(os.path.normpath(p)) not in bad_dirs
+                ]
+                env["PATH"] = os.pathsep.join(kept)
+            env.pop("_MEIPASS2", None)
+            env.pop("PYTHONHOME", None)
         model = read_app_configured_model(app, BASE_DIR) or self._current_model
         env["CODEMIE_MODEL"] = model
         env["OPENAI_BASE_URL"] = "http://127.0.0.1:4001/v1"
@@ -1850,8 +1871,9 @@ class HubBackend:
                 self._append_log(f"Abriendo {app['name']}...", "success")
                 os.startfile(app["desktop_uri"])
             elif app.get("desktop_exe") and os.path.exists(os.path.expandvars(app["desktop_exe"])):
+                exe_p = os.path.expandvars(app["desktop_exe"])
                 self._append_log(f"Abriendo {app['name']}...", "success")
-                os.startfile(os.path.expandvars(app["desktop_exe"]))
+                subprocess.Popen([exe_p], cwd=os.path.dirname(exe_p) or BASE_DIR, env=env)
             elif app.get("shortcut") and os.path.exists(os.path.expandvars(app["shortcut"])):
                 self._append_log(f"Abriendo {app['name']}...", "success")
                 os.startfile(os.path.expandvars(app["shortcut"]))
@@ -1880,7 +1902,7 @@ class HubBackend:
                 )
             elif app.get("open_bat") and os.path.exists(os.path.join(BASE_DIR, app["open_bat"])):
                 self._append_log(f"Abriendo {app['name']} ({app['open_bat']})...", "success")
-                subprocess.Popen(f'call "{app["open_bat"]}"', shell=True, cwd=BASE_DIR, **silent_subproc_kwargs())
+                subprocess.Popen(f'call "{app["open_bat"]}"', shell=True, cwd=BASE_DIR, env=env, **silent_subproc_kwargs())
             else:
                 self._append_log(f"No se encontró lanzador para {app['name']}.", "error")
                 return
@@ -2060,6 +2082,7 @@ class HubBackend:
                                 tray_text(self._lang, "hub_update_msg", v=new_v),
                             )
 
+                self._last_updates_check_ts = time.time()
                 self._last_updates_check_str = time.strftime("%H:%M:%S")
                 self._refresh_app_states_sync()
 
@@ -2076,6 +2099,11 @@ class HubBackend:
 
         threading.Thread(target=_worker, daemon=True).start()
         return True
+
+    def dismiss_hub_update_banner(self, version=""):
+        self._dismissed_hub_version = str(version or "").strip()
+        self._save_prefs()
+        return self._dismissed_hub_version
 
     def open_hub_release(self):
         webbrowser.open(self._hub_installer_url or self._hub_release_url or HUB_RELEASES_URL)
@@ -2722,6 +2750,8 @@ class HubBackend:
         self._refresh_app_states_sync()
 
         KEEPALIVE_INTERVAL_SECS = 1080  # 18 min HTTP /v1/models keep-alive (0 subprocesos)
+        AUTO_UPDATE_INTERVAL_SECS = 43200  # 12 h comprobación periódica en segundo plano
+        WAKE_UPDATE_INTERVAL_SECS = 21600  # 6 h al reanudar tras suspensión
         while not self._force_quit:
             interval = 30 if self._in_tray else 15
             last_wall = time.time()
@@ -2745,6 +2775,8 @@ class HubBackend:
                 self._check_auth_sync(allow_cli=False)
                 self._refresh_app_states_sync()
                 self._check_proactive_alerts(prev_auth)
+                if self._last_updates_check_ts > 0 and (now_wall - self._last_updates_check_ts) >= WAKE_UPDATE_INTERVAL_SECS:
+                    self.check_updates(full=False)
                 continue
 
             if self._in_tray:
@@ -2761,6 +2793,8 @@ class HubBackend:
                 self._check_auth_sync(allow_cli=False)
                 self._refresh_app_states_sync()
                 self._compute_onboarding_sync()
+            if self._last_updates_check_ts > 0 and (now_wall - self._last_updates_check_ts) >= AUTO_UPDATE_INTERVAL_SECS:
+                self.check_updates(full=False)
             self._check_proactive_alerts(prev_auth)
 
     def _notify_user(self, title, msg):
