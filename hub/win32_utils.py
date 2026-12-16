@@ -502,16 +502,25 @@ class GlobalHotkeyListener:
                 return
 
             msg = wintypes.MSG()
+            last_fire = 0.0
             try:
                 while not self._stop_requested:
                     ret = user32.GetMessageW(ctypes.byref(msg), None, 0, 0)
                     if ret <= 0:
                         break
                     if msg.message == WM_HOTKEY and msg.wParam == HOTKEY_ID:
-                        try:
-                            self.callback()
-                        except Exception:
-                            pass
+                        now = time.monotonic()
+                        if (now - last_fire) < 0.28:
+                            continue
+                        last_fire = now
+
+                        def _fire():
+                            try:
+                                self.callback()
+                            except Exception:
+                                pass
+
+                        threading.Thread(target=_fire, daemon=True).start()
             finally:
                 try:
                     user32.UnregisterHotKey(None, HOTKEY_ID)

@@ -111,6 +111,7 @@ class HubBackend:
         self._quickbar_mode = False
         self._restore_bounds = None
         self._normal_bounds = None
+        self._qb_lock = threading.Lock()
 
         self._registry = UserRegistry(BASE_DIR)
         self._current_model = self._load_saved_model()
@@ -766,46 +767,97 @@ class HubBackend:
         set_dwm_corner_preference(hwnd, rounded=True)
         return {"ok": True, "maximized": False}
 
+    def _invoke_ui(self, fn):
+        """Ejecuta una acción WinForms en el hilo STA de interfaz sin bloquear el hilo llamador."""
+        win = self._window
+        native = getattr(win, "native", None) if win else None
+        if native is not None and sys.platform == "win32":
+            try:
+                import System
+                if getattr(native, "InvokeRequired", False):
+                    native.BeginInvoke(System.Action(fn))
+                    return True
+            except Exception:
+                pass
+        try:
+            fn()
+            return True
+        except Exception:
+            return False
+
+    def _push_quickbar_js(self, enabled):
+        """Sincroniza el modo Quick Bar hacia WebView2 inmediatamente sin esperar al ciclo de polling."""
+        win = self._window
+        if not win:
+            return
+        flag = "true" if enabled else "false"
+
+        def _push():
+            try:
+                win.evaluate_js(f"window._onNativeQuickbar && window._onNativeQuickbar({flag})")
+            except Exception:
+                pass
+
+        threading.Thread(target=_push, daemon=True).start()
+
     def win_set_quickbar_mode(self, enabled):
-        """Alterna entre la barra flotante compacta estilo Raycast y la ventana completa."""
-        hwnd = self._find_window_hwnd()
-        want = bool(enabled)
-        if want:
-            if hwnd and not self._quickbar_mode:
-                cur = get_window_rect_and_scale(hwnd)
-                if cur["w"] > 760 and cur["h"] > 500 and not self._is_maximized:
-                    self._normal_bounds = cur
-            wx, wy, ww, wh = get_monitor_work_area(hwnd)
-            scale = float((get_window_rect_and_scale(hwnd) or {}).get("scale") or 1.0)
-            qw = min(ww - 32, int(680 * scale))
-            qh = min(wh - 32, int(450 * scale))
-            qx = wx + (ww - qw) // 2
-            qy = wy + max(24, int(wh * 0.14))
-            self._quickbar_mode = True
-            self._is_maximized = False
-            try:
-                if self._window and getattr(self._window, "native", None):
-                    import System.Drawing
-                    self._window.native.MinimumSize = System.Drawing.Size(540, 320)
-            except Exception:
-                pass
-            self._show_window_raw()
-            hwnd = hwnd or self._find_window_hwnd()
-            if hwnd:
-                set_window_rect_phys(hwnd, qx, qy, qw, qh)
-                set_window_topmost(hwnd, True)
-                set_dwm_corner_preference(hwnd, rounded=True)
-                self._apply_native_window_chrome()
-        else:
-            self._quickbar_mode = False
-            try:
-                if self._window and getattr(self._window, "native", None):
-                    import System.Drawing
-                    self._window.native.MinimumSize = System.Drawing.Size(1060, 720)
-            except Exception:
-                pass
-            if hwnd:
-                set_window_topmost(hwnd, False)
+        """Alterna entre la barra flotante compacta estilo Raycast y la ventana completa sin bloquear WinForms."""
+        with self._qb_lock:
+            hwnd = self._find_window_hwnd()
+            want = bool(enabled)
+            if want:
+                if hwnd and not self._quickbar_mode:
+                    cur = get_window_rect_and_scale(hwnd)
+                    if cur["w"] > 760 and cur["h"] > 500 and not self._is_maximized:
+                        self._normal_bounds = cur
+                wx, wy, ww, wh = get_monitor_work_area(hwnd)
+                scale = float((get_window_rect_and_scale(hwnd) or {}).get("scale") or 1.0)
+                qw = min(ww - 32, int(680 * scale))
+                qh = min(wh - 32, int(450 * scale))
+                qx = wx + (ww - qw) // 2
+                qy = wy + max(24, int(wh * 0.14))
+                self._quickbar_mode = True
+                self._is_maximized = False
+                self._in_tray = False
+                self._push_quickbar_js(True)
+
+                def _enter_qb():
+                    try:
+                        win = self._window
+                        native = getattr(win, "native", None) if win else None
+                        if native is not None:
+                            import System.Drawing
+                            import System.Windows.Forms as WinForms
+                            native.MinimumSize = System.Drawing.Size(540, 320)
+                            if native.WindowState != WinForms.FormWindowState.Normal:
+                                native.WindowState = WinForms.FormWindowState.Normal
+                            native.TopMost = True
+                            native.Bounds = System.Drawing.Rectangle(int(qx), int(qy), int(qw), int(qh))
+                            if not native.Visible:
+                                native.Show()
+                            native.Activate()
+                            native.BringToFront()
+                        elif win:
+                            win.show()
+                        h = self._find_window_hwnd() or hwnd
+                        if h and sys.platform == "win32":
+                            import ctypes
+                            user32 = ctypes.windll.user32
+                            if user32.IsIconic(h):
+                                user32.ShowWindow(h, 9)
+                            set_window_rect_phys(h, qx, qy, qw, qh)
+                            set_window_topmost(h, True)
+                            set_dwm_corner_preference(h, rounded=True)
+                            self._apply_native_window_chrome()
+                            user32.SetForegroundWindow(h)
+                    except Exception:
+                        pass
+
+                self._invoke_ui(_enter_qb)
+            else:
+                self._quickbar_mode = False
+                self._in_tray = False
+                self._push_quickbar_js(False)
                 wx, wy, ww, wh = get_monitor_work_area(hwnd)
                 scale = float((get_window_rect_and_scale(hwnd) or {}).get("scale") or 1.0)
                 b = self._normal_bounds or {
@@ -814,14 +866,51 @@ class HubBackend:
                     "w": min(ww, int(1300 * scale)),
                     "h": min(wh, int(860 * scale)),
                 }
-                set_window_rect_phys(hwnd, b["x"], b["y"], b["w"], b["h"])
-                set_dwm_corner_preference(hwnd, rounded=True)
-                self._apply_native_window_chrome()
-        return {"quickbar_mode": bool(self._quickbar_mode), "maximized": bool(self._is_maximized)}
+
+                def _exit_qb():
+                    try:
+                        win = self._window
+                        native = getattr(win, "native", None) if win else None
+                        if native is not None:
+                            import System.Drawing
+                            import System.Windows.Forms as WinForms
+                            native.TopMost = False
+                            native.MinimumSize = System.Drawing.Size(1060, 720)
+                            if native.WindowState != WinForms.FormWindowState.Normal:
+                                native.WindowState = WinForms.FormWindowState.Normal
+                            native.Bounds = System.Drawing.Rectangle(int(b["x"]), int(b["y"]), int(b["w"]), int(b["h"]))
+                            if not native.Visible:
+                                native.Show()
+                            native.Activate()
+                        elif win:
+                            win.show()
+                        h = self._find_window_hwnd() or hwnd
+                        if h and sys.platform == "win32":
+                            set_window_topmost(h, False)
+                            set_window_rect_phys(h, b["x"], b["y"], b["w"], b["h"])
+                            set_dwm_corner_preference(h, rounded=True)
+                            self._apply_native_window_chrome()
+                    except Exception:
+                        pass
+
+                self._invoke_ui(_exit_qb)
+            return {"quickbar_mode": bool(self._quickbar_mode), "maximized": bool(self._is_maximized)}
 
     def win_hide_quickbar(self):
         """Oculta la Quick Bar a la bandeja (o restaura si la bandeja no está disponible)."""
         if self._quickbar_mode and self._close_to_tray and HAS_TRAY and self._tray_icon is not None:
+            self._quickbar_mode = False
+            self._push_quickbar_js(False)
+
+            def _drop_topmost():
+                try:
+                    native = getattr(self._window, "native", None) if self._window else None
+                    if native is not None:
+                        native.TopMost = False
+                except Exception:
+                    pass
+
+            self._invoke_ui(_drop_topmost)
             self._hide_to_tray(silent=True)
             return True
         return self.win_set_quickbar_mode(False)
@@ -3187,10 +3276,18 @@ class HubBackend:
         if not self._window:
             return
         self._in_tray = True
-        try:
-            self._window.hide()
-        except Exception:
-            pass
+
+        def _do_hide():
+            try:
+                native = getattr(self._window, "native", None)
+                if native is not None:
+                    native.Hide()
+                else:
+                    self._window.hide()
+            except Exception:
+                pass
+
+        self._invoke_ui(_do_hide)
         self._append_log("Ventana oculta en la bandeja del sistema (Guardián activo).", "muted")
         if not silent and not self._tray_notified and HAS_TRAY and self._tray_icon:
             self._tray_notified = True
@@ -3204,7 +3301,16 @@ class HubBackend:
 
     def _on_global_hotkey(self):
         if self._hotkey_mode == "quickbar":
-            if not self._in_tray and self._quickbar_mode:
+            vis = False
+            hwnd = self._find_window_hwnd()
+            if hwnd and sys.platform == "win32":
+                try:
+                    import ctypes
+                    u32 = ctypes.windll.user32
+                    vis = bool(u32.IsWindowVisible(hwnd)) and not bool(u32.IsIconic(hwnd))
+                except Exception:
+                    vis = not self._in_tray
+            if vis and not self._in_tray and self._quickbar_mode:
                 self.win_hide_quickbar()
             else:
                 self.win_set_quickbar_mode(True)
@@ -3234,17 +3340,32 @@ class HubBackend:
         if not self._window:
             return
         self._in_tray = False
-        try:
-            self._window.show()
-            if not self._is_maximized and not self._quickbar_mode:
-                self._window.restore()
-            self._apply_native_window_chrome()
-            hwnd = self._find_window_hwnd()
-            if hwnd and sys.platform == "win32":
-                import ctypes
-                ctypes.windll.user32.SetForegroundWindow(hwnd)
-        except Exception:
-            pass
+
+        def _do_show():
+            try:
+                native = getattr(self._window, "native", None)
+                if native is not None:
+                    import System.Windows.Forms as WinForms
+                    if not self._is_maximized and not self._quickbar_mode and native.WindowState != WinForms.FormWindowState.Normal:
+                        native.WindowState = WinForms.FormWindowState.Normal
+                    native.Show()
+                    native.Activate()
+                else:
+                    self._window.show()
+                    if not self._is_maximized and not self._quickbar_mode:
+                        self._window.restore()
+                self._apply_native_window_chrome()
+                hwnd = self._find_window_hwnd()
+                if hwnd and sys.platform == "win32":
+                    import ctypes
+                    u32 = ctypes.windll.user32
+                    if u32.IsIconic(hwnd):
+                        u32.ShowWindow(hwnd, 9)
+                    u32.SetForegroundWindow(hwnd)
+            except Exception:
+                pass
+
+        self._invoke_ui(_do_show)
 
     def _show_window(self):
         if not self._window:

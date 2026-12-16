@@ -833,7 +833,7 @@ html[data-theme="light"] .log-line.success { color: #15803d; } html[data-theme="
 .topo-app-node.is-running { border-color: rgba(var(--app-accent, 148, 163, 184), 0.55); }
 
 #quickbar-shell {
-  display: none; position: fixed; inset: 0; z-index: 120;
+  display: none; position: fixed; inset: 0; z-index: 900;
   flex-direction: column; background: var(--surface-solid);
   border: 1px solid var(--border-strong); border-radius: 14px; overflow: hidden;
   box-shadow: var(--shadow);

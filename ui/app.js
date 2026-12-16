@@ -1507,20 +1507,32 @@ async function onHotkeyModeChange(mode) {
 
 /* ---- Modo Quick Bar Flotante (Raycast) ---- */
 let qbItems = [], qbIdx = 0;
+window._onNativeQuickbar = function (on) {
+  const active = !!on;
+  document.documentElement.classList.toggle('quickbar-mode', active);
+  if (active) {
+    document.documentElement.classList.remove('booting');
+    const sp = $('splash');
+    if (sp) sp.classList.add('leaving');
+    $('tour-overlay')?.classList.remove('open');
+    closeLangMenu(); closeOnboardingModal(); closeCmdPalette(); closeModelModal(); closeProfilesModal(); closeInspector(); closeSettings(); closeBlueprintModal();
+    if ($('qb-input')) $('qb-input').value = '';
+    qbIdx = 0;
+    renderQuickbar();
+    pollState(true);
+    requestAnimationFrame(() => $('qb-input')?.focus());
+    setTimeout(() => $('qb-input')?.focus(), 70);
+  } else {
+    setTimeout(() => { placeNavIndicator(); if (appsViewMode === 'flow') drawTopologyWires(); }, 180);
+  }
+};
 async function enterQuickbarMode() {
   const res = await window.pywebview?.api?.win_set_quickbar_mode(true);
-  if (res) {
-    document.documentElement.classList.add('quickbar-mode');
-    $('qb-input').value = ''; qbIdx = 0; renderQuickbar();
-    setTimeout(() => $('qb-input')?.focus(), 70);
-  }
+  if (res) window._onNativeQuickbar(true);
 }
 async function exitQuickbarMode() {
   const res = await window.pywebview?.api?.win_set_quickbar_mode(false);
-  if (res) {
-    document.documentElement.classList.remove('quickbar-mode');
-    setTimeout(() => { placeNavIndicator(); if (appsViewMode === 'flow') drawTopologyWires(); }, 180);
-  }
+  if (res) window._onNativeQuickbar(false);
 }
 function hideQuickbar() {
   document.documentElement.classList.remove('quickbar-mode');
@@ -1605,13 +1617,15 @@ function triggerSyncWave() {
   });
 }
 function renderChrome(s) {
-  const v = String(s.hub_version || '10.0.1').split('.').slice(0, 2).join('.');
+  const v = String(s.hub_version || '10.0.2').split('.').slice(0, 2).join('.');
   $('brand-ver').textContent = 'v' + v; $('splash-ver').textContent = 'v' + v;
   updateMaxUi(!!s.window_maximized);
   const wasQb = document.documentElement.classList.contains('quickbar-mode');
-  document.documentElement.classList.toggle('quickbar-mode', !!s.quickbar_mode);
-  if (s.quickbar_mode && !wasQb) { $('qb-input').value = ''; qbIdx = 0; renderQuickbar(); setTimeout(() => $('qb-input')?.focus(), 70); }
-  else if (s.quickbar_mode) renderQuickbar();
+  if (!!s.quickbar_mode !== wasQb) {
+    window._onNativeQuickbar(!!s.quickbar_mode);
+  } else if (s.quickbar_mode && $('qb-model-chip')) {
+    $('qb-model-chip').textContent = s.current_model || 'gpt-6-luna';
+  }
   if (wasBusy && !s.busy) triggerSyncWave();
   wasBusy = !!s.busy;
   $('tb-proxy-dot').className = 'dot ' + (s.proxy_running ? 'ok live' : 'err');

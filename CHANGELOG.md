@@ -4,6 +4,14 @@ Todas las versiones publicadas de **CodeMie AI Hub** para Windows (`100%` nativo
 
 ---
 
+## [v10.0.2] — Quick Bar (`Ctrl+Alt+M`) No-Freeze Fix (2026-12-16)
+- **Corregido bloqueo al abrir el modo Quick Bar (`Ctrl+Alt+M`)**:
+  - `GlobalHotkeyListener` ahora aplica debounce de `0.28s` y despacha el callback en hilo daemon sin bloquear el bucle Win32 `GetMessageW`.
+  - `HubBackend` serializa cambios de ventana WinForms mediante `_invoke_ui` (`BeginInvoke` sobre el hilo STA cuando `InvokeRequired`), evitando interbloqueos y mutaciones cross-thread de `MinimumSize`, `WindowState`, `TopMost` y `Bounds`.
+  - Sincronización inmediata hacia WebView2 (`_push_quickbar_js` -> `window._onNativeQuickbar`), elevación de `z-index` en `#quickbar-shell` y preservación del filtro activo sin reconstruir la lista durante el polling periódico.
+
+---
+
 ## [v10.0.1] — Hotfix Instalador, Metadatos PE & SignPath Foundation (2026-12-15)
 - **Corrección crítica del instalador GUI (`installer_gui.py`)**: reemplazados todos los tamaños de fuente decimales (`8.8`, `9.5`, etc.) por enteros compatibles con Tkinter / Tcl 8.6 en Python 3.13 (`_tkinter.TclError: expected integer but got "8.8"`).
 - **Metadatos PE nativos y `upx=False`**: añadidos `version_hub.txt` y `version_installer.txt` y desactivada la compresión UPX en ambos `.spec` para evitar falsos positivos heurísticos.

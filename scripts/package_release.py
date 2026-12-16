@@ -171,7 +171,7 @@ def write_sha256sums(release_dir: Path, tag: str) -> Path:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Empaqueta payload.zip y el ZIP portátil de Release.")
-    parser.add_argument("--version", default="v10.0.1", help="Etiqueta de versión (ej. v10.0.1)")
+    parser.add_argument("--version", default="v10.0.2", help="Etiqueta de versión (ej. v10.0.2)")
     parser.add_argument("--checksums-only", action="store_true", help="Solo genera dist/releases/SHA256SUMS.txt para la versión")
     args = parser.parse_args()
 
