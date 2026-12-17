@@ -16,7 +16,7 @@
         if (!l) { l = (navigator.language || 'en').slice(0, 2).toLowerCase(); if (['es','en','pt','de'].indexOf(l) < 0) l = 'en'; }
         d.lang = l;
       } catch (e) {}
-      if (/[?&]startup=1/.test(location.search)) d.classList.add('no-splash');
+      if (/[?&]startup=1/.test(location.search) || /startup=1/.test(location.hash)) d.classList.add('no-splash');
     })();
   </script>
   <link rel="stylesheet" href="styles.css" />

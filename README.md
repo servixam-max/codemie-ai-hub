@@ -23,7 +23,7 @@ Suite nativa de escritorio para Windows (Edge WebView2 + bandeja del sistema + G
 ## Instalación en Windows 10 / 11
 
 ### Opción 1: Instalador guiado de 1 clic (Recomendado)
-1. Descarga **`Instalador-CodeMie-AI-Hub-v10.0.3.exe`** desde **[Releases](https://github.com/servixam-max/codemie-ai-hub/releases/latest)**.
+1. Descarga **`Instalador-CodeMie-AI-Hub-v10.0.4.exe`** desde **[Releases](https://github.com/servixam-max/codemie-ai-hub/releases/latest)**.
 2. Ejecútalo (en 4 idiomas: **ES / EN / PT / DE**) y pulsa **Instalar ahora**.
    - Instala `CodeMie-AI-Hub.exe` en `%LOCALAPPDATA%\Programs\CodeMie AI Hub`.
    - Comprueba e instala automáticamente **Edge WebView2, Node.js LTS, `@codemieai/code` y los parches de resiliencia** si faltan.
@@ -36,7 +36,7 @@ irm https://raw.githubusercontent.com/servixam-max/codemie-ai-hub/main/scripts/i
 ```
 
 ### Opción 3: Paquete portátil `.zip`
-Descarga **`CodeMie-AI-Hub-v10.0.3-Windows.zip`**, extráelo y ejecuta **`Instalar-Windows.ps1`** (o abre directamente **`CodeMie-AI-Hub.exe`**).
+Descarga **`CodeMie-AI-Hub-v10.0.4-Windows.zip`**, extráelo y ejecuta **`Instalar-Windows.ps1`** (o abre directamente **`CodeMie-AI-Hub.exe`**).
 
 ---
 
@@ -48,7 +48,7 @@ Free code signing provided by [SignPath.io](https://about.signpath.io/), certifi
 - **Aviso de Windows SmartScreen y verificación SHA-256**: mientras no haya un certificado activo en la release, Windows SmartScreen puede mostrar *"Windows protegió su PC"* la primera vez (*Más información -> Ejecutar de todas formas*). Para verificar la integridad bit a bit contra **`SHA256SUMS.txt`**:
 
 ```powershell
-Get-FileHash .\Instalador-CodeMie-AI-Hub-v10.0.3.exe -Algorithm SHA256
+Get-FileHash .\Instalador-CodeMie-AI-Hub-v10.0.4.exe -Algorithm SHA256
 Get-Content .\SHA256SUMS.txt
 ```
 
@@ -84,10 +84,10 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m PyInstaller --noconfirm --clean CodeMie-AI-Hub.spec
 
 # 4. Empaquetar payload + ZIP portátil + instalador 1-clic y SHA256SUMS.txt
-.\.venv\Scripts\python.exe scripts\package_release.py --version v10.0.3
+.\.venv\Scripts\python.exe scripts\package_release.py --version v10.0.4
 .\.venv\Scripts\python.exe -m PyInstaller --noconfirm --clean Instalador-CodeMie-AI-Hub.spec
-Copy-Item -Force dist\Instalador-CodeMie-AI-Hub.exe dist\releases\Instalador-CodeMie-AI-Hub-v10.0.3.exe
-.\.venv\Scripts\python.exe scripts\package_release.py --version v10.0.3 --checksums-only
+Copy-Item -Force dist\Instalador-CodeMie-AI-Hub.exe dist\releases\Instalador-CodeMie-AI-Hub-v10.0.4.exe
+.\.venv\Scripts\python.exe scripts\package_release.py --version v10.0.4 --checksums-only
 ```
 
 ---

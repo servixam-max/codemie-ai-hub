@@ -4,6 +4,11 @@ Todas las versiones publicadas de **CodeMie AI Hub** para Windows (`100%` nativo
 
 ---
 
+## [v10.0.4] — Fix `ERR_FILE_NOT_FOUND` en arranque `--startup` con Windows (2026-12-17)
+- **Corregido fallo al abrir tras inicio automático de Windows (`--startup`)**: en `hub/backend.py`, `.as_uri() + "?startup=1"` provocaba que .NET `System.Uri` codificase `?` como `%3F` sobre rutas `file:///`, buscando un archivo inexistente (`ERR_FILE_NOT_FOUND`) al mostrar la ventana desde bandeja. Ahora usa fragmento `#startup=1` (reconocido también en `ui/index.html`) y `scripts/verify_release.py` bloquea cualquier regreso a `?` sobre `.as_uri()`.
+
+---
+
 ## [v10.0.3] — Comprobación Automática Periódica y Banner de Actualización 1-Clic (2026-12-16)
 - **Comprobación automática periódica cada 12 horas (y tras reanudar de suspensión si pasaron >= 6 h)** en el Guardián del backend (`_monitor_loop`).
 - **Banner visible de nueva versión del Hub (`#hub-update-banner`)**: muestra en la vista principal cuando existe una nueva versión de CodeMie AI Hub con botones directos **Actualizar a vX.Y.Z** (descarga e instala validando `SHA256SUMS.txt`), **Ver detalles** y **Ocultar para esta versión**.

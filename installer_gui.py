@@ -9,7 +9,7 @@ Asistente nativo autocontenido (ES / EN / PT / DE):
   desde payload.zip embebido o desde la carpeta local de distribución.
 - Prepara requisitos (Node.js LTS vía winget, @codemieai/code y parches proxy).
 - Configura accesos directos en Escritorio, Menú Inicio e Inicio con Windows.
-- Registra la entrada oficial de desinstalación en Windows (DisplayVersion 10.0.3)
+- Registra la entrada oficial de desinstalación en Windows (DisplayVersion 10.0.4)
   e incluye modo de desinstalación limpia en 1 clic.
 ==============================================================================
 """
@@ -46,7 +46,7 @@ if sys.platform == "win32":
         pass
 
 CREATE_NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
-APP_VERSION = "10.0.3"
+APP_VERSION = "10.0.4"
 LANG_ORDER = ("es", "en", "pt", "de")
 
 PRESERVED_USER_FILES = {

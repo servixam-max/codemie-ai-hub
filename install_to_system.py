@@ -15,7 +15,7 @@ def install():
         "CodeMie AI Hub"
     )
 
-    print(f"Instalando CodeMie AI Hub v10.0.3 en: {target_dir}")
+    print(f"Instalando CodeMie AI Hub v10.0.4 en: {target_dir}")
     # Cerrar instancia en ejecución para evitar bloqueos al actualizar el ejecutable
     subprocess.run(
         ["taskkill", "/F", "/T", "/IM", "CodeMie-AI-Hub.exe"],
@@ -187,7 +187,7 @@ def install():
         key_path = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\CodeMieAIHub"
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key_path) as key:
             winreg.SetValueEx(key, "DisplayName", 0, winreg.REG_SZ, "CodeMie AI Hub")
-            winreg.SetValueEx(key, "DisplayVersion", 0, winreg.REG_SZ, "10.0.3")
+            winreg.SetValueEx(key, "DisplayVersion", 0, winreg.REG_SZ, "10.0.4")
             winreg.SetValueEx(key, "Publisher", 0, winreg.REG_SZ, "CodeMie")
             winreg.SetValueEx(key, "InstallLocation", 0, winreg.REG_SZ, target_dir)
             icon_file = os.path.join(target_dir, "app_icon.ico")
@@ -246,7 +246,7 @@ def install():
     for d_dir in dict.fromkeys(desktop_dirs):
         if os.path.exists(d_dir):
             desk_lnk = os.path.join(d_dir, "CodeMie AI Hub.lnk")
-            create_shortcut(main_exe, desk_lnk, icon_file, "CodeMie AI Hub v10.0.3 — Suite Multi-App")
+            create_shortcut(main_exe, desk_lnk, icon_file, "CodeMie AI Hub v10.0.4 — Suite Multi-App")
             print(f"✓ Acceso directo creado en: {desk_lnk}")
 
     start_menu = os.path.join(
@@ -255,7 +255,7 @@ def install():
     )
     os.makedirs(start_menu, exist_ok=True)
     sm_lnk = os.path.join(start_menu, "CodeMie AI Hub.lnk")
-    create_shortcut(main_exe, sm_lnk, icon_file, "CodeMie AI Hub v10.0.3")
+    create_shortcut(main_exe, sm_lnk, icon_file, "CodeMie AI Hub v10.0.4")
     print(f"✓ Acceso directo creado en Menú Inicio: {sm_lnk}")
 
     # Limpiar accesos directos duplicados/heredados en Startup (se inicia solo vía HKCU Run)
@@ -290,7 +290,7 @@ def install():
     except Exception as e:
         print(f"Aviso registro HKCU Run: {e}")
 
-    print("\n✨ ¡Instalación v10.0.3 completada con éxito!")
+    print("\n✨ ¡Instalación v10.0.4 completada con éxito!")
 
 if __name__ == "__main__":
     install()

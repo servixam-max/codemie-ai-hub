@@ -3460,7 +3460,7 @@ def main():
     start_hidden = startup_flag and not any(a in sys.argv for a in ("--auto-auth", "--reauth"))
     api._in_tray = bool(start_hidden)
     api._started_hidden = bool(start_hidden)
-    url = ui_path.as_uri() + ("?startup=1" if start_hidden else "")
+    url = ui_path.as_uri() + ("#startup=1" if start_hidden else "")
 
     window = webview.create_window(
         "CodeMie AI Hub",

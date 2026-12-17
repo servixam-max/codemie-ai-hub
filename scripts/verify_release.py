@@ -147,6 +147,10 @@ def check_installer_and_api_parity():
     if float_fonts:
         raise RuntimeError(f"Float font sizes found in installer_gui.py (breaks Tk): {float_fonts}")
 
+    backend_src = (ROOT / "hub" / "backend.py").read_text(encoding="utf-8")
+    if re.search(r"as_uri\(\)\s*\+\s*\([^)]*[\"']\?", backend_src):
+        raise RuntimeError("Found '?' query string appended to file:// as_uri() in hub/backend.py (breaks WebView2 ERR_FILE_NOT_FOUND)")
+
     assert installer_gui.APP_VERSION == HUB_VERSION, f"Version mismatch: {installer_gui.APP_VERSION} != {HUB_VERSION}"
     langs = set(installer_gui.INST_I18N.keys())
     assert langs == {"es", "en", "pt", "de"}, f"Installer langs mismatch: {langs}"
