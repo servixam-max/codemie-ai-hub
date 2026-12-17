@@ -12,36 +12,25 @@ from urllib.parse import urljoin
 
 from hub import HUB_VERSION, HUB_REPO, HUB_RELEASES_URL
 from hub.win32_utils import (
+    get_pe_file_version,
     http_get_json,
     http_get_text,
-    parse_ver_tuple,
+    semver_sort_key,
     silent_subproc_kwargs,
 )
 
 
 def is_remote_newer(remote_ver, local_ver):
-    """Compara versiones tolerando sufijos prerelease (-rc, -beta, fechas entre paréntesis)."""
-    r_str = str(remote_ver or "").strip().lstrip("v")
-    l_str = str(local_ver or "").strip().lstrip("v")
+    """Compara versiones tolerando sufijos prerelease (-dev, -alpha, -beta, -rc, fechas entre paréntesis)."""
+    r_str = str(remote_ver or "").strip()
+    l_str = str(local_ver or "").strip()
     if not r_str or not l_str or l_str == "?":
         return False
-    # Limpiar extras tipo '1.0.0 (2026.9.24)' o '2.5.1 / CLI 1.19.6' y separar sufijo prerelease (-rc.5, -beta)
-    l_core = l_str.split()[0].split("/")[0].strip()
-    r_core = r_str.split()[0].strip()
-    l_base, _, l_pre = l_core.partition("-")
-    r_base, _, r_pre = r_core.partition("-")
-    rt = parse_ver_tuple(r_base)
-    lt = parse_ver_tuple(l_base)
-    if rt != lt:
-        return rt > lt
-    # Igual tupla base: prerelease (-rc/-alpha/-beta) NO supera a estable
-    if l_pre and not r_pre:
-        return True
-    if not l_pre and r_pre:
+    r_key = semver_sort_key(r_str)
+    l_key = semver_sort_key(l_str)
+    if r_key[1] < 0 or l_key[1] < 0:
         return False
-    if l_pre and r_pre:
-        return parse_ver_tuple(r_pre) > parse_ver_tuple(l_pre)
-    return False
+    return r_key > l_key
 
 
 def _yaml_scalar(text, key):
@@ -98,7 +87,24 @@ def _detect_claudecode_install():
     roaming = os.environ.get("APPDATA", os.path.join(home, "AppData", "Roaming"))
     npm_pkg = os.path.join(roaming, "npm", "node_modules", "@anthropic-ai", "claude-code", "package.json")
     native_exe = os.path.join(home, ".local", "bin", "claude.exe")
-    if os.path.exists(native_exe) and not os.path.exists(npm_pkg):
+    which_claude = shutil.which("claude") or ""
+    use_native = False
+    if which_claude.lower().endswith(".exe"):
+        use_native = True
+    elif os.path.exists(native_exe):
+        if not os.path.exists(npm_pkg):
+            use_native = True
+        else:
+            try:
+                import json
+                with open(npm_pkg, "r", encoding="utf-8") as f:
+                    npm_ver = str(json.load(f).get("version", "")).strip()
+                nat_ver = get_pe_file_version(native_exe)
+                if nat_ver and (not npm_ver or semver_sort_key(nat_ver) >= semver_sort_key(npm_ver)):
+                    use_native = True
+            except Exception:
+                pass
+    if use_native:
         return (
             "Claude CLI (nativo)",
             "claude update",

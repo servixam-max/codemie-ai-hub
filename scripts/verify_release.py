@@ -173,6 +173,26 @@ def check_installer_and_api_parity():
     print(f"[OK] HubBackend API parity: {len(api_calls)} JS calls matched cleanly.")
 
 
+def check_version_logic():
+    from hub.registry import BUILTIN_APP_CATALOG
+    from hub.updaters import is_remote_newer
+    from hub.win32_utils import pick_higher_version
+
+    assert is_remote_newer("2.6.0", "1.18.2") is True
+    assert is_remote_newer("2.6.0", "2.6.0") is False
+    assert is_remote_newer("0.3.0", "0.3.0-rc.3") is True
+    assert is_remote_newer("0.3.0-rc.3", "0.3.0") is False
+    assert is_remote_newer("0.3.0-rc.4", "0.3.0-rc.3") is True
+    assert is_remote_newer("0.3.0-rc.1", "0.3.0-beta.1") is True
+    assert is_remote_newer("1.0.6", "1.0.4 (2026.9.24)") is True
+    assert is_remote_newer("1.0.4", "1.0.4 (2026.9.24)") is False
+    assert pick_higher_version("0.0.0", "1.1.1", "1.18.2", "2.6.0") == "2.6.0"
+
+    oc = next(a for a in BUILTIN_APP_CATALOG if a["id"] == "opencode")
+    assert "opencode-desktop.exe" in oc.get("process_names", []), "OpenCode process_names missing opencode-desktop.exe"
+    print("[OK] Version comparison, pick_higher_version & OpenCode catalog checks passed.")
+
+
 def main():
     check_python_compile()
     check_js_syntax()
@@ -180,6 +200,7 @@ def main():
     check_ui_hygiene()
     check_privacy()
     check_installer_and_api_parity()
+    check_version_logic()
     print("\nVERIFY_RELEASE_PASSED")
 
 

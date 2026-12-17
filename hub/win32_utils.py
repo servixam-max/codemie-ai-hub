@@ -203,6 +203,53 @@ def parse_ver_tuple(v):
     return tuple(nums)
 
 
+def semver_sort_key(v):
+    """Devuelve tupla ordenable (nums, is_stable, stage_rank, pre_nums) para comparar semver y prereleases."""
+    s = str(v or "").strip()
+    if s.lower().startswith("v") and len(s) > 1 and s[1].isdigit():
+        s = s[1:]
+    core = s.split()[0].split("/")[0].strip() if s else ""
+    if not core or not re.search(r"\d", core):
+        return ((0, 0, 0, 0), -1, -1, (0, 0, 0, 0))
+    base, _, pre = core.partition("-")
+    if not re.search(r"\d", base):
+        return ((0, 0, 0, 0), -1, -1, (0, 0, 0, 0))
+    base_tuple = parse_ver_tuple(base)
+    if not pre:
+        return (base_tuple, 1, 99, (0, 0, 0, 0))
+    pre_low = pre.lower()
+    if "dev" in pre_low:
+        stage = 0
+    elif re.search(r"(?:^|[._-])(alpha|a)(?=$|[._-]|\d)", pre_low):
+        stage = 1
+    elif re.search(r"(?:^|[._-])(beta|b)(?=$|[._-]|\d)", pre_low):
+        stage = 2
+    elif re.search(r"(?:^|[._-])rc(?=$|[._-]|\d)", pre_low):
+        stage = 3
+    else:
+        stage = 4
+    return (base_tuple, 0, stage, parse_ver_tuple(pre))
+
+
+def pick_higher_version(*candidates):
+    """Elige la versión semántica válida más alta entre candidatos (descarta '0.0.0' y strings sin X.Y)."""
+    best = ""
+    best_key = None
+    for cand in candidates:
+        s = str(cand or "").strip()
+        if not s or not re.search(r"\d+\.\d+", s):
+            continue
+        clean = s[1:] if s.lower().startswith("v") and len(s) > 1 and s[1].isdigit() else s
+        base = clean.split()[0].split("/")[0].partition("-")[0]
+        if parse_ver_tuple(base) == (0, 0, 0, 0):
+            continue
+        key = semver_sort_key(clean)
+        if best_key is None or key > best_key:
+            best_key = key
+            best = clean
+    return best
+
+
 def get_pe_file_version(exe_path):
     """Lee ProductVersion/FileVersion (StringFileInfo con fallback VS_FIXEDFILEINFO) vía Win32 API."""
     if sys.platform != "win32" or not exe_path or not os.path.exists(exe_path):

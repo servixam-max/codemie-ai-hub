@@ -1625,7 +1625,7 @@ function triggerSyncWave() {
   });
 }
 function renderChrome(s) {
-  const v = String(s.hub_version || '10.0.4').split('.').slice(0, 2).join('.');
+  const v = String(s.hub_version || '10.0.5').split('.').slice(0, 2).join('.');
   $('brand-ver').textContent = 'v' + v; $('splash-ver').textContent = 'v' + v;
   updateMaxUi(!!s.window_maximized);
   const wasQb = document.documentElement.classList.contains('quickbar-mode');
@@ -1649,7 +1649,7 @@ function renderChrome(s) {
     const showHubUpd = !!(hubItem && hubItem.status === 'update' && hubItem.latest_ver && hubItem.latest_ver !== s.dismissed_hub_version);
     hubBanner.style.display = showHubUpd ? 'flex' : 'none';
     if (showHubUpd) {
-      $('hub-upd-banner-msg').textContent = t('hubupd.banner_msg', { cur: s.hub_version || '10.0.4', lat: hubItem.latest_ver });
+      $('hub-upd-banner-msg').textContent = t('hubupd.banner_msg', { cur: s.hub_version || '10.0.5', lat: hubItem.latest_ver });
       $('hub-upd-banner-btn').textContent = t('hubupd.update_now', { v: hubItem.latest_ver });
     }
   }

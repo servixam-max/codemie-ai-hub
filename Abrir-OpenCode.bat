@@ -7,6 +7,11 @@ echo ======================================================================
 echo    🚀 Abriendo OpenCode Desktop con modelos de CodeMie...
 echo ======================================================================
 echo.
+if exist "%LOCALAPPDATA%\Programs\@opencode-aidesktop\opencode-desktop.exe" (
+    echo Iniciando aplicacion OpenCode Desktop...
+    start "" "%LOCALAPPDATA%\Programs\@opencode-aidesktop\opencode-desktop.exe"
+    exit /b 0
+)
 if exist "%LOCALAPPDATA%\Programs\@opencode-aidesktop\OpenCode.exe" (
     echo Iniciando aplicacion OpenCode Desktop...
     start "" "%LOCALAPPDATA%\Programs\@opencode-aidesktop\OpenCode.exe"

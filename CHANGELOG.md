@@ -4,6 +4,18 @@ Todas las versiones publicadas de **CodeMie AI Hub** para Windows (`100%` nativo
 
 ---
 
+## [v10.0.5] — Detección precisa de versiones locales, lanzadores y reconciliación en vivo (2026-12-17)
+- **OpenCode Desktop v2.x (`@opencode-aidesktop`)**:
+  - Corregido el detector que leía una instalación heredada en `Programs\OpenCode\OpenCode.exe` (`1.18.2`) o el stub `opencode-desktop.exe` (`1.1.1`) en lugar de la versión real (`2.6.0`). Ahora agrega el Registro Uninstall (`ai.opencode.desktop`), `opencode-desktop.dll` y `opencode-cli.version`, eligiendo siempre la mayor versión semántica con `pick_higher_version`.
+  - Actualizado `desktop_exe`, `resolve_app_desktop_exe`, `Abrir-OpenCode.bat` y `process_names` (`opencode-desktop.exe`) para lanzar y monitorizar siempre la instalación activa más reciente.
+- **Comparador semver completo y detección unificada de las 8 apps + CLI (`hub/win32_utils.py`, `hub/registry.py`, `hub/updaters.py`)**:
+  - Nuevo `semver_sort_key` / `pick_higher_version` con soporte de etapas prerelease (`dev < alpha < beta < rc < estable`).
+  - **VS Code**: compara todas las instalaciones (User en `%LOCALAPPDATA%`, System en `Program Files` y Registro Uninstall) tanto para la versión como para el botón **Abrir**.
+  - **Claude Code CLI, Codex CLI, OpenCode CLI, CodeMie CLI, Aider, DeepSeek Harness, Hermes y Claude Desktop**: resolución priorizada de `shutil.which` + fallback al Registro Uninstall de Windows y binarios nativos.
+- **Reconciliación en vivo (`_reconcile_local_versions_sync`)**: al restaurar desde bandeja o en el refresco periódico, recalcula al instante las versiones locales y el estado de `Actualizaciones` si el usuario actualizó una app por su cuenta.
+
+---
+
 ## [v10.0.4] — Fix `ERR_FILE_NOT_FOUND` en arranque `--startup` con Windows (2026-12-17)
 - **Corregido fallo al abrir tras inicio automático de Windows (`--startup`)**: en `hub/backend.py`, `.as_uri() + "?startup=1"` provocaba que .NET `System.Uri` codificase `?` como `%3F` sobre rutas `file:///`, buscando un archivo inexistente (`ERR_FILE_NOT_FOUND`) al mostrar la ventana desde bandeja. Ahora usa fragmento `#startup=1` (reconocido también en `ui/index.html`) y `scripts/verify_release.py` bloquea cualquier regreso a `?` sobre `.as_uri()`.
 

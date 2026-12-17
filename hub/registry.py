@@ -11,7 +11,12 @@ import shutil
 import threading
 
 from hub import BASE_DIR
-from hub.win32_utils import get_pe_file_version, parse_ver_tuple
+from hub.win32_utils import (
+    get_pe_file_version,
+    parse_ver_tuple,
+    pick_higher_version,
+    semver_sort_key,
+)
 
 DEFAULT_MODELS_CATALOG = [
     {"id": "gpt-6-luna", "name": "GPT-6 Luna (Recomendado)", "family": "OpenAI / GPT", "type": "model"},
@@ -95,9 +100,9 @@ BUILTIN_APP_CATALOG = [
         "install": {"kind": "feed_exe", "feed": "https://opencode.ai/update/api/latest/desktop/opencode/latest.yml", "base": "https://opencode.ai/update/api/latest/desktop/opencode/", "source": "opencode.ai"},
         "sync_bat": "Sincronizar-OpenCode.bat",
         "open_bat": "Abrir-OpenCode.bat",
-        "desktop_exe": os.path.expandvars(r"%LOCALAPPDATA%\Programs\@opencode-aidesktop\OpenCode.exe"),
+        "desktop_exe": os.path.expandvars(r"%LOCALAPPDATA%\Programs\@opencode-aidesktop\opencode-desktop.exe"),
         "shortcut": os.path.expandvars(r"%APPDATA%\Microsoft\Windows\Start Menu\Programs\OpenCode.lnk"),
-        "process_names": ["opencode.exe"],
+        "process_names": ["opencode-desktop.exe", "opencode.exe"],
         "can_restart": True,
         "core": True,
     },
@@ -169,8 +174,8 @@ BUILTIN_APP_CATALOG = [
         "open_bat": "Abrir-VSCode.bat",
         "desktop_exe": next(
             (p for p in [
-                r"C:\Program Files\Microsoft VS Code\Code.exe",
                 os.path.expandvars(r"%LOCALAPPDATA%\Programs\Microsoft VS Code\Code.exe"),
+                r"C:\Program Files\Microsoft VS Code\Code.exe",
             ] if os.path.exists(p)),
             os.path.expandvars(r"%LOCALAPPDATA%\Programs\Microsoft VS Code\Code.exe"),
         ),
@@ -386,10 +391,187 @@ class UserRegistry:
         self._save()
 
 
+def _scan_uninstall_registry():
+    """Escanea entradas relevantes en el Registro Uninstall de Windows (0 subprocesos)."""
+    entries = []
+    if sys.platform != "win32":
+        return entries
+    needles = ("opencode", "hermes", "deepseek", "claude", "visual studio code", "codemie")
+    try:
+        import winreg
+        hives = [
+            (winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Uninstall"),
+            (winreg.HKEY_LOCAL_MACHINE, r"Software\Microsoft\Windows\CurrentVersion\Uninstall"),
+            (winreg.HKEY_LOCAL_MACHINE, r"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"),
+        ]
+        for hive, path in hives:
+            try:
+                with winreg.OpenKey(hive, path, 0, winreg.KEY_READ) as k:
+                    idx = 0
+                    while True:
+                        try:
+                            sub = winreg.EnumKey(k, idx)
+                            idx += 1
+                            with winreg.OpenKey(k, sub, 0, winreg.KEY_READ) as sk:
+                                try:
+                                    dn = str(winreg.QueryValueEx(sk, "DisplayName")[0] or "").strip()
+                                except OSError:
+                                    dn = ""
+                                hay = f"{sub} {dn}".lower()
+                                if not any(nd in hay for nd in needles):
+                                    continue
+
+                                def _q(val_name):
+                                    try:
+                                        return str(winreg.QueryValueEx(sk, val_name)[0] or "").strip()
+                                    except OSError:
+                                        return ""
+
+                                ver = _q("DisplayVersion")
+                                loc = os.path.expandvars(_q("InstallLocation").strip('"').strip("'").rstrip("\\/"))
+                                icon = re.sub(r",\s*-?\d+$", "", _q("DisplayIcon").strip('"').strip("'")).strip()
+                                icon = os.path.expandvars(icon) if icon else ""
+                                entries.append({
+                                    "key": sub,
+                                    "name": dn,
+                                    "version": ver,
+                                    "location": loc,
+                                    "icon": icon,
+                                })
+                        except OSError:
+                            break
+            except OSError:
+                pass
+    except Exception:
+        pass
+    return entries
+
+
+def _read_npm_pkg_version(pkg_rel_parts, cli_cmd=None):
+    """Lee package.json de un paquete npm global, priorizando el prefijo activo de shutil.which."""
+    home = os.path.expanduser("~")
+    roaming = os.environ.get("APPDATA", os.path.join(home, "AppData", "Roaming"))
+    roots = []
+    if cli_cmd:
+        resolved = shutil.which(cli_cmd)
+        if resolved:
+            cdir = os.path.dirname(os.path.abspath(resolved))
+            roots.extend([cdir, os.path.dirname(cdir)])
+    roots.extend([
+        os.path.join(roaming, "npm"),
+        r"C:\Program Files\nodejs",
+    ])
+    cands = []
+    seen = set()
+    for root in roots:
+        if not root:
+            continue
+        norm = os.path.normcase(os.path.normpath(root))
+        if norm in seen:
+            continue
+        seen.add(norm)
+        pkg = os.path.join(root, "node_modules", *pkg_rel_parts, "package.json")
+        if os.path.isfile(pkg):
+            try:
+                with open(pkg, "r", encoding="utf-8") as f:
+                    v = str(json.load(f).get("version", "")).strip()
+                if v:
+                    if len(cands) == 0 and cli_cmd and shutil.which(cli_cmd):
+                        # Si coincide con el prefijo exacto de which(cli_cmd), devolver de inmediato
+                        wdir = os.path.normcase(os.path.dirname(os.path.abspath(shutil.which(cli_cmd))))
+                        if norm in (wdir, os.path.normcase(os.path.dirname(wdir))):
+                            return v
+                    cands.append(v)
+            except Exception:
+                pass
+    return pick_higher_version(*cands)
+
+
+def resolve_app_desktop_exe(app):
+    """Resuelve dinámicamente el ejecutable más reciente de una app Desktop/IDE instalada."""
+    if not isinstance(app, dict):
+        return ""
+    aid = app.get("id", "")
+    local_app = os.environ.get("LOCALAPPDATA", os.path.join(os.path.expanduser("~"), "AppData", "Local"))
+
+    if aid == "opencode":
+        cands = []
+        for ent in _scan_uninstall_registry():
+            if ent["key"].lower() == "ai.opencode.desktop" or ent["name"].lower() == "opencode":
+                if ent["icon"].lower().endswith(".exe"):
+                    cands.append(ent["icon"])
+                if ent["location"]:
+                    cands.append(os.path.join(ent["location"], "opencode-desktop.exe"))
+                    cands.append(os.path.join(ent["location"], "OpenCode.exe"))
+        cands.extend([
+            os.path.join(local_app, "Programs", "@opencode-aidesktop", "opencode-desktop.exe"),
+            os.path.join(local_app, "Programs", "@opencode-aidesktop", "OpenCode.exe"),
+            os.path.join(local_app, "Programs", "OpenCode", "OpenCode.exe"),
+        ])
+        for p in cands:
+            if p and os.path.isfile(p):
+                return p
+        return ""
+
+    if aid == "vscode":
+        base_dirs = [
+            os.path.join(local_app, "Programs", "Microsoft VS Code"),
+            r"C:\Program Files\Microsoft VS Code",
+        ]
+        for ent in _scan_uninstall_registry():
+            if "visual studio code" in ent["name"].lower() and ent["location"]:
+                base_dirs.append(ent["location"])
+        best_exe = ""
+        best_key = None
+        seen = set()
+        for bdir in base_dirs:
+            norm = os.path.normcase(os.path.normpath(bdir))
+            if not bdir or norm in seen:
+                continue
+            seen.add(norm)
+            exe_p = os.path.join(bdir, "Code.exe")
+            if not os.path.isfile(exe_p):
+                continue
+            ver = ""
+            pkg = os.path.join(bdir, "resources", "app", "package.json")
+            if os.path.isfile(pkg):
+                try:
+                    with open(pkg, "r", encoding="utf-8") as f:
+                        ver = str(json.load(f).get("version", "")).strip()
+                except Exception:
+                    pass
+            if not ver:
+                ver = get_pe_file_version(exe_p)
+            key = semver_sort_key(ver)
+            if best_key is None or key > best_key:
+                best_key = key
+                best_exe = exe_p
+        return best_exe
+
+    if aid == "deepseek_harness":
+        cands = [os.path.join(local_app, "Programs", "DeepSeek Harness", "DeepSeek Harness.exe")]
+        for ent in _scan_uninstall_registry():
+            if "deepseek" in ent["name"].lower():
+                if ent["icon"].lower().endswith(".exe"):
+                    cands.append(ent["icon"])
+                if ent["location"]:
+                    cands.append(os.path.join(ent["location"], "DeepSeek Harness.exe"))
+        for p in cands:
+            if p and os.path.isfile(p):
+                return p
+        return ""
+
+    exe = app.get("desktop_exe")
+    if exe:
+        exp = os.path.expandvars(exe)
+        if os.path.exists(exp):
+            return exp
+    return ""
+
+
 def is_app_installed(app):
     aid = app.get("id", "")
-    exe = app.get("desktop_exe")
-    if exe and os.path.exists(os.path.expandvars(exe)):
+    if resolve_app_desktop_exe(app):
         return True
     shortcut = app.get("shortcut")
     if shortcut and os.path.exists(os.path.expandvars(shortcut)):
@@ -542,59 +724,94 @@ def read_app_configured_model(app_or_id, base_dir=""):
 
 
 def detect_local_versions():
-    """Detecta versiones instaladas de las apps y CLIs de forma instantánea (< 15ms, 0 subprocesos)."""
+    """Detecta versiones instaladas de las apps y CLIs de forma instantánea (< 20ms, 0 subprocesos)."""
     home = os.path.expanduser("~")
     local_app = os.environ.get("LOCALAPPDATA", os.path.join(home, "AppData", "Local"))
     roaming = os.environ.get("APPDATA", os.path.join(home, "AppData", "Roaming"))
+    uninst = _scan_uninstall_registry()
     versions = {}
 
-    npm_pkgs = [
-        ("codemie_cli", os.path.join(roaming, "npm", "node_modules", "@codemieai", "code", "package.json")),
-        ("opencode_cli", os.path.join(roaming, "npm", "node_modules", "opencode-ai", "package.json")),
-        ("codex", os.path.join(roaming, "npm", "node_modules", "@openai", "codex", "package.json")),
-        ("claudecode", os.path.join(roaming, "npm", "node_modules", "@anthropic-ai", "claude-code", "package.json")),
-    ]
-    for key, pkg in npm_pkgs:
-        try:
-            if os.path.exists(pkg):
-                with open(pkg, "r", encoding="utf-8") as f:
-                    v = str(json.load(f).get("version", "")).strip()
-                if v:
-                    versions[key] = v
-        except Exception:
-            pass
-
-    if "claudecode" not in versions:
-        v = get_pe_file_version(os.path.join(home, ".local", "bin", "claude.exe"))
-        if v:
-            versions["claudecode"] = v
-
-    for key, exe_path in [
-        ("deepseek_harness", os.path.join(local_app, "Programs", "DeepSeek Harness", "DeepSeek Harness.exe")),
-    ]:
-        v = get_pe_file_version(exe_path)
+    for key, pkg_parts, cli_cmd in (
+        ("codemie_cli", ("@codemieai", "code"), "codemie"),
+        ("opencode_cli", ("opencode-ai",), "opencode"),
+        ("codex", ("@openai", "codex"), "codex"),
+    ):
+        v = _read_npm_pkg_version(pkg_parts, cli_cmd=cli_cmd)
         if v:
             versions[key] = v
 
-    # OpenCode Desktop: comparar @opencode-aidesktop vs OpenCode y usar la versión mayor
-    best_oc = ""
-    for oc_exe in (
-        os.path.join(local_app, "Programs", "@opencode-aidesktop", "OpenCode.exe"),
-        os.path.join(local_app, "Programs", "OpenCode", "OpenCode.exe"),
-    ):
-        v = get_pe_file_version(oc_exe)
-        if v and (not best_oc or parse_ver_tuple(v) > parse_ver_tuple(best_oc)):
-            best_oc = v
+    # Claude Code CLI: priorizar binario nativo si shutil.which('claude') apunta a .exe, o elegir versión mayor
+    cc_npm = _read_npm_pkg_version(("@anthropic-ai", "claude-code"))
+    cc_native_paths = []
+    which_cc = shutil.which("claude") or ""
+    if which_cc.lower().endswith(".exe"):
+        cc_native_paths.append(which_cc)
+    cc_native_paths.append(os.path.join(home, ".local", "bin", "claude.exe"))
+    cc_native = ""
+    for cp in cc_native_paths:
+        if cp and os.path.isfile(cp):
+            cc_native = get_pe_file_version(cp)
+            if cc_native:
+                break
+    if which_cc.lower().endswith(".exe") and cc_native:
+        versions["claudecode"] = cc_native
+    else:
+        best_cc = pick_higher_version(cc_npm, cc_native)
+        if best_cc:
+            versions["claudecode"] = best_cc
+
+    # DeepSeek Harness: PE binario + Registro Uninstall
+    dsh_cands = [get_pe_file_version(os.path.join(local_app, "Programs", "DeepSeek Harness", "DeepSeek Harness.exe"))]
+    for ent in uninst:
+        if "deepseek" in ent["name"].lower():
+            dsh_cands.append(ent["version"])
+            if ent["location"]:
+                dsh_cands.append(get_pe_file_version(os.path.join(ent["location"], "DeepSeek Harness.exe")))
+    best_dsh = pick_higher_version(*dsh_cands)
+    if best_dsh:
+        versions["deepseek_harness"] = best_dsh
+
+    # OpenCode Desktop: Registro Uninstall + opencode-desktop.dll + opencode-cli.version + fallback v1 OpenCode.exe
+    # Nota: NO leer PE de opencode-desktop.exe (es un stub launcher 1.1.1 que no refleja la versión de OpenCode).
+    oc_cands = []
+    oc_dirs = [os.path.join(local_app, "Programs", "@opencode-aidesktop")]
+    for ent in uninst:
+        if ent["key"].lower() == "ai.opencode.desktop" or ent["name"].lower() == "opencode":
+            oc_cands.append(ent["version"])
+            if ent["location"]:
+                oc_dirs.append(ent["location"])
+    for odir in oc_dirs:
+        if not odir or not os.path.isdir(odir):
+            continue
+        oc_cands.append(get_pe_file_version(os.path.join(odir, "opencode-desktop.dll")))
+        vfile = os.path.join(odir, "opencode-cli.version")
+        if os.path.isfile(vfile):
+            try:
+                with open(vfile, "r", encoding="utf-8", errors="replace") as vf:
+                    oc_cands.append(vf.readline().strip())
+            except Exception:
+                pass
+        oc_cands.append(get_pe_file_version(os.path.join(odir, "OpenCode.exe")))
+    oc_cands.append(get_pe_file_version(os.path.join(local_app, "Programs", "OpenCode", "OpenCode.exe")))
+    best_oc = pick_higher_version(*oc_cands)
     if best_oc:
         versions["opencode"] = best_oc
 
-    # Aider CLI: METADATA de uv / pipx (0 subprocesos), fallback PE binary
-    aider_ver = ""
-    for sp_dir in (
+    # Aider CLI: METADATA de uv / pipx / venv activo (0 subprocesos), fallback PE binary
+    sp_dirs = [
         os.path.join(roaming, "uv", "tools", "aider-chat", "Lib", "site-packages"),
         os.path.join(local_app, "uv", "tools", "aider-chat", "Lib", "site-packages"),
         os.path.join(home, ".local", "pipx", "venvs", "aider-chat", "Lib", "site-packages"),
-    ):
+    ]
+    which_aider = shutil.which("aider")
+    if which_aider:
+        adir = os.path.dirname(os.path.abspath(which_aider))
+        sp_dirs.extend([
+            os.path.join(os.path.dirname(adir), "Lib", "site-packages"),
+            os.path.join(adir, "Lib", "site-packages"),
+        ])
+    aider_cands = []
+    for sp_dir in sp_dirs:
         if os.path.isdir(sp_dir):
             try:
                 for entry in os.listdir(sp_dir):
@@ -604,16 +821,13 @@ def detect_local_versions():
                             with open(meta, "r", encoding="utf-8", errors="replace") as mf:
                                 vm = re.search(r"^Version:\s*([^\r\n]+)", mf.read(2048), re.MULTILINE)
                             if vm:
-                                aider_ver = vm.group(1).strip()
-                                break
+                                aider_cands.append(vm.group(1).strip())
             except Exception:
                 pass
-        if aider_ver:
-            break
-    if not aider_ver:
-        aider_ver = get_pe_file_version(os.path.join(home, ".local", "bin", "aider.exe"))
-    if aider_ver:
-        versions["aider"] = aider_ver
+    aider_cands.append(get_pe_file_version(os.path.join(home, ".local", "bin", "aider.exe")))
+    best_aider = pick_higher_version(*aider_cands)
+    if best_aider:
+        versions["aider"] = best_aider
 
     # Hermes Agent & Desktop: priorizar install-stamp.json real antes de pyproject.toml / package.json
     try:
@@ -635,7 +849,17 @@ def detect_local_versions():
                 h_ver = pm.group(1).strip()
         if (not h_ver or h_ver == "0.0.0") and os.path.exists(h_pkg):
             with open(h_pkg, "r", encoding="utf-8") as f:
-                h_ver = str(json.load(f).get("version", "")).strip()
+                v_pkg = str(json.load(f).get("version", "")).strip()
+                if v_pkg and v_pkg != "0.0.0":
+                    h_ver = v_pkg
+        if not h_ver or h_ver == "0.0.0":
+            h_fallback = [
+                get_pe_file_version(os.path.join(h_repo, "apps", "desktop", "release", "win-unpacked", "Hermes.exe")),
+            ]
+            for ent in uninst:
+                if "hermes" in ent["name"].lower():
+                    h_fallback.append(ent["version"])
+            h_ver = pick_higher_version(*h_fallback)
         if os.path.exists(h_init):
             with open(h_init, "r", encoding="utf-8", errors="replace") as f:
                 rel_m = re.search(r'__release_date__\s*=\s*["\']([^"\']+)["\']', f.read())
@@ -650,12 +874,12 @@ def detect_local_versions():
     except Exception:
         pass
 
-    # Claude Desktop vía Registro HKCU AppModel
+    # Claude Desktop vía Registro HKCU AppModel + fallback Registro Uninstall / PE
+    claude_cands = []
     if sys.platform == "win32":
         try:
             import winreg
             reg_path = r"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages"
-            best_claude = ""
             with winreg.OpenKey(winreg.HKEY_CURRENT_USER, reg_path, 0, winreg.KEY_READ) as k:
                 idx = 0
                 while True:
@@ -664,31 +888,43 @@ def detect_local_versions():
                         idx += 1
                         m = re.match(r"^Claude_(\d+\.\d+\.\d+(?:\.\d+)?)", sub)
                         if m:
-                            cand = m.group(1)
-                            if not best_claude or parse_ver_tuple(cand) > parse_ver_tuple(best_claude):
-                                best_claude = cand
+                            claude_cands.append(m.group(1))
                     except OSError:
                         break
-            if best_claude:
-                versions["claude"] = best_claude
         except Exception:
             pass
+    for ent in uninst:
+        if ent["name"].lower() in ("claude", "claude desktop"):
+            claude_cands.append(ent["version"])
+    claude_cands.append(get_pe_file_version(os.path.join(local_app, "AnthropicClaude", "claude.exe")))
+    best_claude = pick_higher_version(*claude_cands)
+    if best_claude:
+        versions["claude"] = best_claude
 
-    for base_vsc in [
+    # Visual Studio Code: comparar todas las instalaciones (User + System + Uninstall) y elegir la mayor
+    vsc_dirs = [
         os.path.join(local_app, "Programs", "Microsoft VS Code"),
         r"C:\Program Files\Microsoft VS Code",
-    ]:
+    ]
+    vsc_cands = []
+    for ent in uninst:
+        if "visual studio code" in ent["name"].lower():
+            vsc_cands.append(ent["version"])
+            if ent["location"]:
+                vsc_dirs.append(ent["location"])
+    for base_vsc in vsc_dirs:
+        if not base_vsc:
+            continue
         pkg = os.path.join(base_vsc, "resources", "app", "package.json")
-        if os.path.exists(pkg):
+        if os.path.isfile(pkg):
             try:
                 with open(pkg, "r", encoding="utf-8") as f:
-                    versions["vscode"] = str(json.load(f).get("version", "")).strip()
-                break
+                    vsc_cands.append(str(json.load(f).get("version", "")).strip())
             except Exception:
                 pass
-        v = get_pe_file_version(os.path.join(base_vsc, "Code.exe"))
-        if v:
-            versions["vscode"] = v
-            break
+        vsc_cands.append(get_pe_file_version(os.path.join(base_vsc, "Code.exe")))
+    best_vsc = pick_higher_version(*vsc_cands)
+    if best_vsc:
+        versions["vscode"] = best_vsc
 
     return versions

@@ -56,6 +56,7 @@ from hub.registry import (
     is_app_installed,
     read_app_configured_model,
     resolve_app_config_dir,
+    resolve_app_desktop_exe,
 )
 from hub.sync_engine import (
     inspect_app_files,
@@ -65,7 +66,7 @@ from hub.sync_engine import (
     restore_latest_app_backup,
     sync_app_now,
 )
-from hub.updaters import _extract_x64_exe_url, build_initial_update_items, check_all_updates
+from hub.updaters import _extract_x64_exe_url, build_initial_update_items, check_all_updates, is_remote_newer
 from hub.i18n_backend import SUPPORTED_LANGS, detect_os_lang, normalize_lang, tray_text
 from hub.mcp_manager import MCP_TEMPLATES, McpManager
 from hub.agents_sync import InstructionsManager, SkillsManager
@@ -118,6 +119,7 @@ class HubBackend:
         self._current_model = self._load_saved_model()
         self._models_catalog = [dict(m) for m in DEFAULT_MODELS_CATALOG]
         self._local_versions = detect_local_versions()
+        self._last_ver_reconcile_ts = time.time()
 
         self._update_items = []
         self._updates_checking = False
@@ -523,7 +525,48 @@ class HubBackend:
                 merged.append(it)
             self._update_items = merged
 
+    def _reconcile_local_versions_sync(self, force=False):
+        now = time.time()
+        if not force and (now - self._last_ver_reconcile_ts) < 20.0:
+            return
+        self._last_ver_reconcile_ts = now
+        try:
+            new_vers = detect_local_versions()
+        except Exception:
+            return
+        with self._lock:
+            self._local_versions = new_vers
+            for it in self._update_items:
+                iid = it.get("id", "")
+                st = it.get("status", "")
+                lat = str(it.get("latest_ver") or "").strip()
+                if st == "checking" or iid == "codemie_hub":
+                    continue
+                if iid == "opencode" and it.get("update_kind") == "dual":
+                    desk_loc = new_vers.get("opencode", it.get("desk_local", "?"))
+                    cli_loc = new_vers.get("opencode_cli", it.get("cli_local", ""))
+                    it["desk_local"] = desk_loc
+                    it["cli_local"] = cli_loc
+                    it["local_ver"] = f"{desk_loc}" + (f" / CLI {cli_loc}" if cli_loc else "")
+                    desk_lat = str(it.get("desk_latest") or "").strip()
+                    cli_lat = str(it.get("cli_latest") or "").strip()
+                    if desk_lat or cli_lat:
+                        need_desk = is_remote_newer(desk_lat, desk_loc)
+                        need_cli = is_remote_newer(cli_lat, cli_loc)
+                        it["need_desk"] = need_desk
+                        it["need_cli"] = need_cli
+                        it["status"] = "update" if (need_cli or need_desk) else "ok"
+                elif iid == "claude":
+                    if new_vers.get("claude"):
+                        it["local_ver"] = new_vers["claude"]
+                elif iid in new_vers:
+                    new_loc = new_vers[iid]
+                    it["local_ver"] = new_loc
+                    if lat and lat not in ("—", "Comprobando...", "Bajo demanda", "Microsoft Store", "Auto-update", "Al día"):
+                        it["status"] = "update" if is_remote_newer(lat, new_loc) else "ok"
+
     def _refresh_app_states_sync(self):
+        self._reconcile_local_versions_sync(force=False)
         procs = get_running_processes()
         active_apps = self._registry.get_active_apps()
         active_ids = {a["id"] for a in active_apps}
@@ -1867,11 +1910,11 @@ class HubBackend:
     def _open_app_sync(self, app):
         try:
             env = self._build_launch_env(app)
+            exe_p = resolve_app_desktop_exe(app)
             if "desktop_uri" in app:
                 self._append_log(f"Abriendo {app['name']}...", "success")
                 os.startfile(app["desktop_uri"])
-            elif app.get("desktop_exe") and os.path.exists(os.path.expandvars(app["desktop_exe"])):
-                exe_p = os.path.expandvars(app["desktop_exe"])
+            elif exe_p:
                 self._append_log(f"Abriendo {app['name']}...", "success")
                 subprocess.Popen([exe_p], cwd=os.path.dirname(exe_p) or BASE_DIR, env=env)
             elif app.get("shortcut") and os.path.exists(os.path.expandvars(app["shortcut"])):
@@ -2064,6 +2107,7 @@ class HubBackend:
             try:
                 refresh_windows_path()
                 self._local_versions = detect_local_versions()
+                self._last_ver_reconcile_ts = time.time()
                 self._rebuild_update_items()
 
                 active_apps = self._registry.get_active_apps()
@@ -3407,6 +3451,10 @@ class HubBackend:
         if self._quickbar_mode:
             self.win_set_quickbar_mode(False)
         self._show_window_raw()
+        threading.Thread(
+            target=lambda: (self._reconcile_local_versions_sync(force=True), self._refresh_app_states_sync()),
+            daemon=True,
+        ).start()
 
     def _quit_completely(self):
         self._force_quit = True
